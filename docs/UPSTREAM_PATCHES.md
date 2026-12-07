@@ -1,0 +1,38 @@
+# Changes to upstream files
+
+Every edit the accessibility mod makes to a file that comes from snesrev/zelda3 is listed here, so merging upstream changes stays manageable. Each change is also marked `// ACCESS:` in the code (search for `ACCESS` to find them all).
+
+Base: upstream commit `45a149d8` (2026-10-02).
+
+**Rule:** keep upstream edits as small as possible. Put logic in `src/access/`; upstream files get one-line calls, moved declarations, or minimal fixes. Add a row here in the same commit as the change.
+
+| File | Change | Why |
+|---|---|---|
+| `src/main.c` | `#include "access/access.h"` | Mod entry points |
+| `src/main.c` (`main`) | Any `--access-*` argument is passed to `Access_DevCommand()` right after `ZeldaSetLanguage`, and the program exits | Developer tools: `--access-dump-dialogue`, `--access-dump-naming` (`docs/TESTING.md`) |
+| `src/main.c` (`main`) | `Access_Init()` after gamepads are opened, before the main loop | Speech starts once the window exists (Prism's UIA backend needs it) |
+| `src/main.c` (`main`) | `Access_Tick()` after `ZeldaRunFrame` / `SDL_UnlockMutex`, and in the `g_paused` branch | Per-frame screen tracking, outside the audio lock |
+| `src/main.c` (`main`) | `Access_Shutdown()` before SDL cleanup | Release Prism |
+| `src/main.c` (`HandleCommand_Locked`) | `case kKeys_AccRepeat/AccStopSpeech/AccDescribe` | Mod commands (`docs/INPUT.md`) |
+| `src/config.h` | `kKeys_AccRepeat`, `kKeys_AccStopSpeech`, `kKeys_AccDescribe` before `kKeys_Total` | Rebindable mod commands |
+| `src/config.c` | `#include "access/access.h"` | `AccessConfig_Handle` |
+| `src/config.c` (`kDefaultKbdControls`) | Explicit `N, N` for VolumeUp/Down, then Home, Left Ctrl, End | Default keys for the mod commands |
+| `src/config.c` (`kKeyNameId`) | `S(AccRepeat), S(AccStopSpeech), S(AccDescribe)` | Ini names |
+| `src/config.c` (`FindCmdForGamepadButton`) | Choose the matching entry with the most modifiers, not the first | Makes `L2+A` chords win over plain `A` regardless of ini order (`docs/INPUT.md` §3) |
+| `src/config.c` (`GetIniSection`, `HandleIniConfig`) | `[Accessibility]` = section 6, forwarded to `AccessConfig_Handle` | Mod settings |
+| `src/messaging.h` | `kTextCmd_*` enum, `kTextCommandStart_US`, `kTextDictBase`, `TEXTCMD_*` macros moved here from `messaging.c`; `Text_DecodeCmd` declared | The mod decodes `messaging_text_buffer` with the game's own definitions |
+| `src/messaging.c` | Same enum and macros removed (now in the header); `#include "access/access.h"` | See above |
+| `src/messaging.c` (`Text_LoadCharacterBuffer`) | Saves `text_render_state` on entry; calls `Access_OnMessageLoaded(state)` at the end | Dialogue speech; state 3 means a choice cursor change (`docs/TEXT_SYSTEM.md` §7) |
+| `src/messaging.c` (`RenderText_Draw_MessageCharacters`, `kTextCmd_Waitkey`) | Calls `Access_OnWaitkeyPassed(dialogue_msg_read_pos)` when the player continues | Speak the next page |
+| `src/select_file.c` | `kNamePlayer_Tab3` moved from inside `NameFile_DoTheNaming` to file scope (no longer `static`) | The mod reads the naming grid |
+| `src/select_file.h` | `extern const int8 kNamePlayer_Tab3[128];` | Same |
+| `zelda3.ini` | `AccRepeat/AccStopSpeech/AccDescribe` in `[KeyMap]` and `[GamepadMap]`; new `[Accessibility]` section | Defaults and settings |
+| `.gitignore` | `/build/`, `/access_speech.log` | CMake output; speech log contains game text |
+
+Files added by the mod (not upstream): `CMakeLists.txt`, `CLAUDE.md`, `docs/`, `src/access/`, `tools/`.
+
+## Merging upstream
+
+1. `git fetch upstream && git merge upstream/master` on the `accessibility` branch.
+2. Resolve conflicts using this table; search for `ACCESS` in each conflicted file.
+3. Rebuild, run the dialogue check (`docs/TESTING.md`), and update the commit hash at the top of each doc whose citations you re-verified.

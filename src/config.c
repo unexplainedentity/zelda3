@@ -5,6 +5,7 @@
 #include <SDL.h>
 #include "features.h"
 #include "util.h"
+#include "access/access.h"  // ACCESS
 
 enum {
   kKeyMod_ScanCode = 0x200,
@@ -39,6 +40,10 @@ static const uint16 kDefaultKbdControls[kKeys_Total] = {
   _(SDLK_w), _(SDLK_o), S(SDLK_w), C(SDLK_e),
   // ClearKeyLog, StopReplay, Fullscreen, Reset, Pause, PauseDimmed, Turbo, ReplayTurbo, WindowBigger, WindowSmaller, DisplayPerf, ToggleRenderer
   _(SDLK_k), _(SDLK_l), A(SDLK_RETURN), C(SDLK_r), S(SDLK_p), _(SDLK_p), _(SDLK_TAB), _(SDLK_t), N, N, _(SDLK_f), _(SDLK_r),
+  // VolumeUp, VolumeDown
+  N, N,
+  // ACCESS: AccRepeat, AccStopSpeech, AccDescribe (docs/INPUT.md)
+  _(SDLK_HOME), _(SDLK_LCTRL), _(SDLK_END),
 };
 #undef _
 #undef A
@@ -59,6 +64,7 @@ static const KeyNameId kKeyNameId[] = {
   S(CheatLife), S(CheatKeys), S(CheatEquipment), S(CheatWalkThroughWalls),
   S(ClearKeyLog), S(StopReplay), S(Fullscreen), S(Reset),
   S(Pause), S(PauseDimmed), S(Turbo), S(ReplayTurbo), S(WindowBigger), S(WindowSmaller), S(VolumeUp), S(VolumeDown), S(DisplayPerf), S(ToggleRenderer),
+  S(AccRepeat), S(AccStopSpeech), S(AccDescribe),  // ACCESS
 };
 #undef S
 #undef M
@@ -185,14 +191,24 @@ static void GamepadMap_Add(int button, uint32 modifiers, uint16 cmd) {
   *p = i + 1;
 }
 
+// ACCESS: prefer the matching entry with the most modifiers, so a chord such as
+// L2+A wins over a plain A binding regardless of ini order (docs/INPUT.md section 3).
 int FindCmdForGamepadButton(int button, uint32 modifiers) {
   GamepadMapEnt *ent;
+  int best_cmd = 0, best_bits = -1;
   for(int e = joymap_first[button]; e != 0; e = ent->next) {
     ent = &joymap_ents[e - 1];
-    if ((modifiers & ent->modifiers) == ent->modifiers)
-      return ent->cmd;
+    if ((modifiers & ent->modifiers) == ent->modifiers) {
+      int bits = 0;
+      for (uint32 m = ent->modifiers; m; m &= m - 1)
+        bits++;
+      if (bits > best_bits) {
+        best_bits = bits;
+        best_cmd = ent->cmd;
+      }
+    }
   }
-  return 0;
+  return best_cmd;
 }
 
 static int ParseGamepadButtonName(const char **value) {
@@ -277,6 +293,8 @@ static int GetIniSection(const char *s) {
     return 4;
   if (StringEqualsNoCase(s, "[GamepadMap]"))
     return 5;
+  if (StringEqualsNoCase(s, "[Accessibility]"))  // ACCESS
+    return 6;
   return -1;
 }
 
@@ -476,6 +494,8 @@ static bool HandleIniConfig(int section, const char *key, char *value) {
     } else if (StringEqualsNoCase(key, "CancelBirdTravel")) {
       return ParseBoolBit(value, &g_config.features0, kFeatures0_CancelBirdTravel);
     }
+  } else if (section == 6) {
+    return AccessConfig_Handle(key, value);  // ACCESS: [Accessibility]
   }
   return false;
 }

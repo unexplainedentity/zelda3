@@ -1,5 +1,7 @@
 #pragma once
 
+// ACCESS: naming grid, 4 rows x 32 columns, read by the accessibility mod.
+extern const int8 kNamePlayer_Tab3[128];
 
 bool Intro_CheckCksum(const uint8 *s);
 uint16 *SelectFile_Func1();

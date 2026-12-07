@@ -1,0 +1,95 @@
+# Keys: quick reference
+
+This is a living document: update it whenever a binding is added or changed. **Before binding a new key, check it is not listed here as taken.** The pipeline, and how to add a command, are in `docs/INPUT.md`.
+
+Sources: `zelda3.ini` `[KeyMap]` (line 141) and `[GamepadMap]` (line 185); built-in defaults in `kDefaultKbdControls` (`src/config.c:25`), which apply when the ini doesn't name a command; mouse handling in `main()` (`src/main.c:426-436`). Everything can be rebound in `zelda3.ini`, or in `zelda3.user.ini` if you create one.
+
+## Game keys (the port)
+
+### Playing the game (SNES buttons)
+
+| Key | Controller | SNES button |
+|---|---|---|
+| Arrow keys | D-pad or left stick | D-pad |
+| X | B (right face button) | A |
+| Z | A (bottom face button) | B |
+| S | Y (top face button) | X |
+| A | X (left face button) | Y |
+| C | Left bumper | L |
+| V | Right bumper | R |
+| Enter | Start | Start |
+| Right Shift | Back / View | Select |
+
+### Port functions (keyboard only)
+
+| Key | What it does |
+|---|---|
+| F1 to F10 | Load save state 1 to 10 |
+| Shift+F1 to Shift+F10 | Save state 1 to 10 |
+| Ctrl+F1 to Ctrl+F10 | Replay state 1 to 10 |
+| Ctrl+R | Reset the game |
+| P | Pause (screen dimmed) |
+| Shift+P | Pause |
+| Tab (hold) | Turbo (fast forward) |
+| T | Replay turbo on or off |
+| Alt+Enter | Fullscreen on or off |
+| Ctrl+Up / Ctrl+Down | Window bigger / smaller |
+| Shift+= / Shift+- | Volume up / down |
+| F | Show performance (built-in default, not in the ini) |
+| R | Switch renderer (built-in default, not in the ini) |
+| W | Cheat: refill life |
+| Shift+W | Cheat: equipment (built-in default, not in the ini) |
+| O | Cheat: keys |
+| Ctrl+E | Cheat: walk through walls |
+| K | Clear key log (replays) |
+| L | Stop replay |
+
+### Optional (commented out in `zelda3.ini`, off by default)
+
+| Key | What it does |
+|---|---|
+| 1 to 9, 0, -, =, Backspace | Load reference save for chapters 1 to 13 (`LoadRef`) |
+| Ctrl + the same keys | Replay reference save (`ReplayRef`) |
+
+Treat these keys as taken: we may enable them for testing (`docs/TESTING.md`).
+
+### Mouse
+
+| Action | What it does |
+|---|---|
+| Ctrl + mouse wheel | Window bigger / smaller |
+| Shift + double-click | Window border on or off |
+
+## Mod keys (accessibility)
+
+| Key | Controller | Command (ini name) | What it does |
+|---|---|---|---|
+| Home | Hold left trigger + A | `AccRepeat` | Repeat the last thing spoken |
+| End | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors and health |
+| Left Ctrl | Hold left trigger + B | `AccStopSpeech` | Stop speech |
+
+The left trigger does nothing in the game, so it is the mod's modifier on a controller.
+
+## Keys the screen reader uses
+
+These belong to NVDA, or to Windows, while the game has focus. Don't bind them for the mod.
+
+| Key | Used by |
+|---|---|
+| Insert, Caps Lock | NVDA modifier key |
+| Numpad keys | NVDA review commands (desktop layout, Num Lock off) |
+| Ctrl (alone) | Stops NVDA speech. The mod's stop key matches this on purpose. |
+| Shift (alone) | Pauses NVDA speech. **To check:** Right Shift is also the SNES Select button. |
+| Windows key combinations | Windows |
+
+## Free keys (not bound by anything above)
+
+Page Up, Page Down, Delete, F11, F12, Space, Right Ctrl, the letters B D E G H I J M N Q U Y, and the punctuation keys `;` `'` `[` `]` `\` `/` `,` `.` and the backquote.
+
+On a controller: hold the left trigger with any button other than A, Y and B; the right trigger (alone or held with a button); both stick clicks; Guide.
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-07 | First version. Mod keys Home, End, Left Ctrl; controller chords with the left trigger. |

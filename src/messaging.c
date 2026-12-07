@@ -16,6 +16,7 @@
 #include "attract.h"
 #include "nmi.h"
 #include "assets.h"
+#include "access/access.h"  // ACCESS
 
 static void WorldMap_AddSprite(int spr, uint8 big, uint8 flags, uint8 ch, uint16 x, uint16 y);
 static bool WorldMap_CalculateOamCoordinates(Point16U *pt);
@@ -2156,37 +2157,8 @@ void Text_InitVwfState() {  // 8ec4c9
   vwf_line_ptr = 0;
 }
 
-enum {
-  kTextCommandStart_US = 0x67,
-  kTextDictBase = 0x88,
-
-  kTextCmd_NextPic = 0,
-  kTextCmd_Choose = 1,
-  kTextCmd_Item = 2,
-  kTextCmd_Name = 3,
-  kTextCmd_Window = 4,  // Only used with 2
-  kTextCmd_Number = 5,
-  kTextCmd_Position = 6,
-  kTextCmd_ScrollSpd = 7,
-  kTextCmd_Selchg = 8,
-  kTextCmd_Choose3 = 10,
-  kTextCmd_Choose2 = 11,
-  kTextCmd_Scroll = 12,
-  kTextCmd_1 = 13,
-  kTextCmd_2 = 14,
-  kTextCmd_3 = 15,
-  kTextCmd_Color = 16,
-  kTextCmd_Wait = 17,
-  kTextCmd_Sound = 18,
-  kTextCmd_Speed = 19,
-  kTextCmd_Mark = 20,     // Unused
-  kTextCmd_Mark2 = 21,    // Unused
-  kTextCmd_Clear = 22,    // Unused
-  kTextCmd_Waitkey = 23,
-  kTextCmd_EndMessage = 24,
-
-  kTextCmd_IsLetter = 25, // Pseudo cmd
-};
+// ACCESS: the kTextCmd_* enum and TEXTCMD_* macros moved to messaging.h so the
+// accessibility mod can decode messaging_text_buffer (docs/UPSTREAM_PATCHES.md).
 
 enum {
   kTextCmd_EU_Scroll = 0x80,  // frequency 875
@@ -2197,11 +2169,6 @@ enum {
   kTextCmd_EU_Name = 0x85,    // frequency 64
   kTextCmd_EU_Rest = 0x87,    
 };
-
-#define TEXTCMD_MULTIBYTE(a) ((a) & 1)
-#define TEXTCMD_CMD(a) (((a) >> 1) & 0x1f)
-#define TEXTCMD_PARAM(a) ((a) >> 6)
-#define TEXTCMD_MK(c, x, m) ((c) << 6 | (x) << 1 | (m))
 
 uint32 Text_DecodeCmd(uint8 a, const uint8 *src) {
   if ((g_zenv.dialogue_flags & 1) == 0) {
@@ -2263,6 +2230,7 @@ uint32 Text_DecodeCmd(uint8 a, const uint8 *src) {
 
 // Perform initial parsing of the string, expanding words, processing some commands, etc.
 void Text_LoadCharacterBuffer() {  // 8ec4e2
+  uint8 access_state_at_entry = text_render_state;  // ACCESS: 3 means a choice cursor change
   MemBlk dictionary = FindIndexInMemblk(g_zenv.dialogue_blk, 0);
   MemBlk dialogue = FindIndexInMemblk(g_zenv.dialogue_blk, 1);
   MemBlk text_str = FindIndexInMemblk(dialogue, dialogue_message_index);
@@ -2307,6 +2275,7 @@ void Text_LoadCharacterBuffer() {  // 8ec4e2
   }
   *dst = 0x7f;
   dialogue_msg_read_pos = 0;
+  Access_OnMessageLoaded(access_state_at_entry);  // ACCESS: speak the message (read-only)
 }
 
 uint8 *Text_WritePlayerName(uint8 *p) {  // 8ec5b3
@@ -2473,6 +2442,7 @@ RESTART:;
     } else {
       if ((filtered_joypad_H | filtered_joypad_L) & 0xc0) {
         text_wait_countdown2 = 28;
+        Access_OnWaitkeyPassed(dialogue_msg_read_pos);  // ACCESS: speak the next page (read-only)
         goto COMMAND_DONE;
       }
     }

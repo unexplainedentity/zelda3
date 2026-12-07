@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file guides Claude Code (claude.ai/code) and other maintainers working in this repository.
+
+## What this is
+
+A fork of snesrev/zelda3, the C reimplementation of A Link to the Past, made playable for blind and visually impaired players. The mod speaks all UI through the Prism library and will add audio cues for navigation, puzzles and combat. It lives in `src/access/` and is compiled into `zelda3.exe`. The project's requirements come from the owner; the goal order is text, then pathfinding, then combat, then cutscene audio description, then cleanup.
+
+**Read `docs/README.md` first.** It indexes every doc, and each doc cites the source as `path:line` plus a symbol name.
+
+## Build and check
+
+- Build: `cmake -S . -B build -G "Visual Studio 17 2022" -A x64`, then `cmake --build build --config Release`. Full steps are in `docs/BUILDING.md`. CMake comes with VS Build Tools and is not on PATH.
+- Run: `build\Release\zelda3.exe`. You need `zelda3.sfc` and `zelda3_assets.dat` in the repo root, both local only.
+- Decoder check: `zelda3.exe --access-dump-dialogue <file>`, then `python -I tools/compare_dialogue.py assets/dialogue.txt <file>`.
+- Read-only check: `zelda3.exe zelda3.sfc` runs the ROM-comparison mode.
+- Details are in `docs/TESTING.md`.
+
+## The players and how things are verified
+
+The owner and players are blind and use screen readers. Verify behaviour through text:
+
+- the `[speech]` lines in the game's console window;
+- `access_speech.log` (with `LogSpeech = 1`);
+- NVDA's Speech Viewer.
+
+Never put information only on screen. When writing test steps, say whether a menu is vertical or horizontal and which keys move through it.
+
+## Hard rules
+
+1. **Mod code never writes game memory**: not `g_ram`, `g_zenv.sram`, VRAM, or any game variable, and it never calls game functions that do. Replays, snapshots and the ROM-comparison mode depend on this.
+2. **Keep upstream edits minimal.** Mark each one `// ACCESS:` and add it to `docs/UPSTREAM_PATCHES.md` in the same commit.
+3. **Only `src/access/speech.c` includes `prism.h`.** Speak through `Speech_Say`, and only on the main thread.
+4. **No per-frame allocation or string building.** Build text only when something will be spoken.
+5. **Follow `docs/SPEECH_RULES.md`.** Change the rules only with the owner's agreement, and update the doc with the code.
+6. **Read the source of truth**: RAM, save RAM and the game's own tables, not pixels. Player names always come from save RAM.
+7. **Never commit** ROMs, `zelda3_assets.dat`, `assets/dialogue*.txt`, saves, speech logs or dialogue dumps, and never paste game dialogue into code, docs or tests. Refer to messages by id. See `docs/LEGAL.md`.
+8. **New mod key commands** follow `docs/INPUT.md` §6. Check `docs/KEYS.md` first: it lists every key in use, and must be updated with any binding change. Never default to Insert or Caps Lock, the screen reader modifier keys.
+
+## Layout
+
+- `src/access/access.c`: entry points, screen tracking, menu, naming and dialogue speech, the dump tool.
+- `src/access/speech.c`: the Prism wrapper.
+- `src/access/text_decode.c`: dialogue alphabet to UTF-8, pages, choices, names.
+- `docs/`: all documentation.
+- `tools/compare_dialogue.py`: decoder check.
+- Upstream code is in `src/`, `snes/`, `assets/` (Python extraction tools) and `third_party/`.
+
+## Conventions
+
+- C11, MSVC x64.
+- Mod files include upstream headers as `"../name.h"`.
+- License: MIT, like upstream. Prism (MPL-2.0) and SDL2 (zlib) are downloaded by CMake, never committed.
+- Work on the `accessibility` branch. `upstream` is snesrev/zelda3; `origin` is the owner's fork.
+- Commit only when the owner asks.

@@ -26,6 +26,7 @@
 #include "load_gfx.h"
 #include "util.h"
 #include "audio.h"
+#include "access/access.h"  // ACCESS
 
 static bool g_run_without_emu = 0;
 
@@ -306,6 +307,10 @@ int main(int argc, char** argv) {
   ZeldaEnableMsu(g_config.enable_msu);
   ZeldaSetLanguage(g_config.language);
 
+  // ACCESS: developer tools (--access-*), run and exit. See docs/TESTING.md.
+  if (argc >= 1 && strncmp(argv[0], "--access-", 9) == 0)
+    return Access_DevCommand(argc, argv);
+
   if (g_config.fullscreen == 1)
     g_win_flags ^= SDL_WINDOW_FULLSCREEN_DESKTOP;
   else if (g_config.fullscreen == 2)
@@ -390,6 +395,8 @@ int main(int argc, char** argv) {
   for (int i = 0; i < SDL_NumJoysticks(); i++)
     OpenOneGamepad(i);
 
+  Access_Init();  // ACCESS: after the window exists (Prism's Narrator/UIA backend needs it)
+
   bool running = true;
   SDL_Event event;
   uint32 lastTick = SDL_GetTicks();
@@ -447,6 +454,7 @@ int main(int argc, char** argv) {
     }
 
     if (g_paused) {
+      Access_Tick();  // ACCESS: keeps speech working while paused
       SDL_Delay(16);
       continue;
     }
@@ -460,6 +468,8 @@ int main(int argc, char** argv) {
     SDL_LockMutex(g_audio_mutex);
     bool is_replay = ZeldaRunFrame(inputs);
     SDL_UnlockMutex(g_audio_mutex);
+
+    Access_Tick();  // ACCESS: after the frame, outside the audio lock; reads game state only
 
     frameCtr++;
 
@@ -497,6 +507,8 @@ int main(int argc, char** argv) {
   }
   if (g_config.autosave)
     HandleCommand(kKeys_Save + 0, true);
+
+  Access_Shutdown();  // ACCESS
 
   // clean sdl
   if (g_config.enable_audio) {
@@ -644,6 +656,10 @@ static void HandleCommand_Locked(uint32 j, bool pressed) {
     case kKeys_ToggleRenderer: g_ppu_render_flags ^= kPpuRenderFlags_NewRenderer; break;
     case kKeys_VolumeUp:
     case kKeys_VolumeDown: HandleVolumeAdjustment(j == kKeys_VolumeUp ? 1 : -1); break;
+    // ACCESS: accessibility mod commands (docs/INPUT.md)
+    case kKeys_AccRepeat: Access_Command(kAccessCmd_Repeat); break;
+    case kKeys_AccStopSpeech: Access_Command(kAccessCmd_StopSpeech); break;
+    case kKeys_AccDescribe: Access_Command(kAccessCmd_Describe); break;
     default: assert(0);
     }
   }

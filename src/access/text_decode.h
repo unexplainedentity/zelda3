@@ -1,0 +1,64 @@
+// Turns the game's dialogue alphabet (docs/TEXT_SYSTEM.md section 3) into speakable UTF-8.
+// Pure functions over buffers passed in; nothing here reads or writes game memory itself.
+#pragma once
+#include "../types.h"
+
+// Small fixed-capacity string builder. Never allocates.
+typedef struct StrBuf {
+  char *p;
+  int len, cap;
+} StrBuf;
+
+void Sb_Init(StrBuf *sb, char *buf, int cap);
+void Sb_Add(StrBuf *sb, const char *s);
+void Sb_Printf(StrBuf *sb, const char *fmt, ...);
+// Appends s as a separate phrase: adds ", " first when the buffer isn't empty.
+void Sb_Phrase(StrBuf *sb, const char *s);
+
+enum {
+  kTextMaxLines = 64,
+  kTextMaxPages = 24,
+  kTextMaxChars = 3072,
+};
+
+typedef struct DecodedMessage {
+  char text[kTextMaxChars];          // every line, each NUL-terminated
+  uint16 line_off[kTextMaxLines];    // start of each line in text[]
+  uint8 line_page[kTextMaxLines];    // page each line belongs to
+  bool line_selected[kTextMaxLines]; // line started with the '>' pointer
+  int8 line_row[kTextMaxLines];      // box row (0-2) the line was drawn on
+  int8 final_rows[3];                // line shown on each box row when the message ends, or -1
+  int num_lines;
+  int num_pages;
+  int num_waitkeys;
+  uint16 waitkey_pos[kTextMaxPages]; // buffer offset of each [Waitkey]; page k+1 starts after the k-th
+  uint8 choice_cmd;                  // kTextCmd_Choose/Choose2/Choose3/Selchg/Item, or 0xff
+} DecodedMessage;
+
+// Decodes an expanded message (messaging_text_buffer layout) into lines and pages.
+void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *out);
+// Joins the lines of one page with spaces. Returns false if the page is empty.
+bool TextDecode_Page(const DecodedMessage *m, int page, StrBuf *out);
+// The page that follows the [Waitkey] at buffer offset pos, or -1 if pos isn't a known [Waitkey].
+int TextDecode_PageAfterWaitkey(const DecodedMessage *m, int pos);
+// The line that carries the '>' pointer, or -1.
+int TextDecode_SelectedLine(const DecodedMessage *m);
+// Box rows (bit 0 = row 1) that hold the options for a choice command, 0 if none
+// (docs/TEXT_SYSTEM.md section 7).
+int TextDecode_OptionRowMask(uint8 choice_cmd);
+// Like TextDecode_Page, but on the last page of a choice message it leaves out the
+// options that aren't highlighted: question text, then only the highlighted option.
+bool TextDecode_PageForSpeech(const DecodedMessage *m, int page, StrBuf *out);
+// For a choice: the option text in question message q that sits on the row where
+// variant message v (the pointer-only redraw, docs/TEXT_SYSTEM.md section 7) puts the pointer.
+// Returns NULL if it can't be determined.
+const char *TextDecode_ChoiceOption(const DecodedMessage *q, const DecodedMessage *v);
+const char *TextDecode_Line(const DecodedMessage *m, int line);
+
+// Speaks one player name from a save slot: 6 uint16 name codes (kSrmOffs_Name).
+// Trailing blanks are trimmed; an all-blank name gives "".
+void TextDecode_PlayerName(const uint8 *name_codes, StrBuf *out);
+// Word for one naming-grid cell, e.g. "capital A", "lowercase l", "space", "end".
+const char *TextDecode_NameGridCell(int code, int row);
+// Plain text (one character) for a naming-grid / name code, e.g. "A", "l", " ".
+const char *TextDecode_NameCodeChar(int code, int row);

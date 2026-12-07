@@ -1,0 +1,45 @@
+// Accessibility mod entry points called from upstream code. See docs/ARCHITECTURE.md.
+// Everything here only reads game state; nothing may write g_ram or save RAM.
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct AccessConfig {
+  bool enabled;
+  char speech_backend[16];  // auto, nvda, jaws, onecore, sapi, narrator
+  int speech_rate;          // 0..100, -1 = voice default
+  int speech_volume;        // 0..100, -1 = voice default
+  bool log_speech;
+  int verbosity;            // 0 none, 1 short hints, 2 full instructions
+} AccessConfig;
+
+extern AccessConfig g_access_config;
+
+// [Accessibility] section of zelda3.ini. Returns false for an unknown key.
+bool AccessConfig_Handle(const char *key, char *value);
+
+// Called once after the window exists, before the main loop.
+void Access_Init(void);
+// Called once per main-loop pass, after the game frame ran (outside g_audio_mutex).
+void Access_Tick(void);
+void Access_Shutdown(void);
+
+// Mod commands (kKeys_Acc*), see docs/INPUT.md.
+enum {
+  kAccessCmd_Repeat,
+  kAccessCmd_StopSpeech,
+  kAccessCmd_Describe,
+};
+void Access_Command(int cmd);
+
+// Hooks inside game code (read-only).
+// End of Text_LoadCharacterBuffer(); state_at_entry is text_render_state on entry.
+void Access_OnMessageLoaded(uint8_t state_at_entry);
+// A [Waitkey] at buffer offset pos was just passed by the player.
+void Access_OnWaitkeyPassed(int pos);
+
+// Developer tools, run from the command line before the window opens (docs/TESTING.md):
+//   --access-dump-dialogue <file>   decode every message to a UTF-8 file
+//   --access-dump-naming            print what is spoken for every naming-keyboard cell
+// Returns the process exit code.
+int Access_DevCommand(int argc, char **argv);

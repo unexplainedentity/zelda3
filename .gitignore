@@ -31,3 +31,7 @@ __pycache__
 /sprites-gfx
 /glsl-shaders
 /token.txt
+
+# Accessibility fork
+/build/
+/access_speech.log

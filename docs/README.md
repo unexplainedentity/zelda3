@@ -1,0 +1,53 @@
+# Zelda 3 Accessibility: documentation index
+
+This fork of [snesrev/zelda3](https://github.com/snesrev/zelda3) aims to make A Link to the Past fully playable by blind and visually impaired players. It adds:
+
+- speech for all UI through [Prism](https://github.com/ethindp/prism);
+- rich audio cues for navigation, puzzles and combat;
+- keyboard and controller support.
+
+**Upstream base:** commit `45a149d8` (2026-10-02). Every citation in these docs refers to that commit unless it says otherwise.
+
+## Start here
+
+| Doc | Read it when you want to know |
+|---|---|
+| [BUILDING.md](BUILDING.md) | How to set up tools, extract the game data, build and run |
+| [TESTING.md](TESTING.md) | How to check a change: automated checks, the live checklist, reaching later chapters |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the mod is built into the port, its hooks, settings and hard rules |
+| [SPEECH_RULES.md](SPEECH_RULES.md) | How things must be spoken, and what to avoid |
+| [KEYS.md](KEYS.md) | **Every key in use**, the game's and the mod's, plus free keys. Check it before binding anything. |
+| [INPUT.md](INPUT.md) | How key and controller input reaches the game, and how to add a mod command |
+| [UPSTREAM_PATCHES.md](UPSTREAM_PATCHES.md) | Every change to upstream files, and how to merge upstream |
+| [LEGAL.md](LEGAL.md) | What must never be committed; licenses |
+
+## Reference: the game's internals
+
+| Doc | Covers |
+|---|---|
+| [CODEBASE_MAP.md](CODEBASE_MAP.md) | Every source file, the main loop and frame flow, hook points |
+| [GAME_MODES.md](GAME_MODES.md) | Module and submodule tables: which screen or mode the game is in |
+| [RAM_MAP.md](RAM_MAP.md) | Named game variables, addresses, save-slot layout |
+| [TEXT_SYSTEM.md](TEXT_SYSTEM.md) | Dialogue storage, encoding, pages, choices |
+| [UI_SCREENS.md](UI_SCREENS.md) | Title, file select, naming keyboard, menus: state machines and cursors |
+| [AUDIO.md](AUDIO.md) | The game's audio path and the mod's audio design |
+| [NAVIGATION_DATA.md](NAVIGATION_DATA.md) | Tile types, collision, sprites, doors, entrances, chests: groundwork for navigation |
+
+## Keeping the docs current
+
+- **Cite every fact** as `path:line` plus the function or variable name. Names survive line drift; line numbers help you find it fast.
+- **Mark guesses.** Anything not confirmed in the code is marked "(inferred)".
+- **Record open questions.** Each reference doc ends with "Open questions". Move items out of it once they're answered.
+- **Update docs with code.** When a finding changes a doc, update it in the same commit as the code.
+- **After merging upstream,** re-check the citations you touched and update the commit hash at the top of each doc you re-verified.
+- **No game text.** Never paste game dialogue into docs. Use message ids.
+
+## Status (2026-12-07)
+
+- **Done:**
+  - Build.
+  - Speech through Prism, with NVDA tested by launch.
+  - Title, file select, copy, erase, naming keyboard, dialogue pages, choice prompts, game-over options.
+  - Repeat, describe and stop-speech commands.
+- **Next for the owner to review:** the pause/item menu and a status (HUD) command.
+- **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description.

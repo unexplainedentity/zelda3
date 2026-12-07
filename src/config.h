@@ -34,6 +34,10 @@ enum {
   kKeys_ToggleRenderer,
   kKeys_VolumeUp,
   kKeys_VolumeDown,
+  // ACCESS: accessibility mod commands (docs/INPUT.md)
+  kKeys_AccRepeat,
+  kKeys_AccStopSpeech,
+  kKeys_AccDescribe,
   kKeys_Total,
 };
 
