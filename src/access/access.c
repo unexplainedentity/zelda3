@@ -27,6 +27,7 @@ AccessConfig g_access_config = {
   .speech_voice = "",
   .log_speech = false,
   .verbosity = 1,
+  .story_split = kTextSplit_Pause,
   .write_guard = false,
 };
 
@@ -57,6 +58,13 @@ bool AccessConfig_Handle(const char *key, char *value) {
   if (!_stricmp(key, "SpeechRate")) return ParsePercent(value, &c->speech_rate);
   if (!_stricmp(key, "SpeechVolume")) return ParsePercent(value, &c->speech_volume);
   if (!_stricmp(key, "SpeechPitch")) return ParsePercent(value, &c->speech_pitch);
+  if (!_stricmp(key, "StorySplit")) {
+    if (!_stricmp(value, "picture")) c->story_split = kTextSplit_Picture;
+    else if (!_stricmp(value, "pause")) c->story_split = kTextSplit_Pause;
+    else if (!_stricmp(value, "line")) c->story_split = kTextSplit_Line;
+    else return false;
+    return true;
+  }
   if (!_stricmp(key, "SpeechOutput")) {
     if (!_stricmp(value, "both")) c->speech_output = kSpeechOutput_Both;
     else if (!_stricmp(value, "speech")) c->speech_output = kSpeechOutput_Speech;
@@ -158,6 +166,7 @@ static struct {
 
 static DecodedMessage s_msg;          // the message being shown
 static int s_msg_page;                // page last spoken
+static int s_msg_part;                // next part to speak, in the attract story (StoryText_Tick)
 static bool s_msg_active;
 static DecodedMessage s_choice;       // scratch for choice variants
 static DecodedMessage s_gameover;     // message 3, the game-over options
@@ -398,9 +407,13 @@ static void LogModeChange(void) {
   Speech_LogNote(note);
 }
 
+static void StoryText_Tick(void);
+
 static void Tick(void) {
   Speech_Poll();
   LogModeChange();
+  if (s_msg_active && main_module_index == 20)
+    StoryText_Tick();
 
   int cursor;
   int screen = CurrentScreen(&cursor);
@@ -443,6 +456,26 @@ static void SpeakPage(int page, int flags) {
     Speech_Say(s_say, flags);
 }
 
+// The attract story (module 20) advances by itself. Its text is spoken one part at a time, as
+// each part starts printing; StorySplit chooses picture, pause or line parts. Parts queue
+// rather than cut each other off (docs/SPEECH_RULES.md, "Self-advancing text").
+static void SpeakStoryPart(int part) {
+  StrBuf sb;
+  Sb_Init(&sb, s_say, sizeof(s_say));
+  if (TextDecode_Part(&s_msg, g_access_config.story_split, part, &sb))
+    Speech_Say(s_say, kSpeech_Queue);
+}
+
+// Speaks every part that has started printing: the game's read position has moved past
+// the command before it (a [Wait] or [NextPic] holds the position until it is done).
+// Called when the message loads and each frame after. Reads game memory only.
+static void StoryText_Tick(void) {
+  int split = g_access_config.story_split;
+  int n = TextDecode_NumParts(&s_msg, split);
+  while (s_msg_part < n && (int)dialogue_msg_read_pos > TextDecode_PartStart(&s_msg, split, s_msg_part))
+    SpeakStoryPart(s_msg_part++);
+}
+
 static void OnMessageLoaded(uint8_t state_at_entry) {
   if (state_at_entry == 3) {
     // A choice handler reloaded a variant message. Variants only redraw the pointer
@@ -467,8 +500,11 @@ static void OnMessageLoaded(uint8_t state_at_entry) {
   TextDecode_Message(messaging_text_buffer, kMessageBufferMax, &s_msg);
   s_msg_active = true;
   s_msg_page = 0;
-  // The attract story advances by itself, so its pages queue instead of cutting each other off.
-  SpeakPage(0, main_module_index == 20 ? kSpeech_Queue : kSpeech_Interrupt);
+  s_msg_part = 0;
+  if (main_module_index == 20)
+    StoryText_Tick();  // parts that start with the message; the rest follow the screen
+  else
+    SpeakPage(0, kSpeech_Interrupt);
 }
 
 void Access_OnMessageLoaded(uint8_t state_at_entry) {
@@ -672,6 +708,25 @@ static bool Access_DumpDialogue(const char *filename) {
     int sel = TextDecode_SelectedLine(&m);
     if (sel >= 0)
       fprintf(f, " {selected %d}", sel);
+    // Length of each part of self-advancing text, checked by tools/compare_dialogue.py.
+    // Line parts are the lines themselves, which the page text already checks.
+    static const struct { int split; const char *name; } kDumpSplits[] = {
+      {kTextSplit_Pause, "parts"}, {kTextSplit_Picture, "pics"},
+    };
+    for (int s = 0; s < 2; s++) {
+      int split = kDumpSplits[s].split;
+      if ((split == kTextSplit_Pause ? m.num_waits : m.num_pics) == 0)
+        continue;
+      fprintf(f, " {%s", kDumpSplits[s].name);
+      for (int k = 0; k < TextDecode_NumParts(&m, split); k++) {
+        char part[kTextMaxChars];
+        StrBuf sb;
+        Sb_Init(&sb, part, sizeof(part));
+        TextDecode_Part(&m, split, k, &sb);
+        fprintf(f, " %d", sb.len);
+      }
+      fprintf(f, "}");
+    }
     fprintf(f, "\n");
     count++;
   }

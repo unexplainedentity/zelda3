@@ -24,7 +24,9 @@ The mod is tested by ear. Everything spoken is also printed in the game's consol
 | 2026-12-09 | SAPI run (`zelda3.sapi.ini`: `SpeechVoice = Zira`, `SpeechPitch = 30`), owner by ear | Everything but pitch worked as expected: start-up, file select with quick responses to Up and Down, name entry and erasing a player. Left Ctrl stopped speech, tested twice (checklist 12, on SAPI). Pitch was unconfirmed at first, because the owner didn't remember the normal pitch to compare with. |
 | 2026-12-09 | `SpeechPitch` on SAPI, owner by ear | Runs at 30, 50 and 80 with Zira. Confirmed: pitch changes audibly on SAPI. |
 | 2026-12-09 | OneCore run (`zelda3.onecore.ini`: `SpeechVoice = Mark`), owner by ear | Everything worked as expected: Mark's voice was used throughout; the naming keyboard; the copy and erase menus; Left Ctrl stopped speech. Confirmed. |
-| — | **Still to test:** game over (checklist 9); Left Ctrl with NVDA; the Narrator run; `SpeechPitch` on OneCore; `SpeechOutput = speech` with NVDA (heard, and nothing new on a braille display, if one is connected); `clipboard` and `none`. **Untestable here:** braille output, and the other screen readers. These are checked only by `--access-speech-info`. | Not yet tested |
+| 2026-12-09 | Left Ctrl with NVDA (checklist 12), owner by ear | It stopped speech, with nothing else affected, on Zelda's message in Link's house, in menus and during the attract story. With NVDA this can't show whether the mod or NVDA did the stopping, because Ctrl alone is also NVDA's own stop key (`docs/KEYS.md`). The mod's own stop was shown on SAPI and OneCore, where nothing else stops the voice. Confirmed. |
+| 2026-12-09 | Attract story (module `0x14`), owner by ear, then the 08:45 session in the speech log | The owner couldn't tell whether parts of the story text were missed, or whether a whole block was read at once while the screen scrolled much more slowly. The log shows the second: all four story messages were spoken in full and in order, queued, with none cut off. They were `0x112` (542 characters), `0x113` (113), `0x114` (97) and `0x115` (59). `0x112` has no `[Waitkey]`, so the mod treats it as one page. It is spoken the moment it loads, while the screen takes 79 seconds to scroll it past 4 pictures. The message has 7 `[NextPic]` commands, but each is one palette fade (`PaletteFilterHistory`, `src/load_gfx.c`): one fades the first picture in, then three fade-out and fade-in pairs. The game has 4 story images (`kAttract_LegendGraphics_pointers`, `src/attract.c`). It also has 18 `[Scroll]` lines and 6 timed `[Wait]`s. At a typical screen reader rate, speech ends about halfway through. (Inferred: Left Ctrl during the story also drops the rest of the queued text.) The owner chose to split at the timed pauses (`docs/SPEECH_RULES.md`, "Decided"). This was implemented the same day: the dialogue check gives 397 of 397 with the part lengths checked. Retested by the owner the same day, twice, at two speech rates. Both logs show the 12 parts about 9 to 10 seconds apart through `0x112`, at nearly the same times in both runs, so the screen sets the pace, not the speech rate. The write guard checked 9,414 and 9,270 mod calls, and none changed game state. The owner then asked to compare the picture split, and maybe the line split, so all three became the `StorySplit` setting (`picture` for the next test). Then the owner heard all three, with the write guard on: `picture` at 10:20 (7 parts), `line` at 10:23 and 10:26 (31 parts each), and `pause` at 10:30 (12 parts). The guard checked 9,298 to 9,388 mod calls per run, and none changed game state. **Decision: `pause`, the default.** Confirmed. |
+| — | **Still to test:** game over (checklist 9); the Narrator run; `SpeechPitch` on OneCore; `SpeechOutput = speech` with NVDA (heard, and nothing new on a braille display, if one is connected); `clipboard` and `none`. **Untestable here:** braille output, and the other screen readers. These are checked only by `--access-speech-info`. | Not yet tested |
 
 ## The speech log
 
@@ -43,6 +45,7 @@ python -I tools\compare_dialogue.py assets\dialogue.txt %TEMP%\access_dialogue_d
 
 - The first command decodes all 397 messages through the mod's C decoder. It also checks that every choice question resolves an option for each pointer position. Expect `Choice check: 34 of 34`.
 - The second compares the decoded messages with the text extracted from the ROM. Expect `397 of 397 messages match`.
+- Messages with timed `[Wait]`s also carry `{parts …}`, and the message with `[NextPic]` carries `{pics …}`. These are the lengths of each part of self-advancing text, by pause and by picture (`docs/TEXT_SYSTEM.md`, "Pages"). The script works them out independently from `dialogue.txt`, so a wrong split shows up as a mismatch. The messages concerned are 31 and 274–277 (`0x112`–`0x115`); only 274 has pictures. Line parts are the lines themselves, which the page text already checks.
 - Both tools print only ids and counts. The dump file contains game text, so keep it outside the repo.
 
 ### Naming keyboard
@@ -160,6 +163,12 @@ Keys are the defaults: arrows for the D-pad, `x` = A, `z` = B, Enter = Start, Ri
 10. **End key anywhere:** repeats the current screen, cursor or dialogue page. In play it says indoors or outdoors and your health.
 11. **Home:** repeats the last thing said.
 12. **Left Ctrl:** stops speech. With NVDA, Ctrl also silences NVDA itself.
+13. **Attract story:** start the game and press nothing at the title for about 20 seconds. The story plays by itself for about 2 minutes (2 min 8 s in the 08:45 session), then the title returns. Its text is read in parts, each as it starts printing on screen, with gaps while the screen catches up. `StorySplit` chooses the parts:
+    - `picture`: 4 parts for the first scene, one per picture, then each later scene whole;
+    - `pause`: 7 + 2 + 2 + 1 parts of about a sentence;
+    - `line`: one line at a time.
+
+    In the speech log, the parts come spread out over the story, not in 4 bursts. Press Start or B to skip it.
 
 Repeat steps 1 to 4 with:
 

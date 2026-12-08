@@ -25,6 +25,9 @@ typedef struct DecodedMessage {
   char text[kTextMaxChars];          // every line, each NUL-terminated
   uint16 line_off[kTextMaxLines];    // start of each line in text[]
   uint8 line_page[kTextMaxLines];    // page each line belongs to
+  uint8 line_wait[kTextMaxLines];    // timed [Wait]s before the line (its kTextSplit_Pause part)
+  uint8 line_pic[kTextMaxLines];     // picture changes before the line (its kTextSplit_Picture part)
+  int16 line_pos[kTextMaxLines];     // buffer offset the read position must pass before the line prints; -1 = the start
   bool line_selected[kTextMaxLines]; // line started with the '>' pointer
   int8 line_row[kTextMaxLines];      // box row (0-2) the line was drawn on
   int8 final_rows[3];                // line shown on each box row when the message ends, or -1
@@ -32,6 +35,10 @@ typedef struct DecodedMessage {
   int num_pages;
   int num_waitkeys;
   uint16 waitkey_pos[kTextMaxPages]; // buffer offset of each [Waitkey]; page k+1 starts after the k-th
+  int num_waits;                     // timed [Wait]s
+  uint16 wait_pos[kTextMaxPages];    // buffer offset of each [Wait]
+  int num_pics;                      // picture changes: a [NextPic], or a run of them with no text between
+  uint16 pic_pos[kTextMaxPages];     // buffer offset of the last [NextPic] of each picture change
   uint8 choice_cmd;                  // kTextCmd_Choose/Choose2/Choose3/Selchg/Item, or 0xff
 } DecodedMessage;
 
@@ -39,6 +46,19 @@ typedef struct DecodedMessage {
 void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *out);
 // Joins the lines of one page with spaces. Returns false if the page is empty.
 bool TextDecode_Page(const DecodedMessage *m, int page, StrBuf *out);
+// Text that advances by itself (the attract story) is spoken in parts, each when it starts
+// printing (docs/SPEECH_RULES.md, "Self-advancing text"). How the text is split:
+enum {
+  kTextSplit_Picture = 0,  // at each picture change: [NextPic], or a run of them
+  kTextSplit_Pause = 1,    // at each timed [Wait]
+  kTextSplit_Line = 2,     // at each line
+};
+int TextDecode_NumParts(const DecodedMessage *m, int split);
+// The buffer offset the game's read position (dialogue_msg_read_pos) must pass before part k
+// starts printing, or -1 for a part that starts with the message.
+int TextDecode_PartStart(const DecodedMessage *m, int split, int part);
+// Joins the lines of one part with spaces. Returns false if the part is empty.
+bool TextDecode_Part(const DecodedMessage *m, int split, int part, StrBuf *out);
 // The page that follows the [Waitkey] at buffer offset pos, or -1 if pos isn't a known [Waitkey].
 int TextDecode_PageAfterWaitkey(const DecodedMessage *m, int pos);
 // The line that carries the '>' pointer, or -1.

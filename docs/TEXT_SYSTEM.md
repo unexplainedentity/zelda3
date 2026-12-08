@@ -147,6 +147,19 @@ The box shows 3 lines. Measured over all 397 US messages (control codes only):
 
 **Definition used by the mod:** a *page* is the text between two `[Waitkey]` commands (or the start/end of the message). Line breaks (`[1]`/`[2]`/`[3]`/`[Scroll]`) become spaces or sentence breaks. The first page is spoken when the message loads; each next page is spoken when the game passes a `[Waitkey]` (the read position moves past it).
 
+**Parts, for self-advancing text.** Only the attract story (module `0x14`) is spoken by part, and `StorySplit` chooses how its text is split (`TextDecode_NumParts`, `TextDecode_PartStart` and `TextDecode_Part`, with the `kTextSplit_*` values in `src/access/text_decode.h`):
+- `picture`: at each picture change. A `[NextPic]` is one palette fade (`PaletteFilterHistory`, `src/load_gfx.c`), and a fade-out and fade-in pair with no text between is one change, placed at the pair's second `[NextPic]` (`num_pics`, `pic_pos`, `line_pic`).
+- `pause`: at each timed `[Wait NN]` (`num_waits`, `wait_pos`, `line_wait`).
+- `line`: at each line. A line starts printing once the read position passes the command before it (`line_pos`).
+
+A part is spoken once `dialogue_msg_read_pos` has moved past the command before it. While a `[Wait]` counts down, or a `[NextPic]` fades, the read position stays on that command, and it moves on when the command is done (`kTextCmd_Wait` and `kTextCmd_NextPic` in `RenderText_Draw_MessageCharacters`, `src/messaging.c`). `StoryText_Tick` in `src/access/access.c` checks this when a message loads and then each frame. See `docs/SPEECH_RULES.md`, "Self-advancing text".
+
+Measured on 2026-12-09: `[Wait]` appears in 5 US messages, 31 and the story's `0x112`–`0x115`. Every one ends a line: the next command is a line break, `[NextPic]` then a line break, or the end of the message. So the decoder finishes the line at a `[Wait]` without changing any line's text. `[NextPic]` appears only in `0x112`: once at the start, after a single leading blank, then in three pairs after a `[Wait]`. So finishing the line at a `[NextPic]` changes no line's text either. The parts of `0x112` are:
+- by pause: 83, 88, 66, 82, 86, 46 and 85 characters;
+- by picture: 172, 236, 46 and 85, after an empty part before the first fade-in.
+
+`0x113`–`0x115` have no `[NextPic]`, so with `picture` each is one part, spoken as it loads. An empty part, such as one after a trailing `[Wait]`, is not spoken.
+
 ## 7. Choices
 
 Moving the cursor does **not** move a sprite. Each handler sets `choice_in_multiselect_box` (`$1CE8`), loads a **variant message** that redraws the option lines with the `>` pointer on the chosen line, and resets the line state:

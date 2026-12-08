@@ -8,13 +8,13 @@ Code that speaks goes through `Speech_Say()` in `src/access/speech.c`; nothing c
 
 - **Cursor moves interrupt.** Moving through a menu, a choice or the naming grid stops whatever is being spoken and says the new item. The player is waiting for that answer.
 - **A new dialogue page interrupts** the previous page. The player pressed a button to get it.
-- **Self-advancing text queues.** Pages that advance on their own (the attract story) do not cut each other off.
+- **Self-advancing text queues, and follows the screen.** Text that advances on its own, which is the attract story (module `0x14`), is spoken one *part* at a time, each part when it starts printing on screen. Parts queue, so they don't cut each other off. By default a part is the text between two timed `[Wait]` pauses, about a sentence (`StorySplit = pause`, chosen by the owner). Players can choose `picture`, each picture's text as the picture fades in, or `line`, each line as it is typed (`docs/TEXT_SYSTEM.md`, "Pages"; see "Decided" below).
 - **Status messages queue** behind whatever is speaking, unless the rule above applies.
 - **The first item of a new screen** is spoken after the screen's name, in one utterance, for example "File select. Slot 1, empty".
 
 ## Timing
 
-- Speak a dialogue page as soon as it starts printing. The whole page is already in memory, so the player does not wait for the typing effect.
+- Speak a dialogue page as soon as it starts printing. The whole page is already in memory, so the player does not wait for the typing effect. Self-advancing text is the exception: each part is spoken when it starts printing (above).
 - Speak a screen when it becomes interactive, not during its fade-in.
 
 ## Wording
@@ -73,6 +73,14 @@ How the game behaves: the name has 6 slots. A heart marks the slot the next char
 - Never change the screen reader's own voice, rate, pitch or volume. The voice, rate, volume and pitch settings apply only to the Windows voices.
 - Never paste game dialogue into the repo, its docs or its tests.
 
+## Decided
+
+- **2026-12-09: the attract story in step with the screen.** Message `0x112` has no `[Waitkey]`, so it used to be one page of 542 characters. It was spoken in full when it loaded, but the screen takes 79 seconds to scroll it past 4 pictures, so speech ended about halfway through (`docs/TESTING.md`, test status). The options are splits at:
+  1. each picture change: 4 parts (`StorySplit = picture`);
+  2. each timed `[Wait]`: 7 parts of about a sentence (`pause`);
+  3. each line: about 20 pieces, which breaks sentences mid-phrase (`line`).
+
+  The owner heard all three on 2026-12-09 and chose **option 2, `pause`**, "for now". It is the default. The other two stay available through `StorySplit`, for players who prefer them. Every picture change follows a `[Wait]`, so option 2's parts also start with their pictures. Describing the pictures is for cutscene audio description, a later milestone.
 ## Open questions
 
 - Whether to announce the speaker or box position of dialogue (the game has no speaker variable).

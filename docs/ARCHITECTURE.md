@@ -104,6 +104,7 @@ The write guard checks hard rule 1 while the game runs. It is the only check tha
 | `SpeechVoice` | part of a voice name, e.g. `Zira` | (voice default) | Windows voices only. The same name works for OneCore and SAPI, whose names differ ("Microsoft Zira" and "Microsoft Zira Desktop - English (United States)"). `--access-speech-info` lists them. |
 | `LogSpeech` | 0/1 | 0 | Write `access_speech.log` |
 | `Verbosity` | 0–2 | 1 | 0 = no hints, 1 = short hints on new screens, 2 = full instructions |
+| `StorySplit` | pause, picture, line | pause | How the attract story is read, each part as it starts printing: by timed pause (about a sentence), by picture, or by line (`docs/SPEECH_RULES.md`, "Self-advancing text"). `pause` was chosen by the owner on 2026-12-09. |
 | `WriteGuard` | 0/1 | 0 | Check every mod call for writes to game state (see "Write guard"). `zelda3.ini` sets 1 during development, like `LogSpeech`. |
 
 Users can override settings in `zelda3.user.ini`, which upstream reads instead of `zelda3.ini` when present (`ParseConfigFile`, `src/config.c`).

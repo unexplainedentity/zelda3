@@ -39,15 +39,17 @@ def tidy(s):
 def expected(body):
     body = body.replace('[Name]', 'PLAYER')
     body = re.sub(r'\[Number \d+\]', '0', body)
-    pages, lines = [], []          # lines: (page, text, selected)
+    pages, lines = [], []          # lines: (page, text, selected, wait, pic)
     page, cur, selected, prev = 0, '', False, None
+    waits = 0                      # timed [Wait]s passed (self-advancing text)
+    pics, text_since_pic = 0, False  # picture changes passed; a letter since the last [NextPic]
     choice = False
 
     def finish():
         nonlocal cur, selected, prev
         t = tidy(cur)
         if t or selected:
-            lines.append((page, t, selected))
+            lines.append((page, t, selected, waits, pics))
         cur, selected, prev = '', False, None
 
     for m in TOKEN.finditer(body):
@@ -57,6 +59,7 @@ def expected(body):
                 selected = True
             else:
                 cur += ch
+                text_since_pic = True
             prev = ch
             continue
         name = tok.split(' ')[0]
@@ -65,35 +68,54 @@ def expected(body):
         elif name == 'Waitkey':
             finish()
             page += 1
+        elif name == 'Wait':
+            finish()
+            waits += 1
+        elif name == 'NextPic':
+            # A fade; a run of them with no text between is one picture change.
+            finish()
+            if pics == 0 or text_since_pic:
+                pics += 1
+            text_since_pic = False
         elif name in CHOICES:
             choice = True
         elif name == '...':
             cur += '...'
             prev = name
+            text_since_pic = True
         elif name in HYLIAN:
             if prev not in HYLIAN:
                 cur += ' ancient text '
             prev = name
+            text_since_pic = True
         elif name in PAIRED:
             left, word = PAIRED[name]
             if prev != left:
                 cur += ' ' + word + ' '
             prev = name
+            text_since_pic = True
         elif name in GLYPH_WORDS:
             cur += ' ' + GLYPH_WORDS[name] + ' '
             prev = name
-        # anything else (Speed, Wait, Sound, Window, Position, Color, ScrollSpd, NextPic) is silent
+            text_since_pic = True
+        # anything else (Speed, Sound, Window, Position, Color, ScrollSpd) is silent
     finish()
     out = []
-    npages = max((p for p, _, _ in lines), default=-1) + 1
+    npages = max((ln[0] for ln in lines), default=-1) + 1
     for p in range(npages):
-        out.append(' '.join(t for pp, t, _ in lines if pp == p and t))
+        out.append(' '.join(ln[1] for ln in lines if ln[0] == p and ln[1]))
     s = ' |'.join(' ' + x for x in out)
     if choice:
         s += ' {choice}'
-    sel = [i for i, (_, _, se) in enumerate(lines) if se]
+    sel = [i for i, ln in enumerate(lines) if ln[2]]
     if sel:
         s += ' {selected %d}' % sel[0]
+    # Byte length of each part of self-advancing text, as the C decoder reports it.
+    for name, count, field in (('parts', waits, 3), ('pics', pics, 4)):
+        if count:
+            lens = [len(' '.join(ln[1] for ln in lines if ln[field] == k and ln[1]).encode('utf-8'))
+                    for k in range(count + 1)]
+            s += ' {%s %s}' % (name, ' '.join(str(n) for n in lens))
     return s
 
 

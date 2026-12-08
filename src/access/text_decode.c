@@ -130,6 +130,10 @@ typedef struct LineBuilder {
   int prev;
   int used;  // bytes of DecodedMessage.text in use
   int row;   // box row being written, 0-2
+  int wait;  // timed [Wait]s passed so far
+  int pic;   // picture changes passed so far
+  bool text_since_pic;  // a letter since the last [NextPic]
+  int start_pos;        // buffer offset the line being built starts printing after; -1 = the start
 } LineBuilder;
 
 static void Line_Reset(LineBuilder *lb) {
@@ -138,8 +142,9 @@ static void Line_Reset(LineBuilder *lb) {
   lb->prev = -1;
 }
 
-// Stores the line being built (if it has any text or the pointer) and starts a new one.
-static void Line_Finish(LineBuilder *lb, DecodedMessage *m, int page) {
+// Stores the line being built (if it has any text or the pointer) and starts a new one,
+// which starts printing once the read position passes buffer offset next_pos.
+static void Line_Finish(LineBuilder *lb, DecodedMessage *m, int page, int next_pos) {
   Tidy(lb->buf);
   int n = (int)strlen(lb->buf);
   int row = lb->row;
@@ -147,6 +152,9 @@ static void Line_Finish(LineBuilder *lb, DecodedMessage *m, int page) {
     memcpy(m->text + lb->used, lb->buf, n + 1);
     m->line_off[m->num_lines] = (uint16)lb->used;
     m->line_page[m->num_lines] = (uint8)page;
+    m->line_wait[m->num_lines] = (uint8)lb->wait;
+    m->line_pic[m->num_lines] = (uint8)lb->pic;
+    m->line_pos[m->num_lines] = (int16)lb->start_pos;
     m->line_selected[m->num_lines] = lb->selected;
     m->line_row[m->num_lines] = (int8)row;
     m->final_rows[row] = (int8)m->num_lines;
@@ -158,6 +166,7 @@ static void Line_Finish(LineBuilder *lb, DecodedMessage *m, int page) {
     m->final_rows[row] = -1;  // the row was overwritten with blanks
   }
   Line_Reset(lb);
+  lb->start_pos = next_pos;
 }
 
 // [Scroll]: the box moves up one row and writing continues on the bottom row.
@@ -174,6 +183,10 @@ void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *m) {
   LineBuilder lb;
   lb.used = 0;
   lb.row = 0;  // line 1 is implicit at the start
+  lb.wait = 0;
+  lb.pic = 0;
+  lb.text_since_pic = false;
+  lb.start_pos = -1;
   Line_Reset(&lb);
   int page = 0;
   for (int i = 0; i < maxlen;) {
@@ -182,28 +195,52 @@ void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *m) {
     switch (TEXTCMD_CMD(cmd)) {
     case kTextCmd_IsLetter: {
       int letter = TEXTCMD_PARAM(cmd);
-      if (letter == kGlyph_Pointer)
+      if (letter == kGlyph_Pointer) {
         lb.selected = true;  // marks the highlighted option; not spoken
-      else
+      } else {
         AppendLetter(&lb.sb, letter, lb.prev);
+        lb.text_since_pic = true;
+      }
       lb.prev = letter;
       break;
     }
     case kTextCmd_1: case kTextCmd_2: case kTextCmd_3:
-      Line_Finish(&lb, m, page);
+      Line_Finish(&lb, m, page, i);
       lb.row = TEXTCMD_CMD(cmd) - kTextCmd_1;
       break;
     case kTextCmd_Scroll:
-      Line_Finish(&lb, m, page);
+      Line_Finish(&lb, m, page, i);
       Box_Scroll(m);
       lb.row = 2;
       break;
     case kTextCmd_Waitkey:
-      Line_Finish(&lb, m, page);
+      Line_Finish(&lb, m, page, i);
       if (m->num_waitkeys < kTextMaxPages)
         m->waitkey_pos[m->num_waitkeys++] = (uint16)i;
       if (page + 1 < kTextMaxPages)
         page++;
+      break;
+    case kTextCmd_Wait:
+      // A timed pause ends a part of self-advancing text. Every [Wait] in the US script
+      // ends a line (docs/TEXT_SYSTEM.md), so finishing the line here changes no line.
+      Line_Finish(&lb, m, page, i);
+      if (m->num_waits < kTextMaxPages) {
+        m->wait_pos[m->num_waits++] = (uint16)i;
+        lb.wait++;
+      }
+      break;
+    case kTextCmd_NextPic:
+      // A palette fade in the attract story. A fade-out and fade-in pair, with no text
+      // between, is one picture change, so the change is at the run's last [NextPic].
+      // Only blanks come before a [NextPic] on its line, so finishing it changes no line.
+      Line_Finish(&lb, m, page, i);
+      if (m->num_pics > 0 && !lb.text_since_pic) {
+        m->pic_pos[m->num_pics - 1] = (uint16)i;
+      } else if (m->num_pics < kTextMaxPages) {
+        m->pic_pos[m->num_pics++] = (uint16)i;
+        lb.pic++;
+      }
+      lb.text_since_pic = false;
       break;
     case kTextCmd_Choose: case kTextCmd_Choose2: case kTextCmd_Choose3:
     case kTextCmd_Selchg: case kTextCmd_Item:
@@ -213,11 +250,11 @@ void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *m) {
       len = maxlen;  // stop
       break;
     default:
-      break;  // speed, wait, sound, colour: nothing to say
+      break;  // speed, sound, colour: nothing to say
     }
     i += len;
   }
-  Line_Finish(&lb, m, page);
+  Line_Finish(&lb, m, page, maxlen);
 }
 
 const char *TextDecode_Line(const DecodedMessage *m, int line) {
@@ -228,6 +265,38 @@ bool TextDecode_Page(const DecodedMessage *m, int page, StrBuf *out) {
   int start = out->len;
   for (int l = 0; l < m->num_lines; l++) {
     if (m->line_page[l] != page)
+      continue;
+    const char *s = TextDecode_Line(m, l);
+    if (!s[0])
+      continue;
+    if (out->len > start)
+      Sb_Add(out, " ");
+    Sb_Add(out, s);
+  }
+  return out->len > start;
+}
+
+int TextDecode_NumParts(const DecodedMessage *m, int split) {
+  switch (split) {
+  case kTextSplit_Picture: return m->num_pics + 1;
+  case kTextSplit_Pause: return m->num_waits + 1;
+  default: return m->num_lines;
+  }
+}
+
+int TextDecode_PartStart(const DecodedMessage *m, int split, int part) {
+  switch (split) {
+  case kTextSplit_Picture: return part > 0 && part <= m->num_pics ? m->pic_pos[part - 1] : -1;
+  case kTextSplit_Pause: return part > 0 && part <= m->num_waits ? m->wait_pos[part - 1] : -1;
+  default: return part >= 0 && part < m->num_lines ? m->line_pos[part] : -1;
+  }
+}
+
+bool TextDecode_Part(const DecodedMessage *m, int split, int part, StrBuf *out) {
+  int start = out->len;
+  for (int l = 0; l < m->num_lines; l++) {
+    int p = split == kTextSplit_Picture ? m->line_pic[l] : split == kTextSplit_Pause ? m->line_wait[l] : l;
+    if (p != part)
       continue;
     const char *s = TextDecode_Line(m, l);
     if (!s[0])

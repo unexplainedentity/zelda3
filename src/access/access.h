@@ -14,6 +14,7 @@ typedef struct AccessConfig {
   char speech_voice[64];    // part of a voice's name, "" = default voice
   bool log_speech;
   int verbosity;            // 0 none, 1 short hints, 2 full instructions
+  int story_split;          // kTextSplit_* (text_decode.h): how the attract story is split
   bool write_guard;         // check every mod call for game-memory writes (write_guard.c)
 } AccessConfig;
 
