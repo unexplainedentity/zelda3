@@ -6,9 +6,12 @@
 
 typedef struct AccessConfig {
   bool enabled;
-  char speech_backend[16];  // auto, nvda, jaws, onecore, sapi, narrator
+  char speech_backend[16];  // auto, or a SpeechBackend name such as nvda, sapi, narrator (speech.c)
+  int speech_output;        // kSpeechOutput_* (speech.h): both, speech, braille
   int speech_rate;          // 0..100, -1 = voice default
   int speech_volume;        // 0..100, -1 = voice default
+  int speech_pitch;         // 0..100, -1 = voice default
+  char speech_voice[64];    // part of a voice's name, "" = default voice
   bool log_speech;
   int verbosity;            // 0 none, 1 short hints, 2 full instructions
   bool write_guard;         // check every mod call for game-memory writes (write_guard.c)
@@ -43,5 +46,6 @@ void Access_OnWaitkeyPassed(int pos);
 //   --access-dump-dialogue <file>   decode every message to a UTF-8 file
 //   --access-dump-naming            print what is spoken for every naming-keyboard cell
 //   --access-test-write-guard       self-test of the write guard on mod-owned buffers
+//   --access-speech-info            list each speech backend's features, levels and voices
 // Returns the process exit code.
 int Access_DevCommand(int argc, char **argv);

@@ -49,6 +49,10 @@ This fork of [snesrev/zelda3](https://github.com/snesrev/zelda3) aims to make A 
   - Speech through Prism, with NVDA tested by launch.
   - Title, file select, copy, erase, naming keyboard, dialogue pages, choice prompts, game-over options.
   - Repeat, describe and stop-speech commands.
+  - Speech settings, all in `ARCHITECTURE.md` "Settings":
+    - any Prism screen reader on Windows, a Windows voice (SAPI and OneCore tested by ear), the clipboard, or none;
+    - speech, braille or both;
+    - the Windows voice, rate, volume and pitch.
   - The write guard, which checks during play that the mod never writes game memory (`ARCHITECTURE.md`).
 - **Next for the owner to review:** the pause/item menu and a status (HUD) command.
-- **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description.
+- **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description. Then cleanup, which includes player builds without a console window and a diagnostic log for bug reports (planned: `ARCHITECTURE.md`, "Player builds and logging").

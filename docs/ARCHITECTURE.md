@@ -49,9 +49,19 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 
 - At start-up `Speech_Init()` creates a Prism context and a backend:
   - `SpeechBackend = auto` → `prism_registry_create_best()` (a running screen reader, else OneCore, else SAPI).
-  - `nvda`, `jaws`, `onecore`, `sapi` → that backend, falling back to `auto` if it fails.
+  - Any other value is looked up in `kBackends` (`src/access/speech.c`), the one table of names, which `--access-speech-info` also walks. The names cover screen readers (`nvda`, `jaws`, `narrator`, `zdsr`, `zoomtext`, `systemaccess`, `pctalker`, `sensereader`, `boypcreader`, `windoweyes`), Windows voices (`onecore`, `sapi`), and `clipboard` and `none`. Each is Prism's backend of that name; `uia` is still accepted for `narrator`.
   - `narrator` → Prism's UIA backend, the only way to reach Narrator; it needs the game window to be visible when it starts.
-- `Speech_Say(text, flags)` → `prism_backend_output()` (speech plus braille). `kSpeech_Interrupt` cancels what is speaking.
+  - If the chosen backend does not start, `auto` is used. While on that fallback, every availability change chooses again, so a screen reader started after the game is picked up.
+- **Start-up problems** are added to the ready message, so the player hears them, and logged as notes (`AddProblem()`, `Speech_StartupProblem()`): an unknown `SpeechBackend` name, a chosen backend that is not available ("ZoomText is not available."), braille asked for on a backend without it, and a voice that was not found.
+- Each time a backend is chosen, `ApplyVoiceSettings()` applies the voice settings, but only to a backend Prism marks as a speech engine (OneCore, SAPI). Screen readers keep their own settings, and `clipboard` and `none` have none to change:
+  - The voice comes first (`SelectVoice()`): the first voice whose name contains `SpeechVoice`, ignoring case.
+  - Then rate, volume and pitch: the 0 to 100 settings become Prism's 0.0 to 1.0.
+  - Each result goes to the console and the speech log as a note, for example `# voice: Microsoft Zira Desktop - English (United States)`. If no voice matches, the note lists the backend's voices, and the start-up message adds "Voice … not found, using the default voice." (`Speech_StartupProblem()`).
+- `Speech_Say(text, flags)` → `Output()`, which follows `SpeechOutput`:
+  - `both` → `prism_backend_output()`: speech, plus braille where the backend has it.
+  - `speech` → `prism_backend_speak()`.
+  - `braille` → `prism_backend_braille()`, if the backend has braille. Otherwise it speaks, as with `both`.
+  - `kSpeech_Interrupt` cancels what is speaking. A braille display shows the newest line either way.
 - The last spoken text is kept for `Speech_RepeatLast()`.
 - If an output call returns `PRISM_ERROR_BACKEND_NOT_AVAILABLE` or `NOT_INITIALIZED`, or the availability callback fires (for example NVDA was restarted), the backend is freed and re-chosen on the next tick, and the text is retried once.
 - Every spoken line is printed to the console and, with `LogSpeech = 1`, appended to `access_speech.log` next to `zelda3.ini` (gitignored; it contains game text).
@@ -86,9 +96,12 @@ The write guard checks hard rule 1 while the game runs. It is the only check tha
 | Key | Values | Default | Meaning |
 |---|---|---|---|
 | `Enabled` | 0/1 | 1 | Master switch |
-| `SpeechBackend` | auto, nvda, jaws, onecore, sapi, narrator | auto | Which output to use |
-| `SpeechRate` | 0–100 | (voice default) | Windows voices only |
+| `SpeechBackend` | auto, nvda, jaws, narrator, zdsr, zoomtext, systemaccess, pctalker, sensereader, boypcreader, windoweyes, onecore, sapi, clipboard, none | auto | Which output to use (see "Speech") |
+| `SpeechOutput` | both, speech, braille | both | Speech and braille, speech only, or braille only. Braille needs a screen reader that has it; otherwise speech is used and the player is told. |
+| `SpeechRate` | 0–100 | (voice default) | Windows voices only. 50 is normal speed (`--access-speech-info`, 2026-12-09). |
 | `SpeechVolume` | 0–100 | (voice default) | Windows voices only |
+| `SpeechPitch` | 0–100 | (voice default) | Windows voices only. 50 is normal pitch. |
+| `SpeechVoice` | part of a voice name, e.g. `Zira` | (voice default) | Windows voices only. The same name works for OneCore and SAPI, whose names differ ("Microsoft Zira" and "Microsoft Zira Desktop - English (United States)"). `--access-speech-info` lists them. |
 | `LogSpeech` | 0/1 | 0 | Write `access_speech.log` |
 | `Verbosity` | 0–2 | 1 | 0 = no hints, 1 = short hints on new screens, 2 = full instructions |
 | `WriteGuard` | 0/1 | 0 | Check every mod call for writes to game state (see "Write guard"). `zelda3.ini` sets 1 during development, like `LogSpeech`. |
@@ -98,6 +111,46 @@ Users can override settings in `zelda3.user.ini`, which upstream reads instead o
 ## Audio cues (milestone 2, planned)
 
 The mod will open its own SDL audio device (stereo) for cues, separate from the game's device, so cues work while the game is paused and never touch the game's audio state. See `docs/AUDIO.md`.
+
+## Player builds and logging (planned, cleanup milestone)
+
+Agreed with the owner on 2026-12-09: noted now, to be built before the first build that goes to players. Line numbers in this section are for the `accessibility` branch.
+
+**Today.** The exe is a console program, like upstream (`CMakeLists.txt:71-72`, `WIN32_EXECUTABLE FALSE`). The console window shows:
+
+- upstream's warnings, such as `Can't parse 'SpeechOutput'` for a typo in `zelda3.ini` (`ParseOneConfigFile`, `src/config.c:529` and `:533`). These are saved nowhere else.
+- the mod's notes (`Speech_LogNote`), also in `access_speech.log` when `LogSpeech = 1`;
+- the `[speech]` lines (`Speech_Say`, `src/access/speech.c:292`), which duplicate the speech log;
+- the output of the `--access-*` developer tools.
+
+Fatal errors don't need the console: upstream's `Die` (`src/main.c:72`) shows a Windows message box, which screen readers read.
+
+**Why players shouldn't get the console:**
+
+- It is a second window in Alt+Tab.
+- Closing it closes the game.
+- When it has focus, a screen reader may read its new lines, so every line would be spoken twice. (Inferred, not tested.)
+
+**Plan:**
+
+1. **Two kinds of build.** A CMake option keeps today's console program for development. Player builds are Windows programs with no console window. (Inferred approach: `WIN32_EXECUTABLE TRUE`, keeping `main` as the entry point with the MSVC linker option `/ENTRY:mainCRTStartup`.) The `--access-*` tools stay in development builds.
+2. **A diagnostic log, `zelda3.log`, written on every run of a player build.**
+   - It sits next to `zelda3.ini`. Each launch overwrites it, keeping the previous run as `zelda3.log.old`, so a player can still send it after restarting the game.
+   - At the very start of `main` (`src/main.c:281`), before `ParseConfigFile` reads the ini, standard output and standard error are redirected into it. That captures upstream's warnings and everything the mod prints, without changing upstream's print calls.
+   - This is one small upstream edit, marked `// ACCESS:` and listed in `docs/UPSTREAM_PATCHES.md`.
+   - The log is unbuffered, or flushed after each line, so a crash loses nothing.
+   - It starts with a header: the mod version (git commit), the Windows version, the Prism version (`PRISM_VERSION_STRING`) and the speech settings.
+3. **No game text in `zelda3.log`.** In player builds, `Speech_Say` does not print `[speech]` lines. They go only to `access_speech.log`, which stays an optional setting. Then:
+   - `zelda3.log` holds only notes, message ids, settings and errors, so a player can attach it to a public bug report;
+   - `access_speech.log` contains game text (`docs/LEGAL.md`), so it is sent privately, for reports such as "this was read wrong".
+
+   Before release, check every `Speech_LogNote` call for game text and player names.
+4. **Settings that can't be read are spoken at start-up**, for example "1 setting could not be read: SpeechOutput." For `[Accessibility]` keys the mod can do this itself: `AccessConfig_Handle` already returns false for a value it can't read, and can record the key. Covering upstream's sections too would need a small upstream hook.
+5. **Optional: crash dumps.** An unhandled-exception filter writes `zelda3.dmp` with `MiniDumpWriteDump`. At the next start, the mod says that the last session ended unexpectedly and that the files are in the game folder. (Inferred approach.)
+6. **A "Reporting a bug" section** in the player documentation: which files to send, where they are, and which may be public.
+7. **`.gitignore`:** add `zelda3.log`, `zelda3.log.old` and `zelda3.dmp`.
+
+**Open questions:** whether development builds should write `zelda3.log` too, as well as the console; and whether the `--access-*` tools should also work in player builds, by attaching to the terminal they were started from.
 
 ## Notes for later milestones
 
@@ -112,3 +165,4 @@ These run from the command line before the window opens, then exit (`Access_DevC
 - `zelda3.exe --access-dump-dialogue <file>` decodes every message through the mod's C decoder into a UTF-8 file, for comparison with `assets/dialogue.txt`. Both files are local only.
 - `zelda3.exe --access-dump-naming` prints what is spoken for every cell of the naming keyboard.
 - `zelda3.exe --access-test-write-guard` is the write guard's self-test.
+- `zelda3.exe --access-speech-info` lists each speech backend's features, current rate, volume and pitch, and voices. It speaks nothing.

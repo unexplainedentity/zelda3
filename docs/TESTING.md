@@ -21,7 +21,10 @@ The mod is tested by ear. Everything spoken is also printed in the game's consol
 | 2026-12-09 | Write guard (automated) | Self-test 8 of 8. Live run: the chapter 1 replay in fast-forward, plus End and Home, with `WriteGuard = 1`. Result: 48,466 mod calls checked, none changed game state. The replay's last spoken line is a conversation choice question with only one option (the Sanctuary, message id 24), and Home repeated it. |
 | 2026-12-09 | Conversation choice (checklist 7), owner by ear | The chapter 1 replay at normal speed, with the owner taking control at the Sanctuary choice (message id 24). The question was read with only the highlighted option. Each Up or Down then read only the newly highlighted option. Confirmed by ear and in the speech log. The write guard was on: 46,894 mod calls, none changed game state. |
 | 2026-12-09 | Dialogue during replays (owner) | Some text seemed not to be read. The log shows that every page of every message was spoken, with none skipped. But the recording advances pages 1 to 2 seconds apart, and each new page interrupts the last, so 27 of 48 pages were cut off (at about 25 characters a second). This only happens in replays: see "Replays". A future fix is noted in `docs/SPEECH_RULES.md`, "Open questions". |
-| — | **Still to test:** game over (checklist 9); Left Ctrl stop speech (12); the SAPI, OneCore and Narrator runs. | Not yet tested |
+| 2026-12-09 | SAPI run (`zelda3.sapi.ini`: `SpeechVoice = Zira`, `SpeechPitch = 30`), owner by ear | Everything but pitch worked as expected: start-up, file select with quick responses to Up and Down, name entry and erasing a player. Left Ctrl stopped speech, tested twice (checklist 12, on SAPI). Pitch was unconfirmed at first, because the owner didn't remember the normal pitch to compare with. |
+| 2026-12-09 | `SpeechPitch` on SAPI, owner by ear | Runs at 30, 50 and 80 with Zira. Confirmed: pitch changes audibly on SAPI. |
+| 2026-12-09 | OneCore run (`zelda3.onecore.ini`: `SpeechVoice = Mark`), owner by ear | Everything worked as expected: Mark's voice was used throughout; the naming keyboard; the copy and erase menus; Left Ctrl stopped speech. Confirmed. |
+| — | **Still to test:** game over (checklist 9); Left Ctrl with NVDA; the Narrator run; `SpeechPitch` on OneCore; `SpeechOutput = speech` with NVDA (heard, and nothing new on a braille display, if one is connected); `clipboard` and `none`. **Untestable here:** braille output, and the other screen readers. These are checked only by `--access-speech-info`. | Not yet tested |
 
 ## The speech log
 
@@ -73,6 +76,42 @@ Last run: 2026-12-09, 8 of 8. Live: the chapter 1 replay in fast-forward checked
    - `# write guard on: …` at start-up means the guard ran.
    - `# write guard: checked N mod calls; none changed game state` at the end is a pass.
    - Any `# write guard: <entry point> changed <region>, …` line is a rule 1 failure. It names the address and the old and new values. You'll also have heard "Write guard: the mod changed game memory" once.
+
+### Speech backends
+
+```
+build\Release\zelda3.exe --access-speech-info
+```
+
+Prints, without speaking, which backend `SpeechBackend = auto` would choose. Then, for each `SpeechBackend` value, it prints whether that backend starts, what it supports, its current rate, volume and pitch on the 0 to 100 scale, and its voices (`Speech_PrintBackendInfo`, `src/access/speech.c`). No game window opens.
+
+Last run: 2026-12-09, on the owner's PC with NVDA running.
+
+- **auto** chose NVDA.
+- **nvda:** speak, braille, output, stop and is-speaking. It has no rate, volume or voice control, by design: screen readers keep their own settings.
+- **jaws, zdsr, zoomtext, systemaccess, pctalker, sensereader, boypcreader, windoweyes:** each loads in Prism and reports "Backend not available", because none is installed. Nobody on the project can test them, so they rely on Prism.
+- **clipboard:** speak and output only, and used only when chosen.
+- **none** (Prism's "No Speech"): accepts everything and outputs nothing. It's used only when chosen.
+- **onecore and sapi:** both support stop, pause, rate, volume, pitch and voice choice. Each reported rate 50, volume 100 and pitch 50, so 50 is normal speed. OneCore has 3 voices: David (current), Zira and Mark. SAPI has 2: David Desktop (current) and Zira Desktop.
+- **narrator** (Prism's UIA backend): "Invalid parameter". This is expected, because the tool opens no window and this backend needs one. Test Narrator in the game.
+
+Then the tool starts speech the way the game does, with the ini file's `SpeechBackend`, `SpeechOutput`, `SpeechVoice`, `SpeechRate`, `SpeechVolume` and `SpeechPitch`. It is still silent: it sends nothing to speech or braille. It prints the backend, the voice, the levels and the output that resulted, and what start-up would add to the ready message. Use it with `--config`, for example `build\Release\zelda3.exe --config zelda3.sapi.ini --access-speech-info`.
+
+Last run of the settings: 2026-12-09, with temporary configs.
+
+- sapi, `SpeechVoice = zira`, rate 70, pitch 30: Zira Desktop, with rate 70, volume 100 and pitch 30.
+- onecore, `SpeechVoice = Mark`, volume 80, pitch 60: Mark, with rate 50, volume 80 and pitch 60.
+- sapi, `SpeechVoice = Zora`: David Desktop. The note lists the SAPI voices, and start-up adds "Voice Zora not found, using the default voice."
+- auto with NVDA running, `SpeechVoice = Zira`, pitch 20: NVDA, with nothing changed.
+- auto with NVDA, and `SpeechOutput` set to `both`, `braille`, then `speech`: "speech and braille", "braille only", then "speech only".
+- sapi with `SpeechOutput = braille`: speech is used, and start-up adds "Braille is not available with SAPI, using speech."
+- `SpeechBackend = zoomtext` (not installed): NVDA is used, and start-up adds "ZoomText is not available."
+- `SpeechBackend = foo`: NVDA is used, and start-up adds "Unknown speech backend foo."
+- none with `SpeechVoice = Zira`: No Speech, with no voice note and nothing added. The voice settings apply only to OneCore and SAPI.
+- clipboard: the Clipboard backend, with nothing added.
+- `SpeechOutput = brail` (a typo): upstream's parser prints `Can't parse 'SpeechOutput'` in the console only, and `both` is used. Every ini setting behaves like this.
+
+These are the values Prism reports back. Whether each one is heard is part of the by-ear backend runs.
 
 ### Read-only check
 
@@ -126,7 +165,8 @@ Repeat steps 1 to 4 with:
 
 - `SpeechBackend = sapi`;
 - no screen reader running (OneCore should be chosen automatically);
-- Narrator running and `SpeechBackend = narrator`.
+- Narrator running and `SpeechBackend = narrator`;
+- `SpeechBackend = sapi`, then `onecore`, each with `SpeechVoice = Zira` and `SpeechPitch = 30`. You should hear Zira, lower than her normal pitch.
 
 ## Reaching later parts of the game
 

@@ -70,7 +70,7 @@ How the game behaves: the name has 6 slots. A heart marks the slot the next char
 
 - Never put information only on screen. Diagnostics go to the console window, the speech log (`access_speech.log`) or speech.
 - Never speak the same text twice for one event (guarded in `Speech_Say` by event, not by text, so repeated identical dialogue still speaks).
-- Never change the screen reader's own rate, pitch or volume. Rate and volume settings apply only to the Windows voices.
+- Never change the screen reader's own voice, rate, pitch or volume. The voice, rate, volume and pitch settings apply only to the Windows voices.
 - Never paste game dialogue into the repo, its docs or its tests.
 
 ## Open questions

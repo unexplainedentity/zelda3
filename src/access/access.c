@@ -20,8 +20,11 @@
 AccessConfig g_access_config = {
   .enabled = true,
   .speech_backend = "auto",
+  .speech_output = kSpeechOutput_Both,
   .speech_rate = -1,
   .speech_volume = -1,
+  .speech_pitch = -1,
+  .speech_voice = "",
   .log_speech = false,
   .verbosity = 1,
   .write_guard = false,
@@ -53,6 +56,18 @@ bool AccessConfig_Handle(const char *key, char *value) {
   if (!_stricmp(key, "WriteGuard")) return ParseOnOff(value, &c->write_guard);
   if (!_stricmp(key, "SpeechRate")) return ParsePercent(value, &c->speech_rate);
   if (!_stricmp(key, "SpeechVolume")) return ParsePercent(value, &c->speech_volume);
+  if (!_stricmp(key, "SpeechPitch")) return ParsePercent(value, &c->speech_pitch);
+  if (!_stricmp(key, "SpeechOutput")) {
+    if (!_stricmp(value, "both")) c->speech_output = kSpeechOutput_Both;
+    else if (!_stricmp(value, "speech")) c->speech_output = kSpeechOutput_Speech;
+    else if (!_stricmp(value, "braille")) c->speech_output = kSpeechOutput_Braille;
+    else return false;
+    return true;
+  }
+  if (!_stricmp(key, "SpeechVoice")) {
+    snprintf(c->speech_voice, sizeof(c->speech_voice), "%s", _stricmp(value, "default") ? value : "");
+    return true;
+  }
   if (!_stricmp(key, "Verbosity")) {
     int v = atoi(value);
     if (v < 0 || v > 2) return false;
@@ -538,19 +553,30 @@ void Access_Command(int cmd) {
 // ---------------------------------------------------------------------------
 // Lifecycle
 
-static void Init(void) {
+static SpeechSettings ConfiguredSpeech(void) {
   SpeechSettings ss = {
     .backend = g_access_config.speech_backend,
+    .output = g_access_config.speech_output,
     .rate = g_access_config.speech_rate,
     .volume = g_access_config.speech_volume,
+    .pitch = g_access_config.speech_pitch,
+    .voice = g_access_config.speech_voice,
     .log_to_file = g_access_config.log_speech,
   };
+  return ss;
+}
+
+static void Init(void) {
+  SpeechSettings ss = ConfiguredSpeech();
   Speech_Init(&ss);
   s_ui.screen = -1;
   s_ui.cursor = -1;
   StrBuf sb;
   Sb_Init(&sb, s_say, sizeof(s_say));
   Sb_Printf(&sb, "Zelda 3 access ready, %s.", Speech_BackendName());
+  const char *problem = Speech_StartupProblem();
+  if (problem)
+    Sb_Printf(&sb, " %s", problem);
   Speech_Say(s_say, kSpeech_Queue);
   if (WriteGuard_IsOn())
     Speech_LogNote("write guard on: game memory, save memory, video and DMA state are checked around every mod call");
@@ -725,6 +751,19 @@ int Access_DevCommand(int argc, char **argv) {
     return DumpNamingGrid();
   if (!strcmp(argv[0], "--access-test-write-guard"))
     return WriteGuard_SelfTest();
+  if (!strcmp(argv[0], "--access-speech-info")) {
+    int rc = Speech_PrintBackendInfo();
+    // Then start speech exactly as the game would, with the ini's settings, but silently.
+    SpeechSettings ss = ConfiguredSpeech();
+    ss.log_to_file = false;
+    printf("\nWith the ini file's settings (SpeechBackend = %s, SpeechVoice = %s):\n", ss.backend,
+           ss.voice[0] ? ss.voice : "default");
+    fflush(stdout);
+    Speech_Init(&ss);
+    Speech_PrintCurrent();
+    Speech_Shutdown();
+    return rc;
+  }
   fprintf(stderr, "Unknown or incomplete developer option: %s\n", argv[0]);
   return 1;
 }

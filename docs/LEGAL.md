@@ -27,3 +27,4 @@ A release of the mod may include the exe, `prism.dll`, `SDL2.dll`, the license f
 ## Open items
 
 - Decide the copyright line for the mod's own files when the first release is made.
+- **Bug reports (planned):** the player docs must say that `access_speech.log` contains game text and is sent privately. The planned `zelda3.log` holds no game text and may be attached publicly (`ARCHITECTURE.md`, "Player builds and logging").
