@@ -18,7 +18,10 @@ The mod is tested by ear. Everything spoken is also printed in the game's consol
 | 2026-12-08 | Select menu (checklist 8) | Read, but all options were read at once when it opened. Fixed the same day: it now says only the highlighted option (and any question text). Retested by the owner: reads correctly. |
 | 2026-12-09 | Chapter 1 replay under the read-only check (owner) | The game froze on entering Link's house. Windows logged a hang, not a crash. The cause is the read-only check, not the mod: see "Read-only check" below. |
 | 2026-12-09 | Read-only check, mod on and off (automated runs) | No differences through title, file select and name entry, so the mod wrote nothing there. The check cannot go further yet: it freezes at the start of gameplay with the mod on or off, and stops on an upstream difference if the attract story starts. Details under "Read-only check". |
-| — | **Still to test:** choice prompts in conversations (checklist 7); game over (9); Left Ctrl stop speech (12); the SAPI, OneCore and Narrator runs. The chapter 1 replay without the read-only check should reach a conversation choice (inferred) (see "Reaching later parts of the game"). | Not yet tested |
+| 2026-12-09 | Write guard (automated) | Self-test 8 of 8. Live run: the chapter 1 replay in fast-forward, plus End and Home, with `WriteGuard = 1`. Result: 48,466 mod calls checked, none changed game state. The replay's last spoken line is a conversation choice question with only one option (the Sanctuary, message id 24), and Home repeated it. |
+| 2026-12-09 | Conversation choice (checklist 7), owner by ear | The chapter 1 replay at normal speed, with the owner taking control at the Sanctuary choice (message id 24). The question was read with only the highlighted option. Each Up or Down then read only the newly highlighted option. Confirmed by ear and in the speech log. The write guard was on: 46,894 mod calls, none changed game state. |
+| 2026-12-09 | Dialogue during replays (owner) | Some text seemed not to be read. The log shows that every page of every message was spoken, with none skipped. But the recording advances pages 1 to 2 seconds apart, and each new page interrupts the last, so 27 of 48 pages were cut off (at about 25 characters a second). This only happens in replays: see "Replays". A future fix is noted in `docs/SPEECH_RULES.md`, "Open questions". |
+| — | **Still to test:** game over (checklist 9); Left Ctrl stop speech (12); the SAPI, OneCore and Narrator runs. | Not yet tested |
 
 ## The speech log
 
@@ -47,7 +50,29 @@ build\Release\zelda3.exe --access-dump-naming
 
 Prints what is spoken for every cell of the 4 × 32 grid, row by row, with totals. Expect 52 letters, 10 digits, 10 symbols, 12 control cells and 44 blank cells.
 
-Last run: 2026-12-07, 397/397 messages and 34/34 choices.
+Last run: 2026-12-09, 397/397 messages and 34/34 choices.
+
+### Write guard
+
+The write guard checks hard rule 1 during play (`docs/ARCHITECTURE.md`, "Write guard"). It is on in `zelda3.ini` during development (`WriteGuard = 1`), so every play session and replay is also a check.
+
+**Self-test**, after changing `src/access/write_guard.c`:
+
+```
+build\Release\zelda3.exe --access-test-write-guard
+```
+
+It runs the real checking code on a mod-owned buffer, never on game memory. Expect `Write guard self-test: 8 of 8 checks passed` and exit code 0. Its simulated detections print report lines and a `[speech]` alert, which is expected.
+
+Last run: 2026-12-09, 8 of 8. Live: the chapter 1 replay in fast-forward checked 48,466 mod calls, and a 13-minute session at normal speed with the owner's own key presses checked 46,894. None changed game state.
+
+**After a play session:**
+
+1. Close the game normally, with Alt+F4 or the window's close button. The summary is written at shutdown, so a killed process leaves none.
+2. Look in `access_speech.log` for the session's notes starting `# write guard`:
+   - `# write guard on: …` at start-up means the guard ran.
+   - `# write guard: checked N mod calls; none changed game state` at the end is a pass.
+   - Any `# write guard: <entry point> changed <region>, …` line is a rule 1 failure. It names the address and the old and new values. You'll also have heard "Write guard: the mod changed game memory" once.
 
 ### Read-only check
 
@@ -67,7 +92,7 @@ build\Release\zelda3.exe zelda3.sfc
 
 - **Press Start before the attract story begins**, about 20 seconds after start. If the story starts, the check reports 9 differing bytes in the message buffer (`messaging_buf`, `$7F0152`–`$7F015A`) at frame-counter value 83, then freezes. The first report is identical, byte for byte, with the mod on and off.
 - **The check freezes at the start of gameplay**, with no difference reported. It happens in the landing wipe as Link's house opens (`Module07_0F_LandingWipe`, `src/dungeon.c:7445`), both when loading a saved player and in the chapter 1 replay. With the mod off, the replay froze at the same point. Normal loading with the mod off was not run. Without the check, the same code runs normally. Cause not found. (Inferred: the emulated original ROM never reaches the end of its frame in `RunOrigAsmCodeOneLoop`, `src/zelda_cpu_infra.c:257-266`. The emulator doesn't run the sound chip, line 236.)
-- **So rule 1 can't yet be checked during gameplay** with this tool. Finding another way is an open question.
+- **So during gameplay, rule 1 is checked by the write guard** (see "Write guard" above) rather than by this tool.
 
 Last run: 2026-12-09. No differences through the title, file select and name entry, including the chapter 1 replay's naming. The check cannot reach dialogue (see above).
 
@@ -122,11 +147,12 @@ Rather than editing `zelda3.ini`, put test settings in a git-ignored file that i
 ReplayRef = Ctrl+1
 ```
 
-**Replays.** Ctrl+1 replays chapter 1 from power-on: the title, naming a player, the opening, the castle and the Sanctuary conversation, which ends in a choice (inferred: the save ends in the Sanctuary, room `0x12`, after Zelda's rescue, and messages 25 and 38 end in a choice). It lasts about 12 minutes, and the mod speaks throughout.
+**Replays.** Ctrl+1 replays chapter 1 from power-on: the title, naming a player, the opening, the castle and the Sanctuary conversation, which ends in a choice (message id 24). It lasts about 12 minutes, and the mod speaks throughout. The recording seems to end with that choice open: in a fast-forward run on 2026-12-09 the question was the last thing spoken and nothing followed. So it is an easy way to reach a conversation choice, and L is probably not needed.
 
 - **Turn off fast-forward first.** Replays start in fast-forward (`g_replay_turbo = true`, `src/main.c:59`), which skips most frames, so each announcement cuts off the one before it. Press T before Ctrl+1 to turn it off. Nothing is spoken to confirm it.
 - **Back up your saves first.** The replay names its own player and saves it over `saves\sram.dat` (`ZeldaWriteSram`, `src/select_file.c:873`).
 - **Your keys don't steer Link during a replay.** The mod keys still work. L stops the replay and hands control back to you, and control returns by itself when the replay ends.
+- **Most dialogue is cut off in a replay.** The recording presses A as soon as each page has printed, often 1 to 2 seconds apart, and each new page interrupts the one before (`docs/SPEECH_RULES.md`). Every page is still spoken, so the speech log has all of it. In live play you choose when to press A.
 - **Don't run a replay under the read-only check.** It freezes at the start of gameplay (see "Read-only check").
 
 You can also make your own save states: F1 to F10 load and Shift+F1 to F10 save (`saves/save1.sav` and so on).

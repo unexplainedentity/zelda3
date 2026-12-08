@@ -42,12 +42,13 @@ This fork of [snesrev/zelda3](https://github.com/snesrev/zelda3) aims to make A 
 - **After merging upstream,** re-check the citations you touched and update the commit hash at the top of each doc you re-verified.
 - **No game text.** Never paste game dialogue into docs. Use message ids.
 
-## Status (2026-12-07)
+## Status (2026-12-09)
 
 - **Done:**
   - Build.
   - Speech through Prism, with NVDA tested by launch.
   - Title, file select, copy, erase, naming keyboard, dialogue pages, choice prompts, game-over options.
   - Repeat, describe and stop-speech commands.
+  - The write guard, which checks during play that the mod never writes game memory (`ARCHITECTURE.md`).
 - **Next for the owner to review:** the pause/item menu and a status (HUD) command.
 - **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description.

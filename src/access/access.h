@@ -11,6 +11,7 @@ typedef struct AccessConfig {
   int speech_volume;        // 0..100, -1 = voice default
   bool log_speech;
   int verbosity;            // 0 none, 1 short hints, 2 full instructions
+  bool write_guard;         // check every mod call for game-memory writes (write_guard.c)
 } AccessConfig;
 
 extern AccessConfig g_access_config;
@@ -41,5 +42,6 @@ void Access_OnWaitkeyPassed(int pos);
 // Developer tools, run from the command line before the window opens (docs/TESTING.md):
 //   --access-dump-dialogue <file>   decode every message to a UTF-8 file
 //   --access-dump-naming            print what is spoken for every naming-keyboard cell
+//   --access-test-write-guard       self-test of the write guard on mod-owned buffers
 // Returns the process exit code.
 int Access_DevCommand(int argc, char **argv);

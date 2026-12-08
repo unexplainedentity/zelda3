@@ -9,6 +9,7 @@
 #include "access.h"
 #include "speech.h"
 #include "text_decode.h"
+#include "write_guard.h"
 #include "../types.h"
 #include "../zelda_rtl.h"
 #include "../variables.h"
@@ -23,6 +24,7 @@ AccessConfig g_access_config = {
   .speech_volume = -1,
   .log_speech = false,
   .verbosity = 1,
+  .write_guard = false,
 };
 
 // ---------------------------------------------------------------------------
@@ -48,6 +50,7 @@ bool AccessConfig_Handle(const char *key, char *value) {
   AccessConfig *c = &g_access_config;
   if (!_stricmp(key, "Enabled")) return ParseOnOff(value, &c->enabled);
   if (!_stricmp(key, "LogSpeech")) return ParseOnOff(value, &c->log_speech);
+  if (!_stricmp(key, "WriteGuard")) return ParseOnOff(value, &c->write_guard);
   if (!_stricmp(key, "SpeechRate")) return ParsePercent(value, &c->speech_rate);
   if (!_stricmp(key, "SpeechVolume")) return ParsePercent(value, &c->speech_volume);
   if (!_stricmp(key, "Verbosity")) {
@@ -380,9 +383,7 @@ static void LogModeChange(void) {
   Speech_LogNote(note);
 }
 
-void Access_Tick(void) {
-  if (!g_access_config.enabled)
-    return;
+static void Tick(void) {
   Speech_Poll();
   LogModeChange();
 
@@ -406,6 +407,14 @@ void Access_Tick(void) {
     s_msg_active = false;
 }
 
+void Access_Tick(void) {
+  if (!g_access_config.enabled)
+    return;
+  WriteGuard_Begin();
+  Tick();
+  WriteGuard_End("Access_Tick");
+}
+
 // ---------------------------------------------------------------------------
 // Dialogue hooks (docs/TEXT_SYSTEM.md sections 4-8)
 
@@ -419,9 +428,7 @@ static void SpeakPage(int page, int flags) {
     Speech_Say(s_say, flags);
 }
 
-void Access_OnMessageLoaded(uint8_t state_at_entry) {
-  if (!g_access_config.enabled)
-    return;
+static void OnMessageLoaded(uint8_t state_at_entry) {
   if (state_at_entry == 3) {
     // A choice handler reloaded a variant message. Variants only redraw the pointer
     // column, so the option text comes from the question on the row the pointer is on.
@@ -449,8 +456,16 @@ void Access_OnMessageLoaded(uint8_t state_at_entry) {
   SpeakPage(0, main_module_index == 20 ? kSpeech_Queue : kSpeech_Interrupt);
 }
 
-void Access_OnWaitkeyPassed(int pos) {
-  if (!g_access_config.enabled || !s_msg_active)
+void Access_OnMessageLoaded(uint8_t state_at_entry) {
+  if (!g_access_config.enabled)
+    return;
+  WriteGuard_Begin();
+  OnMessageLoaded(state_at_entry);
+  WriteGuard_End("Access_OnMessageLoaded");
+}
+
+static void OnWaitkeyPassed(int pos) {
+  if (!s_msg_active)
     return;
   int page = TextDecode_PageAfterWaitkey(&s_msg, pos);
   if (page < 0)
@@ -459,6 +474,14 @@ void Access_OnWaitkeyPassed(int pos) {
     s_msg_page = page;
     SpeakPage(page, kSpeech_Interrupt);
   }
+}
+
+void Access_OnWaitkeyPassed(int pos) {
+  if (!g_access_config.enabled)
+    return;
+  WriteGuard_Begin();
+  OnWaitkeyPassed(pos);
+  WriteGuard_End("Access_OnWaitkeyPassed");
 }
 
 // ---------------------------------------------------------------------------
@@ -503,21 +526,19 @@ static void DescribeWhereAmI(void) {
 void Access_Command(int cmd) {
   if (!g_access_config.enabled)
     return;
+  WriteGuard_Begin();
   switch (cmd) {
   case kAccessCmd_Repeat: Speech_RepeatLast(); break;
   case kAccessCmd_StopSpeech: Speech_Stop(); break;
   case kAccessCmd_Describe: DescribeWhereAmI(); break;
   }
+  WriteGuard_End("Access_Command");
 }
 
 // ---------------------------------------------------------------------------
 // Lifecycle
 
-void Access_Init(void) {
-  if (!g_access_config.enabled) {
-    printf("[access] Accessibility disabled in zelda3.ini\n");
-    return;
-  }
+static void Init(void) {
   SpeechSettings ss = {
     .backend = g_access_config.speech_backend,
     .rate = g_access_config.speech_rate,
@@ -531,11 +552,27 @@ void Access_Init(void) {
   Sb_Init(&sb, s_say, sizeof(s_say));
   Sb_Printf(&sb, "Zelda 3 access ready, %s.", Speech_BackendName());
   Speech_Say(s_say, kSpeech_Queue);
+  if (WriteGuard_IsOn())
+    Speech_LogNote("write guard on: game memory, save memory, video and DMA state are checked around every mod call");
+}
+
+void Access_Init(void) {
+  if (!g_access_config.enabled) {
+    printf("[access] Accessibility disabled in zelda3.ini\n");
+    return;
+  }
+  // After ZeldaInitialize (src/main.c), so the game's memory exists to be guarded.
+  WriteGuard_Init(g_access_config.write_guard);
+  WriteGuard_Begin();
+  Init();
+  WriteGuard_End("Access_Init");
 }
 
 void Access_Shutdown(void) {
-  if (g_access_config.enabled)
+  if (g_access_config.enabled) {
+    WriteGuard_Shutdown();  // logs its totals, so it goes before the speech log closes
     Speech_Shutdown();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -686,6 +723,8 @@ int Access_DevCommand(int argc, char **argv) {
     return Access_DumpDialogue(argv[1]) ? 0 : 1;
   if (!strcmp(argv[0], "--access-dump-naming"))
     return DumpNamingGrid();
+  if (!strcmp(argv[0], "--access-test-write-guard"))
+    return WriteGuard_SelfTest();
   fprintf(stderr, "Unknown or incomplete developer option: %s\n", argv[0]);
   return 1;
 }

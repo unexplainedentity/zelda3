@@ -13,7 +13,8 @@ A fork of snesrev/zelda3, the C reimplementation of A Link to the Past, made pla
 - Build: `cmake -S . -B build -G "Visual Studio 17 2022" -A x64`, then `cmake --build build --config Release`. Full steps are in `docs/BUILDING.md`. CMake comes with VS Build Tools and is not on PATH.
 - Run: `build\Release\zelda3.exe`. You need `zelda3.sfc` and `zelda3_assets.dat` in the repo root, both local only.
 - Decoder check: `zelda3.exe --access-dump-dialogue <file>`, then `python -I tools/compare_dialogue.py assets/dialogue.txt <file>`.
-- Read-only check: `zelda3.exe zelda3.sfc` runs the ROM-comparison mode.
+- Read-only check: `zelda3.exe zelda3.sfc` runs the ROM-comparison mode. It covers menus only, because it freezes as gameplay starts.
+- Write guard (rule 1 during play): `WriteGuard = 1` in `zelda3.ini`. After a session, read the `# write guard` lines in `access_speech.log`. Self-test: `zelda3.exe --access-test-write-guard`.
 - Details are in `docs/TESTING.md`.
 
 ## The players and how things are verified

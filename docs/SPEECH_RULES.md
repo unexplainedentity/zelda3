@@ -78,3 +78,4 @@ How the game behaves: the name has 6 slots. A heart marks the slot the next char
 - Whether to announce the speaker or box position of dialogue (the game has no speaker variable).
 - Whether menu items should say "n of m".
 - Verbosity levels: which hints to drop at "low".
+- **Future fix, noted 2026-12-09: dialogue during replays.** A replay advances pages faster than speech can read them, so most pages are cut off by the next one ("A new dialogue page interrupts", above; `docs/TESTING.md`, "Replays"). One option is to queue pages instead of interrupting while a replay runs. The mod can't yet tell that a replay is running, because the replay state is private to `src/zelda_rtl.c` (`state_recorder`). So this needs a small upstream accessor, listed in `docs/UPSTREAM_PATCHES.md`.

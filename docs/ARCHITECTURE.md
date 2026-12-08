@@ -13,6 +13,7 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/access.c`, `access.h` | Entry points called from upstream code: `Access_Init`, `Access_Tick`, `Access_Shutdown`, command handlers, and the event hooks (`Access_OnMessageLoaded`, `Access_OnWaitkeyPassed`). Owns per-screen state and decides what to say. |
 | `src/access/speech.c`, `speech.h` | The only file that includes `prism.h`. Backend selection, speaking, repeat, stop, reconnection, the speech log. |
 | `src/access/text_decode.c`, `text_decode.h` | Dialogue alphabet → UTF-8, glyph words, page and line splitting, name decoding. |
+| `src/access/write_guard.c`, `write_guard.h` | The write guard: checks hard rule 1 around every mod entry point (see "Write guard"). |
 | `src/access/screens_*.c` | Planned, not yet created: one file per screen family (file select, naming, dialogue, …) once `access.c` grows too large. |
 | `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |
 | `CMakeLists.txt` | Build; globs `src/access/*.c`. |
@@ -38,7 +39,7 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 
 ## Hard rules
 
-1. **Never write game memory.** No writes to `g_ram`, `g_zenv.sram`, VRAM or any game variable, and no calls to game functions that write them. Replays, snapshots and the ROM-comparison mode (`zelda_cpu_infra.c`, checked in `ZeldaRunFrame`, `src/zelda_rtl.c`) depend on the game running identically with and without the mod.
+1. **Never write game memory.** No writes to `g_ram`, `g_zenv.sram`, VRAM or any game variable, and no calls to game functions that write them. Replays, snapshots and the ROM-comparison mode (`zelda_cpu_infra.c`, checked in `ZeldaRunFrame`, `src/zelda_rtl.c`) depend on the game running identically with and without the mod. Many of the game's helpers write as they work: `GetTileAttribute` (`src/sprite.c`) stores its result in `sprite_tiletype`, and `TileDetect_Movement_Y` (`src/tile_detect.c`) resets Link's collision state. So read the game's tables directly instead of calling its functions. The write guard (below) checks this rule during play.
 2. **No allocation or string building per frame** unless something is going to be spoken.
 3. **One thread.** All Prism calls happen on the main thread (Prism backends are not thread-safe). Prism's availability callback only sets an atomic flag.
 4. **Read the source of truth**: game RAM, save RAM and the game's own tables, not pixels.
@@ -55,6 +56,31 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 - If an output call returns `PRISM_ERROR_BACKEND_NOT_AVAILABLE` or `NOT_INITIALIZED`, or the availability callback fires (for example NVDA was restarted), the backend is freed and re-chosen on the next tick, and the text is retried once.
 - Every spoken line is printed to the console and, with `LogSpeech = 1`, appended to `access_speech.log` next to `zelda3.ini` (gitignored; it contains game text).
 
+## Write guard (`write_guard.c`)
+
+The write guard checks hard rule 1 while the game runs. It is the only check that works during gameplay, because upstream's ROM comparison freezes as gameplay starts (`docs/TESTING.md`, "Read-only check").
+
+- **When:** every mod entry point called by the game is bracketed by `WriteGuard_Begin()` and `WriteGuard_End(name)`. These are `Access_Init`, `Access_Tick` (each frame, and while paused), `Access_Command`, `Access_OnMessageLoaded` and `Access_OnWaitkeyPassed`. Each public function keeps its `Enabled` check, then runs its body (a static function in `access.c`) inside the bracket.
+- **What:** `Begin` copies four regions into the guard's own buffers, and `End` compares them:
+  - game memory, `g_zenv.ram` (128 KB);
+  - save memory, `g_zenv.sram` (8 KB);
+  - the whole video chip struct, `*g_zenv.ppu`: VRAM, CGRAM, OAM and registers;
+  - the DMA struct, `*g_zenv.dma`.
+
+  These are what upstream's save states hold (`InternalSaveLoad`, `src/zelda_rtl.c`), apart from the sound chip.
+- **Reports:**
+  - Each changed region gets a line in the console and the speech log, for example `# write guard: Access_Tick changed game memory, 1 byte: $7E01A0 from 0x12 to 0x34`. Game-memory offsets are written as SNES addresses (`docs/RAM_MAP.md`), and video offsets as VRAM, CGRAM or OAM words.
+  - The first 5 calls that change something are listed in full, then only counted.
+  - The first detection in a session is spoken, queued: "Write guard: the mod changed game memory. Details are in the speech log."
+  - When the game closes normally, `Access_Shutdown` logs a summary: `# write guard: checked N mod calls; none changed game state`.
+- **Cost:** about 205 KB copied and compared per mod call (the video chip struct is about 68 KB, most of it VRAM), which is roughly once per frame. That is well under a millisecond, and nothing is allocated after start-up. When the guard is off, each bracket is a single test.
+- **Not covered:**
+  - The sound chip, which the audio thread changes all the time. The audio thread writes only sound state (`ZeldaRenderAudio`, `src/audio.c`), so it can't cause a false alarm in the guarded regions.
+  - Game variables kept outside these regions. Upstream keeps game state in `g_ram` so that snapshots work, so there are few.
+  - A write undone before the mod call returns.
+  - Behaviour changed by the `// ACCESS:` edits to upstream files. Those are reviewed by hand (`docs/UPSTREAM_PATCHES.md`).
+- **Self-test:** `zelda3.exe --access-test-write-guard` runs the real `Begin`/`End` code on a mod-owned buffer and never touches game memory (`docs/TESTING.md`).
+
 ## Settings: `[Accessibility]` in `zelda3.ini`
 
 | Key | Values | Default | Meaning |
@@ -65,6 +91,7 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 | `SpeechVolume` | 0–100 | (voice default) | Windows voices only |
 | `LogSpeech` | 0/1 | 0 | Write `access_speech.log` |
 | `Verbosity` | 0–2 | 1 | 0 = no hints, 1 = short hints on new screens, 2 = full instructions |
+| `WriteGuard` | 0/1 | 0 | Check every mod call for writes to game state (see "Write guard"). `zelda3.ini` sets 1 during development, like `LogSpeech`. |
 
 Users can override settings in `zelda3.user.ini`, which upstream reads instead of `zelda3.ini` when present (`ParseConfigFile`, `src/config.c`).
 
@@ -80,4 +107,8 @@ The mod will open its own SDL audio device (stereo) for cues, separate from the 
 
 ## Developer tools
 
-- `zelda3.exe --access-dump-dialogue <file>` (planned with milestone 1) decodes every message through the mod's C decoder into a UTF-8 file, for comparison with `assets/dialogue.txt`. Both files are local only.
+These run from the command line before the window opens, then exit (`Access_DevCommand`, `src/access/access.c`). Details are in `docs/TESTING.md`.
+
+- `zelda3.exe --access-dump-dialogue <file>` decodes every message through the mod's C decoder into a UTF-8 file, for comparison with `assets/dialogue.txt`. Both files are local only.
+- `zelda3.exe --access-dump-naming` prints what is spoken for every cell of the naming keyboard.
+- `zelda3.exe --access-test-write-guard` is the write guard's self-test.
