@@ -13,8 +13,8 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/access.c`, `access.h` | Entry points called from upstream code: `Access_Init`, `Access_Tick`, `Access_Shutdown`, command handlers, and the event hooks (`Access_OnMessageLoaded`, `Access_OnWaitkeyPassed`). Owns per-screen state and decides what to say. |
 | `src/access/speech.c`, `speech.h` | The only file that includes `prism.h`. Backend selection, speaking, repeat, stop, reconnection, the speech log. |
 | `src/access/text_decode.c`, `text_decode.h` | Dialogue alphabet → UTF-8, glyph words, page and line splitting, name decoding. |
-| `src/access/screens_*.c` | One file per screen family (file select, naming, dialogue, …) as the mod grows. |
-| `src/access/access_config.c` | The `[Accessibility]` ini section. |
+| `src/access/screens_*.c` | Planned, not yet created: one file per screen family (file select, naming, dialogue, …) once `access.c` grows too large. |
+| `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |
 | `CMakeLists.txt` | Build; globs `src/access/*.c`. |
 
 Upstream files are changed as little as possible. Every change is marked `// ACCESS:` in the code and listed in `docs/UPSTREAM_PATCHES.md`.

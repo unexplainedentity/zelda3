@@ -16,7 +16,9 @@ The mod is tested by ear. Everything spoken is also printed in the game's consol
 | 2026-12-08 | Copy and erase player, with their confirmation prompts | Confirmed by ear |
 | 2026-12-08 | In-game dialogue, including an item pickup (the lamp in Link's house) | Confirmed by ear |
 | 2026-12-08 | Select menu (checklist 8) | Read, but all options were read at once when it opened. Fixed the same day: it now says only the highlighted option (and any question text). Retested by the owner: reads correctly. |
-| — | **Still to test:** choice prompts in conversations (checklist 7); game over (9); Left Ctrl stop speech (12); the SAPI, OneCore and Narrator runs; the read-only check through name entry and dialogue | Not yet tested |
+| 2026-12-09 | Chapter 1 replay under the read-only check (owner) | The game froze on entering Link's house. Windows logged a hang, not a crash. The cause is the read-only check, not the mod: see "Read-only check" below. |
+| 2026-12-09 | Read-only check, mod on and off (automated runs) | No differences through title, file select and name entry, so the mod wrote nothing there. The check cannot go further yet: it freezes at the start of gameplay with the mod on or off, and stops on an upstream difference if the attract story starts. Details under "Read-only check". |
+| — | **Still to test:** choice prompts in conversations (checklist 7); game over (9); Left Ctrl stop speech (12); the SAPI, OneCore and Narrator runs. The chapter 1 replay without the read-only check should reach a conversation choice (inferred) (see "Reaching later parts of the game"). | Not yet tested |
 
 ## The speech log
 
@@ -58,8 +60,16 @@ build\Release\zelda3.exe zelda3.sfc
 - All `[Features]` settings must be 0, which is the default. Otherwise the comparison is skipped.
 - Play through the screens you changed.
 - Any memory difference prints `Memory compare failed` in the console. If that appears with the mod enabled but not with `Enabled = 0`, the mod wrote to game memory, which breaks rule 1 in `docs/ARCHITECTURE.md`.
+- Differences go to standard error. To keep them, run `build\Release\zelda3.exe zelda3.sfc 2> %TEMP%\compare.txt`.
+- After a difference the check re-runs the same frame forever (`EmuRunFrameWithCompare`, `src/zelda_cpu_infra.c:358-366`). So a difference looks like a frozen game, with `Memory compare failed` repeating in the console.
 
-Last run: 2026-12-07, 75 seconds covering the title and file-select screens, no differences. Not yet run through the naming screen or dialogue.
+**Limits found on 2026-12-09.** Both also happen with `[Accessibility] Enabled = 0`, so neither comes from the mod.
+
+- **Press Start before the attract story begins**, about 20 seconds after start. If the story starts, the check reports 9 differing bytes in the message buffer (`messaging_buf`, `$7F0152`–`$7F015A`) at frame-counter value 83, then freezes. The first report is identical, byte for byte, with the mod on and off.
+- **The check freezes at the start of gameplay**, with no difference reported. It happens in the landing wipe as Link's house opens (`Module07_0F_LandingWipe`, `src/dungeon.c:7445`), both when loading a saved player and in the chapter 1 replay. With the mod off, the replay froze at the same point. Normal loading with the mod off was not run. Without the check, the same code runs normally. Cause not found. (Inferred: the emulated original ROM never reaches the end of its frame in `RunOrigAsmCodeOneLoop`, `src/zelda_cpu_infra.c:257-266`. The emulator doesn't run the sound chip, line 236.)
+- **So rule 1 can't yet be checked during gameplay** with this tool. Finding another way is an open question.
+
+Last run: 2026-12-09. No differences through the title, file select and name entry, including the chapter 1 replay's naming. The check cannot reach dialogue (see above).
 
 ## Live checklist (milestone 1)
 
@@ -103,5 +113,20 @@ ReplayRef = Ctrl+1,Ctrl+2,Ctrl+3,Ctrl+4,Ctrl+5,Ctrl+6,Ctrl+7,Ctrl+8,Ctrl+9,Ctrl+
 ```
 
 Then press 1 to load chapter 1 (after Zelda's rescue) and so on up to Backspace for chapter 13. `SaveLoadSlot` (`src/zelda_rtl.c`) handles loading.
+
+Rather than editing `zelda3.ini`, put test settings in a git-ignored file that includes it, and start the game with `build\Release\zelda3.exe --config zelda3.replay.ini`. The parser supports `!include` (`src/config.c:518`), and later settings override earlier ones. For example, `zelda3.replay.ini`:
+
+```
+!include zelda3.ini
+[KeyMap]
+ReplayRef = Ctrl+1
+```
+
+**Replays.** Ctrl+1 replays chapter 1 from power-on: the title, naming a player, the opening, the castle and the Sanctuary conversation, which ends in a choice (inferred: the save ends in the Sanctuary, room `0x12`, after Zelda's rescue, and messages 25 and 38 end in a choice). It lasts about 12 minutes, and the mod speaks throughout.
+
+- **Turn off fast-forward first.** Replays start in fast-forward (`g_replay_turbo = true`, `src/main.c:59`), which skips most frames, so each announcement cuts off the one before it. Press T before Ctrl+1 to turn it off. Nothing is spoken to confirm it.
+- **Back up your saves first.** The replay names its own player and saves it over `saves\sram.dat` (`ZeldaWriteSram`, `src/select_file.c:873`).
+- **Your keys don't steer Link during a replay.** The mod keys still work. L stops the replay and hands control back to you, and control returns by itself when the replay ends.
+- **Don't run a replay under the read-only check.** It freezes at the start of gameplay (see "Read-only check").
 
 You can also make your own save states: F1 to F10 load and Shift+F1 to F10 save (`saves/save1.sav` and so on).
