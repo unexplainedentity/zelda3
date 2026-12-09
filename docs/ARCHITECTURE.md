@@ -50,8 +50,11 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 - At start-up `Speech_Init()` creates a Prism context and a backend:
   - `SpeechBackend = auto` → `prism_registry_create_best()` (a running screen reader, else OneCore, else SAPI).
   - Any other value is looked up in `kBackends` (`src/access/speech.c`), the one table of names, which `--access-speech-info` also walks. The names cover screen readers (`nvda`, `jaws`, `narrator`, `zdsr`, `zoomtext`, `systemaccess`, `pctalker`, `sensereader`, `boypcreader`, `windoweyes`), Windows voices (`onecore`, `sapi`), and `clipboard` and `none`. Each is Prism's backend of that name; `uia` is still accepted for `narrator`.
-  - `narrator` → Prism's UIA backend, the only way to reach Narrator; it needs the game window to be visible when it starts.
+  - `narrator` → Prism's UIA backend, the only way to reach Narrator; it needs the game window to be visible when it starts. It speaks through UI Automation notifications: interrupting ones use `NotificationProcessing_ImportantMostRecent`, queued ones `NotificationProcessing_All`. They are raised from an invisible "Prism Speech" element in a popup window, which Prism's own thread creates, owned by the game window (Prism 0.18.4 `source/backends/uia.cpp`).
+  - With Narrator, `Speech_Stop` does nothing. Prism stops by raising an empty notification, which Narrator announces as "Prism speech, custom", and Ctrl, the default stop key, already silences Narrator.
+  - With Narrator running, whatever the backend, SDL's own Alt+F4 did nothing. See "Alt+F4, Alt and the key log".
   - If the chosen backend does not start, `auto` is used. While on that fallback, every availability change chooses again, so a screen reader started after the game is picked up.
+- Each time a backend is chosen, a note in the console and the speech log names it and lists what it supports, for example `# speech backend: SAPI; supports: speech engine, speak, output, stop, …`. This shows, in text, whether a backend can stop or interrupt speech.
 - **Start-up problems** are added to the ready message, so the player hears them, and logged as notes (`AddProblem()`, `Speech_StartupProblem()`): an unknown `SpeechBackend` name, a chosen backend that is not available ("ZoomText is not available."), braille asked for on a backend without it, and a voice that was not found.
 - Each time a backend is chosen, `ApplyVoiceSettings()` applies the voice settings, but only to a backend Prism marks as a speech engine (OneCore, SAPI). Screen readers keep their own settings, and `clipboard` and `none` have none to change:
   - The voice comes first (`SelectVoice()`): the first voice whose name contains `SpeechVoice`, ignoring case.
@@ -70,7 +73,7 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 
 The write guard checks hard rule 1 while the game runs. It is the only check that works during gameplay, because upstream's ROM comparison freezes as gameplay starts (`docs/TESTING.md`, "Read-only check").
 
-- **When:** every mod entry point called by the game is bracketed by `WriteGuard_Begin()` and `WriteGuard_End(name)`. These are `Access_Init`, `Access_Tick` (each frame, and while paused), `Access_Command`, `Access_OnMessageLoaded` and `Access_OnWaitkeyPassed`. Each public function keeps its `Enabled` check, then runs its body (a static function in `access.c`) inside the bracket.
+- **When:** every mod entry point called by the game is bracketed by `WriteGuard_Begin()` and `WriteGuard_End(name)`. These are `Access_Init`, `Access_Tick` (each frame, and while paused), `Access_Command`, `Access_OnMessageLoaded` and `Access_OnWaitkeyPassed`, plus the key-message hook (`WinHook`, see "Alt+F4, Alt and the key log"). Each public function keeps its `Enabled` check, then runs its body (a static function in `access.c`) inside the bracket.
 - **What:** `Begin` copies four regions into the guard's own buffers, and `End` compares them:
   - game memory, `g_zenv.ram` (128 KB);
   - save memory, `g_zenv.sram` (8 KB);
@@ -91,6 +94,18 @@ The write guard checks hard rule 1 while the game runs. It is the only check tha
   - Behaviour changed by the `// ACCESS:` edits to upstream files. Those are reviewed by hand (`docs/UPSTREAM_PATCHES.md`).
 - **Self-test:** `zelda3.exe --access-test-write-guard` runs the real `Begin`/`End` code on a mod-owned buffer and never touches game memory (`docs/TESTING.md`).
 
+## Alt+F4, Alt and the key log (`win_hook.c`)
+
+- **The problem (2026-12-09):** with Narrator running, Alt+F4 didn't close the game, whichever speech backend was used, and every Alt combination reached the game as the bare key (`docs/TESTING.md`, test status).
+- **Why:** SDL handles Alt+F4 itself (`WIN_WindowProc`, SDL 2.32 `src/video/windows/SDL_windowsevents.c`). It closes the window only if its own key state shows Alt down when F4 arrives, and it doesn't pass the key on, so Windows' own Alt+F4 never runs. Under Narrator, the Alt press message carries no scan code (and has extra info 0x1000; the release arrives normally). Ctrl and Shift arrive untouched, left and right told apart (key log, 2026-12-09). SDL maps scan code 0 to "unknown", so it never registers Alt. This was confirmed with the key log on 2026-12-09 (`docs/TESTING.md`).
+- **The same cause, for other keys:** SDL puts its own modifier state on each key event, so with Alt missing, Alt+Enter reached the game as Enter (the Start button) instead of fullscreen, and the F4 of Alt+F4 as the load-state-4 key.
+- **Fix 1, Alt+F4:** `WinHook_Init()`, from `Access_Init`, installs a hook with `SDL_SetWindowsMessageHook`. SDL calls it with every message the main thread takes from its queue, before dispatching it. For `WM_SYSKEYDOWN` with `VK_F4`, when the message's own context bit says Alt is held (bit 29) and it isn't an auto-repeat, the hook pushes `SDL_QUIT`, the event `src/main.c` already ends on. It honours `SDL_HINT_WINDOWS_NO_CLOSE_ON_ALT_F4`, as SDL does. If SDL also saw Alt, both quit; the second `SDL_QUIT` is never read. A note says which: `# Alt+F4: closing (SDL also saw Alt)` or `(SDL missed the Alt press)`. Fix 2 is still needed for Alt+F4, because SDL's own close test reads its key state, not the event.
+- **Fix 2, Alt on key events:** `WinHook_Init()` also sets an SDL event filter (`SDL_SetEventFilter`; any filter already set is kept and called after it). SDL passes each event through the filter before queuing it, and the queued copy keeps any change (`SDL_PushEvent`, SDL 2.32 `src/events/SDL_events.c`). For a key event without Alt while Windows has Alt held (`GetKeyState(VK_MENU)`), the filter adds `KMOD_LALT` to the event's modifiers, which the game's key lookup reads (`FindCmdForSdlKey`, `src/config.c:115`). So under Narrator, Alt+Enter switches fullscreen and Alt+F4's F4 matches no command, just as without Narrator. Alt pressed alone still never reaches the game as a key; nothing in the game uses it. The key log notes each change: `# SDL key down Return; modifiers: left Alt (Alt added: SDL missed it)`.
+- **The key log** (`LogKeys = 1`): a note for each key press and release that reaches the game window, auto-repeats left out. For example: `# key down F4 (sys): vk 73, scan 3E; Alt held: message yes, Windows yes, SDL no; extra info 0`. "Message" is the Alt bit of the message itself, "Windows" is `GetKeyState(VK_MENU)`, and "SDL" is SDL's key state just before SDL handles the message. "Extra info" is `GetMessageExtraInfo()`, which programs that inject keys may set. A second note, from the event filter, gives the key event as SDL passes it to the game, with its modifiers: `# SDL key down Right Shift; modifiers: right Shift`, plus `(Alt added: SDL missed it)` when fix 2 changed it. A key SDL dropped has no second note. It names keys only, never typed text.
+- The hook looks only at key messages, and the filter changes only SDL key events. Neither touches game memory, and both are bracketed by the write guard (`WinHook`). The filter does work only for key events, which SDL raises on the main thread while it dispatches key messages; for any other event, from any thread, it only checks the type.
+- With `Enabled = 0`, neither is installed, so the game behaves like upstream, Narrator problem included.
+- It is in its own file so that `windows.h` stays out of the files that include game headers.
+
 ## Settings: `[Accessibility]` in `zelda3.ini`
 
 | Key | Values | Default | Meaning |
@@ -106,6 +121,7 @@ The write guard checks hard rule 1 while the game runs. It is the only check tha
 | `Verbosity` | 0–2 | 1 | 0 = no hints, 1 = short hints on new screens, 2 = full instructions |
 | `StorySplit` | pause, picture, line | pause | How the attract story is read, each part as it starts printing: by timed pause (about a sentence), by picture, or by line (`docs/SPEECH_RULES.md`, "Self-advancing text"). `pause` was chosen by the owner on 2026-12-09. |
 | `WriteGuard` | 0/1 | 0 | Check every mod call for writes to game state (see "Write guard"). `zelda3.ini` sets 1 during development, like `LogSpeech`. |
+| `LogKeys` | 0/1 | 0 | Note each key press and release the game window gets (see "Alt+F4, Alt and the key log"). In the console, and in `access_speech.log` with `LogSpeech = 1`. |
 
 Users can override settings in `zelda3.user.ini`, which upstream reads instead of `zelda3.ini` when present (`ParseConfigFile`, `src/config.c`).
 

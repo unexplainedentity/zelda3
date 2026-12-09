@@ -10,6 +10,7 @@
 #include "speech.h"
 #include "text_decode.h"
 #include "write_guard.h"
+#include "win_hook.h"
 #include "../types.h"
 #include "../zelda_rtl.h"
 #include "../variables.h"
@@ -29,6 +30,7 @@ AccessConfig g_access_config = {
   .verbosity = 1,
   .story_split = kTextSplit_Pause,
   .write_guard = false,
+  .log_keys = false,
 };
 
 // ---------------------------------------------------------------------------
@@ -55,6 +57,7 @@ bool AccessConfig_Handle(const char *key, char *value) {
   if (!_stricmp(key, "Enabled")) return ParseOnOff(value, &c->enabled);
   if (!_stricmp(key, "LogSpeech")) return ParseOnOff(value, &c->log_speech);
   if (!_stricmp(key, "WriteGuard")) return ParseOnOff(value, &c->write_guard);
+  if (!_stricmp(key, "LogKeys")) return ParseOnOff(value, &c->log_keys);
   if (!_stricmp(key, "SpeechRate")) return ParsePercent(value, &c->speech_rate);
   if (!_stricmp(key, "SpeechVolume")) return ParsePercent(value, &c->speech_volume);
   if (!_stricmp(key, "SpeechPitch")) return ParsePercent(value, &c->speech_pitch);
@@ -627,11 +630,13 @@ void Access_Init(void) {
   WriteGuard_Init(g_access_config.write_guard);
   WriteGuard_Begin();
   Init();
+  WinHook_Init(g_access_config.log_keys);
   WriteGuard_End("Access_Init");
 }
 
 void Access_Shutdown(void) {
   if (g_access_config.enabled) {
+    WinHook_Shutdown();
     WriteGuard_Shutdown();  // logs its totals, so it goes before the speech log closes
     Speech_Shutdown();
   }

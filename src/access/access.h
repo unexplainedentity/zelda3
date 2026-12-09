@@ -16,6 +16,7 @@ typedef struct AccessConfig {
   int verbosity;            // 0 none, 1 short hints, 2 full instructions
   int story_split;          // kTextSplit_* (text_decode.h): how the attract story is split
   bool write_guard;         // check every mod call for game-memory writes (write_guard.c)
+  bool log_keys;            // note each key message the game window gets (win_hook.c)
 } AccessConfig;
 
 extern AccessConfig g_access_config;

@@ -78,9 +78,10 @@ These belong to NVDA, or to Windows, while the game has focus. Don't bind them f
 |---|---|
 | Insert, Caps Lock | NVDA modifier key |
 | Numpad keys | NVDA review commands (desktop layout, Num Lock off) |
-| Ctrl (alone) | Stops NVDA speech. The mod's stop key matches this on purpose. |
-| Shift (alone) | Pauses NVDA speech. **To check:** Right Shift is also the SNES Select button. |
+| Ctrl (alone) | Stops NVDA and Narrator speech. The mod's stop key matches this on purpose. With Narrator, the mod's stop does nothing itself, and Narrator's own Ctrl does the stopping (`Speech_Stop`, `docs/ARCHITECTURE.md` "Speech"). Narrator passes Ctrl on untouched, so the game tells Left Ctrl from Right Ctrl and Ctrl combinations work (key log, 2026-12-09). |
+| Shift (alone) | Pauses NVDA speech. Right Shift is also the SNES Select button. It reaches the game as Right Shift, distinct from Left Shift, under both NVDA and Narrator (key log, 2026-12-09, `docs/TESTING.md`), and the Select menu was read correctly with NVDA (2026-12-08). |
 | Windows key combinations | Windows |
+| Alt (with Narrator) | Narrator sends Alt on to the game without a scan code, so the game's input library (SDL) never sees it. The mod makes up for this, so Alt+F4 closes the game and Alt+Enter switches fullscreen, as without Narrator (`docs/ARCHITECTURE.md`, "Alt+F4, Alt and the key log"). Alt alone still never reaches the game, so a mod key must not be Alt by itself. |
 
 ## Free keys (not bound by anything above)
 
@@ -93,3 +94,4 @@ On a controller: hold the left trigger with any button other than A, Y and B; th
 | Date | Change |
 |---|---|
 | 2026-12-07 | First version. Mod keys Home, End, Left Ctrl; controller chords with the left trigger. |
+| 2026-12-09 | Ctrl and Alt with Narrator noted. Under Narrator, Alt+F4 now closes the game and Alt+Enter switches fullscreen (mod hook and filter); no binding changed. |

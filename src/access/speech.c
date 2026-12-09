@@ -57,6 +57,35 @@ static PrismBackendId BackendIdFromName(const char *name) {
   return 0;
 }
 
+// Prism feature flags as words, for the speech log and --access-speech-info.
+static const struct { uint64_t flag; const char *name; } kFeatures[] = {
+  {PRISM_BACKEND_IS_SCREEN_READER, "screen reader"},
+  {PRISM_BACKEND_IS_SPEECH_ENGINE, "speech engine"},
+  {PRISM_BACKEND_REQUIRES_EXPLICIT_SELECTION, "only when chosen"},
+  {PRISM_BACKEND_SUPPORTS_SPEAK, "speak"},
+  {PRISM_BACKEND_SUPPORTS_BRAILLE, "braille"},
+  {PRISM_BACKEND_SUPPORTS_OUTPUT, "output"},
+  {PRISM_BACKEND_SUPPORTS_STOP, "stop"},
+  {PRISM_BACKEND_SUPPORTS_IS_SPEAKING, "is-speaking"},
+  {PRISM_BACKEND_SUPPORTS_PAUSE, "pause"},
+  {PRISM_BACKEND_SUPPORTS_SET_RATE, "set rate"},
+  {PRISM_BACKEND_SUPPORTS_SET_VOLUME, "set volume"},
+  {PRISM_BACKEND_SUPPORTS_SET_PITCH, "set pitch"},
+  {PRISM_BACKEND_SUPPORTS_COUNT_VOICES, "list voices"},
+  {PRISM_BACKEND_SUPPORTS_SET_VOICE, "choose voice"},
+  {PRISM_BACKEND_SUPPORTS_SPEAK_SSML, "SSML"},
+};
+
+// Writes the features in f as words, separated by commas.
+static void FeatureWords(uint64_t f, char *out, size_t cap) {
+  size_t len = 0;
+  out[0] = 0;
+  for (size_t k = 0; k < sizeof(kFeatures) / sizeof(kFeatures[0]) && len < cap; k++) {
+    if (f & kFeatures[k].flag)
+      len += snprintf(out + len, cap - len, "%s%s", len ? ", " : "", kFeatures[k].name);
+  }
+}
+
 // Adds a sentence to what start-up says after the ready message, and logs it as a note.
 static void AddProblem(const char *fmt, ...) {
   size_t len = strlen(g_problem);
@@ -177,8 +206,10 @@ static void SelectBackend(void) {
     g_backend = prism_registry_create_best(g_ctx);
   if (g_backend) {
     g_features = prism_backend_get_features(g_backend);  // cached: probing is slow
-    printf("[access] Speech backend: %s\n", prism_backend_name(g_backend));
-    fflush(stdout);
+    char words[256], note[320];
+    FeatureWords(g_features, words, sizeof(words));
+    snprintf(note, sizeof(note), "speech backend: %s; supports: %s", prism_backend_name(g_backend), words);
+    Speech_LogNote(note);
     ApplyVoiceSettings();
     if (g_settings.output == kSpeechOutput_Braille && !(g_features & PRISM_BACKEND_SUPPORTS_BRAILLE))
       AddProblem("Braille is not available with %s, using speech.", prism_backend_name(g_backend));
@@ -310,6 +341,11 @@ void Speech_RepeatLast(void) {
 }
 
 void Speech_Stop(void) {
+  // Narrator (Prism's UIA backend): Prism stops by raising an empty notification
+  // (source/backends/uia.cpp, StopCommand), which Narrator announces as "Prism speech,
+  // custom". Ctrl, the default stop key, already silences Narrator, so do nothing.
+  if (g_have_wanted && g_wanted_id == PRISM_BACKEND_UIA)
+    return;
   if (g_backend && (g_features & PRISM_BACKEND_SUPPORTS_STOP))
     prism_backend_stop(g_backend);
 }
@@ -339,23 +375,6 @@ static void PrintLevel(PrismBackend *b, uint64_t f, int which) {
 }
 
 int Speech_PrintBackendInfo(void) {
-  static const struct { uint64_t flag; const char *name; } kFeatures[] = {
-    {PRISM_BACKEND_IS_SCREEN_READER, "screen reader"},
-    {PRISM_BACKEND_IS_SPEECH_ENGINE, "speech engine"},
-    {PRISM_BACKEND_REQUIRES_EXPLICIT_SELECTION, "only when chosen"},
-    {PRISM_BACKEND_SUPPORTS_SPEAK, "speak"},
-    {PRISM_BACKEND_SUPPORTS_BRAILLE, "braille"},
-    {PRISM_BACKEND_SUPPORTS_OUTPUT, "output"},
-    {PRISM_BACKEND_SUPPORTS_STOP, "stop"},
-    {PRISM_BACKEND_SUPPORTS_IS_SPEAKING, "is-speaking"},
-    {PRISM_BACKEND_SUPPORTS_PAUSE, "pause"},
-    {PRISM_BACKEND_SUPPORTS_SET_RATE, "set rate"},
-    {PRISM_BACKEND_SUPPORTS_SET_VOLUME, "set volume"},
-    {PRISM_BACKEND_SUPPORTS_SET_PITCH, "set pitch"},
-    {PRISM_BACKEND_SUPPORTS_COUNT_VOICES, "list voices"},
-    {PRISM_BACKEND_SUPPORTS_SET_VOICE, "choose voice"},
-    {PRISM_BACKEND_SUPPORTS_SPEAK_SSML, "SSML"},
-  };
   PrismConfig cfg = prism_config_init();
   PrismContext *ctx = prism_init(&cfg);
   if (!ctx) {
@@ -382,15 +401,9 @@ int Speech_PrintBackendInfo(void) {
       continue;
     }
     uint64_t f = prism_backend_get_features(b);
-    printf("  Supports:");
-    const char *sep = " ";
-    for (size_t k = 0; k < sizeof(kFeatures) / sizeof(kFeatures[0]); k++) {
-      if (f & kFeatures[k].flag) {
-        printf("%s%s", sep, kFeatures[k].name);
-        sep = ", ";
-      }
-    }
-    printf("\n");
+    char words[256];
+    FeatureWords(f, words, sizeof(words));
+    printf("  Supports: %s\n", words);
     PrintLevel(b, f, kLevel_Rate);
     PrintLevel(b, f, kLevel_Volume);
     PrintLevel(b, f, kLevel_Pitch);
