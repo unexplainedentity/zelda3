@@ -4,6 +4,17 @@ These rules decide how the mod speaks. They were proposed on 2026-12-07 and are 
 
 Code that speaks goes through `Speech_Say()` in `src/access/speech.c`; nothing calls Prism directly.
 
+## Guiding principle
+
+**First and foremost, the mod gives a blind player the experience of a first-time sighted player** (the owner, 2026-12-10). Speak what the screen shows, and what a newcomer could work out from it, no more: no hints, no names the game hasn't shown the player (item names from receipt messages count as shown), and no knowledge a first-time player wouldn't have.
+
+**Flag the exceptions.** Where that alone would make no sense to a blind player, for example a picture whose meaning a sighted player gets by watching it change, or a position that means nothing when spoken, raise it with the owner as a possible adjustment. Don't decide it alone. Examples so far:
+
+- The big key's second picture is spoken by its meaning, "big key, big chest opened" (Item menu, below): a sighted player sees it change after the big chest.
+- Crystals stay a count (Item menu, below): the menu's spots carry no names, so a first-time player learns only how many. Which dungeons are left, and where, is the world map's information.
+
+**Names by colour, digit or state are fine** (the owner, 2026-12-10): "If a sighted player gets to know something by its colour over time but has references to the name from messages directly delivered to them in game, this should be fine for us too." So the item menu keeps "Sword 2" rather than "Master Sword", "Blue Boomerang" and "Red Boomerang" rather than "Boomerang" and "Magical Boomerang", and "Empty" for an empty bottle rather than the menu's "Bottle". The Red Shield needs nothing beyond the menu's "Red Shield" when it is received.
+
 ## Interrupting and queueing
 
 - **Cursor moves interrupt.** Moving through a menu, a choice or the naming grid stops whatever is being spoken and says the new item. The player is waiting for that answer.
@@ -22,13 +33,14 @@ Code that speaks goes through `Speech_Say()` in `src/access/speech.c`; nothing c
 - Most important first: "Slot 1, <name>, 3 hearts", not "3 hearts, slot 1".
 - Short. No "selected", "button" or "menu item" unless it adds information.
 - Numbers as digits; the screen reader speaks them.
-- Positions as "<item>, <n> of <total>" only where order matters to the player (not yet used).
+- Positions as "<item>, <n> of <total>" in menus and choices (decided 2026-12-10, not built yet; "Choices", below).
 - Use the game's own words where the game has them (message text, item names). Where the game shows only graphics (file-select labels), use short plain labels: "Copy player", "Erase player", "Cancel", "Yes", "Quit".
 
 ## Choices
 
 - When a choice appears, say any question text on that page, then **only the highlighted option**, not the whole list. For example, the Select menu opens with just "Continue". (Decided 2026-12-08: at first all options were read at once.)
 - Moving the cursor says only the newly highlighted option.
+- **"n of m"** (owner, 2026-12-10; not built yet): on every move, each option in a menu or choice is followed by its place in the list, as screen readers do: "Continue, 1 of 2", "Save and quit, 2 of 2". This covers dialogue choices, the Select menu, game over and the file-select lists. A sighted player sees the whole list at once; this gives its size and the cursor's place. The item menu uses row and column instead, and the bottle box already says "bottle 2 of 4". It will become a setting in the mod menu (ARCHITECTURE.md, "Mod menu").
 - The options are the lines in the choice's option rows (`TextDecode_OptionRowMask`, `src/access/text_decode.c`; see `docs/TEXT_SYSTEM.md` §7).
 
 ## Glyphs in dialogue
@@ -39,10 +51,10 @@ The game's special glyphs are spoken as words, never as their code names:
 |---|---|
 | ellipsis (67) | "..." (the screen reader pauses) |
 | `>` pointer (68) | not spoken; it marks the highlighted option |
-| Hylian glyphs (71–73) | one "ancient text" per run of glyphs |
+| Hylian glyphs (71–73) | "ancient text", once per message (owner, 2026-12-10; not built yet: the decoder still says it once per run of glyphs, so the three messages that use them, `0xB6`, `0xBC` and `0x10D`, each say it three times). The number of lines changes nothing: each is one page, and only the Book of Mudora changes the result (`docs/TEXT_SYSTEM.md`, "Open questions") |
 | Link's face (74–75) | "Link" |
 | arrows (77–80) | "up", "down", "left", "right" |
-| heart pieces (82–88) | "quarter heart", "half heart", "three-quarter heart", "full heart" (one word per left/right pair) |
+| heart pieces (82–88) | "quarter heart", "half heart", "three-quarter heart", "full heart" (one word per left/right pair; the half heart is `[2HeartL][1HeartR]`, so `[1HeartR]` after `[2HeartL]` is silent. Fixed 2026-12-10: it was read "half heart quarter heart") |
 | button icons (91–94) | "A", "B", "X", "Y" |
 | `<` (90) | "left" |
 
@@ -66,6 +78,55 @@ How the game behaves: the name has 6 slots. A heart marks the slot the next char
 - Inside a name, characters are bare ("L", "k") and symbols are words ("dash").
 - The mod remembers which key was typed into each slot. This is how it tells capital I from lowercase l, which the game stores identically.
 
+## Item menu
+
+Added 2026-12-09, awaiting the owner's review. The menu Start opens in play (`docs/UI_SCREENS.md`, "Pause / item menu"; code in `src/access/screens_items.c`).
+
+- **Opening** says "Items." and the item under the cursor, once the menu takes input, not while it slides down: "Items. Hookshot." With no items: "Items. No items." **Decided 2026-12-10, not built yet:** with no items, just "No items."
+- **Moving** says only the new item, plus its count where it has one: "Bomb, 10", "Bow and Arrows, 25 arrows", "Bow, no arrows". **Decided 2026-12-10, not built yet:** each item is followed by its row and column, as a suffix: "Bow and Arrows, 69 arrows, row 1, column 1." (The owner's example.) Changing bottles in the bottle box does not move the cursor, so it keeps its own form.
+- **Names** are the menu's own words, the text it draws in the selected-item box, in title case: "Fire Rod" (drawn "FIREROD"), "Magic Powder", "Book of Mudora", "Bomb" (drawn singular). The menu shows the two boomerangs with the same text and different colours, and they behave differently (the red one flies faster and farther), so each is said with its colour: "Blue Boomerang", "Red Boomerang" (owner, 2026-12-09). The mirror is always "Magic Mirror": its level 1 draws no name, but no item gives level 1.
+- **The bottle** says the contents first, then which bottle: "Life Medicine, bottle 2 of 3", "Empty, bottle 3 of 3". With one bottle: "Life Medicine in a bottle", "Empty bottle". The contents are the menu's words ("Life Medicine", "Faerie", "Good Bee"), except that its "Bottle" is said as "Empty", and its "CURE·ALL" (a raised dot) is written "Cure-All". All eight were seen on screen with the mod's words on 2026-12-10 (`docs/UI_SCREENS.md`, "Seen on screen"). On the bottle with more than one bottle, a short hint follows at `Verbosity` 1 and up, "Up and down change bottle", because there Up and Down change bottle instead of row.
+- **With `ItemSwitchLR` on** (`[Features]`, off by default), the button is named first: "X button, Hookshot", and an empty one is "Not assigned". Moving an item with Y held says "Moved to row 2, column 3". This is always the Y item's new place, even with L or R also held, because the game moves the Y item then. In the bottle box, holding X, L or R says that button's item, because the selected-item box then shows it ("X button, Not assigned"), and releasing it says the Y bottle again. Up and Down there still change the Y bottle, and say it ("Magic Medicine, bottle 4 of 4"), as the ring on the bottles moves. Left or Right there with the button held change the Y item and close the box, but the screen still shows the held button's item, so that is said again ("X button, Not assigned"); the new Y item is said when the button is released, as the screen then shows it.
+- **Closing** says nothing (owner, 2026-12-10): the game's closing sound is something a player learns quickly; revisit if players ask for it. The menu with no items closes on Start, Select, B, Y or any direction, and that close plays no sound (`Hud_ChooseNextMode`, `src/hud.c:539`); the owner chose "No items" when it opens and nothing when it closes (2026-12-10).
+- `Verbosity` 2 adds the keys when the menu opens: Left and Right (or the directions), Start, Select once the game can be saved, and with `ItemSwitchLR` on, holding X, L, R or Y. With no items: "Start, Select, B, Y or a direction closes it."
+- **The describe key** is temporary: the owner will streamline it (2026-12-10). For now it reads the whole menu, most important first:
+  1. the item, with its row and column in the 4-by-5 grid;
+  2. sword, shield and mail;
+  3. boots, gloves, flippers and the Moon Pearl, if any, in the order the menu draws them;
+  4. pendants by name, or later crystals as a count (below);
+  5. this dungeon's map, compass and big key ("big key, big chest opened" for its second picture, below), or outside dungeons, heart pieces;
+  6. the ability words. **Decided 2026-12-10, not built yet:** introduced like the screen's box, with its heading "Do" and its A button, instead of "Abilities": for example "Do, A button: Lift 1, Read, Talk and Pull." How this part is read after that is for the owner's streamlining.
+
+  For example: "Items. Hookshot, row 1, column 3. Sword 2, Red Shield and Blue Mail. Pegasus Shoes, Power Glove and Moon Pearl. Pendants: Courage, Power and Wisdom. Heart pieces: 2 of 4. Abilities: Lift 2, Read, Talk, Pull and Run."
+- **Things the menu shows only as pictures**: the sword, shield and mail, and the boots, gloves, flippers and Moon Pearl. The menu never names them. Decided by the owner on 2026-12-09 after review:
+  - **Swords** are "Sword 1" to "Sword 4", the digit the menu draws on the sword's picture. A sword is only ever replaced by the next level. The game's text names only one sword, the Master Sword (receipt message `0x70`, and 14 messages in all); the owner kept "Sword 2" on 2026-12-10, for consistency with the other three (Guiding principle). "Fighter's Sword" and the like are never in the game's text (Decided, below).
+  - **Shields** are said by colour, as drawn: "Blue Shield", "Red Shield"; the third is "Mirror Shield", the name in its receipt message (`0x78`). The red shield's own messages (`0x90` from the pond fairy, `0x167` in the Dark World shop that sells it) don't name it; the chapter 4 replay showed `0x90` right after the pond gave the shield, and a video of the original game shows `0x167` right after the shop sale (2026-12-10) (`docs/TEXT_SYSTEM.md`, "Open questions").
+  - **Mail** is said by colour, as drawn: "Green Mail", "Blue Mail" (message `0x75`), "Red Mail" (`0x76`).
+  - **Boots, gloves, flippers and pearl** keep the names in their receipt messages: Pegasus Shoes (`0x7C`), Power Glove (`0x58`), Titan's Mitt (`0x6D`), Zora's Flippers (`0x57`), Moon Pearl (`0x5E`).
+  - **Pendants** are Courage, Power and Wisdom, from their receipt messages (`0x59`, `0x5A`, `0x5B`); the menu draws them green, blue and red. They are said in dungeon order (Eastern Palace, Desert Palace, Tower of Hera), not screen order (the red one is at the top).
+  - **Crystals** are a count: "Crystals: 5 of 7" (owner's decision, 2026-12-10). The menu draws seven fixed spots, each belonging to one dungeon (`Hud_DrawProgressIcons_Crystals`, `src/hud.c`), but nothing labels them, so a first-time sighted player learns only how many. Naming the dungeons would give more than the screen does. Which dungeons are left, and where, is shown on the world map instead; that is noted for when the map is spoken (`docs/UI_SCREENS.md`, "Open questions").
+  - **The big key's second picture** is "big key, big chest opened" (owner's choice, 2026-12-10). In a dungeon, once Link has its big key and the treasure from its big chest, the menu draws a key in front of a small red shape instead of the plain key (`CheckPalaceItemPosession`, `src/hud.c:250`). Disassemblies call it "Big key and chest"; nothing in the game or the manual names it, so a sighted player learns its meaning by seeing it change after the big chest. The words say what it means rather than what it looks like. The game checks the item, not the chest, but in the normal game each of those items comes only from that dungeon's big chest (`docs/UI_SCREENS.md`, "Equipment box"). The big key is always last in its list, so these words end it: "Dungeon items: map, compass and big key, big chest opened."
+
+  Message ids from `kReceiveItemMsgs` (`src/ancilla.c:236`) and the giver's code; item ids from `kMemoryLocationToGiveItemTo` (`src/misc.c:60`). Checked against the local dialogue file, by word only. The menu shows "LIFT" with a small digit, 1, 2 or 3, spoken as "Lift 2" (screenshots, 2026-12-09).
+
+## Pickups
+
+Decided by the owner on 2026-12-10, **not built yet**. Today the mod speaks only dialogue, so pickups with no message are heard only as the game's sounds (`docs/TEXT_SYSTEM.md`, "Open questions"). Each pickup below gets a short string, said when Link gets it. The strings follow what a sighted player sees on the item's picture; totals stay on the top-of-screen display, which the status (HUD) command will read.
+
+| Pickup | Spoken | Why |
+|---|---|---|
+| Rupees worth 1, 5, 20 (on the ground, or the sparkling rupee from a chest) | "Green rupee", "Blue rupee", "Red rupee" | The picture is a rupee in a colour, with no number (`kWishPond2_OamFlags`, `src/sprite_main.c:61`); the value is learnt from the counter, as a sighted player learns it. |
+| Rupees worth 50, 100, 300 (chests), and the "20" chest item `0x47` | "50 rupees", "100 rupees", "300 rupees", "20 rupees" | The picture carries the number (the game's graphics, extracted 2026-12-10). |
+| Bombs: 1, 4 or 8 on the ground; 1, 3 or 10 from chests | "1 bomb", "4 bombs" and so on | The number is the amount picked up; most of these pictures show it, and a bomb has no value of its own to learn, unlike a rupee. The colour is left out. Amounts: `kBombsAbsorption` (`src/sprite.c`) and the chest items `0x27`, `0x28`, `0x31`. |
+| Arrows: 5 or 10 on the ground (or the amount a pickup carries); 1 or 10 from chests | "5 arrows", "1 arrow" and so on | As bombs. Amounts: `Sprite_HandleAbsorptionByPlayer` (`src/sprite.c`) and the chest items `0x43`, `0x44`. |
+| Small heart | "Heart" | A heart picture with no number; it shares its pickup sound with bombs, arrows and magic jars. |
+| Heart container left by a boss | "Heart Container" | The name the game shows in message `0x159` (the Sanctuary chest). The other heart containers and all pieces of heart already have messages. |
+| Small and large magic jar | "Small magic jar", "Large magic jar" | Like the hearts: the picture only, no amount. The game's text doesn't name them, so these are plain labels, as for the shield colours. |
+| Fairy, caught by walking into it | "Faerie" | The game's spelling (menu and messages). Catching one with the net already has a message (`0xC9`). |
+| Small key, from a chest or on the floor | "Small key" | Like the hearts: a key picture with no number. The count is on the top-of-screen display, inside dungeons. |
+
+Potions need no string: drinking one shows no message to a sighted player either. The refill is shown on the top-of-screen display, hearts filling one by one with a tick each, or the magic bar rising with fast ticks; with hearts or magic already full, nothing changes and the error sound plays (`LinkItem_Bottle`, `src/player.c`). The status (HUD) command will read hearts and magic.
+
 ## Never
 
 - Never put information only on screen. Diagnostics go to the console window, the speech log (`access_speech.log`) or speech.
@@ -75,15 +136,19 @@ How the game behaves: the name has 6 slots. A heart marks the slot the next char
 
 ## Decided
 
+- **2026-12-09: sword, shield and mail names.** The first names, Fighter's Sword, Tempered Sword, Golden Sword, Fighter's Shield and Fire Shield, came from outside the game: its text never uses them. The owner chose labels from what the menu shows: the sword's digit ("Sword 1" to "Sword 4") and the colours of shields and mail ("Blue Shield", "Red Shield", "Green Mail"). Names in the game's own messages stay: Mirror Shield, Blue Mail, Red Mail, Pegasus Shoes, Power Glove, Titan's Mitt, Zora's Flippers, Moon Pearl ("Item menu", above).
+- **2026-12-09: abilities are not paired with items.** The menu draws the ability words and the boots, gloves, flippers and Moon Pearl separately, without saying which item gives which ability; a sighted player works it out. The owner chose the same for the mod: "If a sighted player has to figure out the abilities for each item, then we should too."
+- **2026-12-09: no item descriptions beyond the game's own.** The item menu shows only the selected item's name, and an item is explained only by the message when it is received. The mod could re-read that message from the menu, but the owner chose to stick with the dialogue the game gives. Items received without a message, and items whose message varies, were looked up on 2026-12-09 (`docs/TEXT_SYSTEM.md`, "Open questions"); what to do about the silent ones is for the owner.
 - **2026-12-09: the attract story in step with the screen.** Message `0x112` has no `[Waitkey]`, so it used to be one page of 542 characters. It was spoken in full when it loaded, but the screen takes 79 seconds to scroll it past 4 pictures, so speech ended about halfway through (`docs/TESTING.md`, test status). The options are splits at:
   1. each picture change: 4 parts (`StorySplit = picture`);
   2. each timed `[Wait]`: 7 parts of about a sentence (`pause`);
   3. each line: about 20 pieces, which breaks sentences mid-phrase (`line`).
 
   The owner heard all three on 2026-12-09 and chose **option 2, `pause`**, "for now". It is the default. The other two stay available through `StorySplit`, for players who prefer them. Every picture change follows a `[Wait]`, so option 2's parts also start with their pictures. Describing the pictures is for cutscene audio description, a later milestone.
+- **2026-12-10: `ItemSwitchLR` in the bottle box.** Holding X, L or R in the bottle box edits nothing, because Up and Down still change the Y bottle, but the screen's selected-item box shows the held button's item in that button's colour (seen 2026-12-10, `docs/UI_SCREENS.md`, "Bottle menu"). The mod said nothing there. The owner chose: "also say the held button's item in the bottle box". So the mod follows the box, as in the normal menu, and still says each bottle change. Left or Right with the button held first said the new Y item at once; after hearing both ways described, the owner chose to match the screen there too: the held button's item again, and the Y item on release, "the sighted experience".
+- **2026-12-10: the owner's answers to the item-menu and pickup questions** (all recorded in their sections above; **not built yet** unless said): row and column after each item; no closing announcement; abilities under "Do" and the A button; Master Sword, boomerangs, bottles and the Red Shield stay as they are (Guiding principle); pickup strings ("Pickups"); "n of m" in menus ("Choices"); "ancient text" once per message ("Glyphs in dialogue"); no speaker names or box position in dialogue for now; `auto` to choose Narrator when it runs (`docs/ARCHITECTURE.md`, "Speech"). Verbosity, including what a low level drops, and on/off and volume for each sound, will move into a mod menu once the game can be completed (`docs/ARCHITECTURE.md`, "Mod menu").
+- **2026-12-10: dialogue speakers and box position.** The text box names no one and shows no portrait. A sighted player knows the speaker from context: whom Link talked to, who is in the scene, or, for telepathy, what the words say. The box goes at the top or bottom so as not to cover Link (`RenderText_SetDefaultWindowPosition`, `src/messaging.c:2712`), so its position says nothing about the speaker. No conversation between two characters other than Link was found. The owner chose to leave speakers out for now and look again if it becomes confusing.
+
 ## Open questions
 
-- Whether to announce the speaker or box position of dialogue (the game has no speaker variable).
-- Whether menu items should say "n of m".
-- Verbosity levels: which hints to drop at "low".
 - **Future fix, noted 2026-12-09: dialogue during replays.** A replay advances pages faster than speech can read them, so most pages are cut off by the next one ("A new dialogue page interrupts", above; `docs/TESTING.md`, "Replays"). One option is to queue pages instead of interrupting while a replay runs. The mod can't yet tell that a replay is running, because the replay state is private to `src/zelda_rtl.c` (`state_recorder`). So this needs a small upstream accessor, listed in `docs/UPSTREAM_PATCHES.md`.

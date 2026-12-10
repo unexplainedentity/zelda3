@@ -65,7 +65,7 @@ Treat these keys as taken: we may enable them for testing (`docs/TESTING.md`).
 | Key | Controller | Command (ini name) | What it does |
 |---|---|---|---|
 | Home | Hold left trigger + A | `AccRepeat` | Repeat the last thing spoken |
-| End | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors and health |
+| End | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors and health. In the item menu: the item and its place in the grid, then equipment, progress and abilities. |
 | Left Ctrl | Hold left trigger + B | `AccStopSpeech` | Stop speech |
 
 The left trigger does nothing in the game, so it is the mod's modifier on a controller.
@@ -94,4 +94,5 @@ On a controller: hold the left trigger with any button other than A, Y and B; th
 | Date | Change |
 |---|---|
 | 2026-12-07 | First version. Mod keys Home, End, Left Ctrl; controller chords with the left trigger. |
+| 2026-12-09 | End in the item menu reads the item, equipment, progress and abilities. No binding changed. |
 | 2026-12-09 | Ctrl and Alt with Narrator noted. Under Narrator, Alt+F4 now closes the game and Alt+Enter switches fullscreen (mod hook and filter); no binding changed. |

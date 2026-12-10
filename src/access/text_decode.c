@@ -85,7 +85,10 @@ static void AppendLetter(StrBuf *sb, int c, int prev) {
   case kGlyph_Left: word = "left"; break;
   case kGlyph_Right: word = "right"; break;
   case kGlyph_1HeartL: word = "quarter heart"; break;
-  case kGlyph_1HeartR: word = prev == kGlyph_1HeartL ? NULL : "quarter heart"; break;
+  // The half heart is drawn [2HeartL][1HeartR] (message 0x156): both pictures have an empty
+  // right half, so 1HeartR after 2HeartL is the second half of "half heart".
+  case kGlyph_1HeartR:
+    word = (prev == kGlyph_1HeartL || prev == kGlyph_2HeartL) ? NULL : "quarter heart"; break;
   case kGlyph_2HeartL: word = "half heart"; break;
   case kGlyph_3HeartL: word = "three-quarter heart"; break;
   case kGlyph_3HeartR: word = prev == kGlyph_3HeartL ? NULL : "three-quarter heart"; break;

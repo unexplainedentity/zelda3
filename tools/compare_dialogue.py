@@ -23,8 +23,10 @@ GLYPH_WORDS = {
     'LinkL': 'Link',
 }
 # Right halves are silent when they follow their left half.
-PAIRED = {'1HeartR': ('1HeartL', 'quarter heart'), '3HeartR': ('3HeartL', 'three-quarter heart'),
-          '4HeartR': ('4HeartL', 'full heart'), 'LinkR': ('LinkL', 'Link')}
+# Right halves: silent after one of their left halves. The half heart is drawn [2HeartL][1HeartR]
+# (message 0x156), so 1HeartR is silent after 2HeartL too.
+PAIRED = {'1HeartR': (('1HeartL', '2HeartL'), 'quarter heart'), '3HeartR': (('3HeartL',), 'three-quarter heart'),
+          '4HeartR': (('4HeartL',), 'full heart'), 'LinkR': (('LinkL',), 'Link')}
 HYLIAN = {'Ankh', 'Waves', 'Snake'}
 LINE_BREAKS = {'1', '2', '3', 'Scroll'}
 CHOICES = {'Choose', 'Choose2', 'Choose3', 'Selchg', 'Item'}
@@ -89,8 +91,8 @@ def expected(body):
             prev = name
             text_since_pic = True
         elif name in PAIRED:
-            left, word = PAIRED[name]
-            if prev != left:
+            lefts, word = PAIRED[name]
+            if prev not in lefts:
                 cur += ' ' + word + ' '
             prev = name
             text_since_pic = True

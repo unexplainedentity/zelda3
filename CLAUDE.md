@@ -13,6 +13,7 @@ A fork of snesrev/zelda3, the C reimplementation of A Link to the Past, made pla
 - Build: `cmake -S . -B build -G "Visual Studio 17 2022" -A x64`, then `cmake --build build --config Release`. Full steps are in `docs/BUILDING.md`. CMake comes with VS Build Tools and is not on PATH.
 - Run: `build\Release\zelda3.exe`. You need `zelda3.sfc` and `zelda3_assets.dat` in the repo root, both local only.
 - Decoder check: `zelda3.exe --access-dump-dialogue <file>`, then `python -I tools/compare_dialogue.py assets/dialogue.txt <file>`.
+- ROM table check: `python -I tools/check_rom_tables.py zelda3.sfc` finds the port's item-menu and item-message tables in the original ROM.
 - Read-only check: `zelda3.exe zelda3.sfc` runs the ROM-comparison mode. It covers menus only, because it freezes as gameplay starts.
 - Write guard (rule 1 during play): `WriteGuard = 1` in `zelda3.ini`. After a session, read the `# write guard` lines in `access_speech.log`. Self-test: `zelda3.exe --access-test-write-guard`.
 - Details are in `docs/TESTING.md`.
@@ -26,6 +27,10 @@ The owner and players are blind and use screen readers. Verify behaviour through
 - NVDA's Speech Viewer.
 
 Never put information only on screen. When writing test steps, say whether a menu is vertical or horizontal and which keys move through it.
+
+## Guiding principle
+
+First and foremost, give a blind player the experience of a first-time sighted player: what the screen shows and what a newcomer could work out from it, no more (no hints or knowledge they wouldn't have). Where that alone would make no sense to a blind player, flag it to the owner as a possible adjustment; don't decide it alone. Details and examples: `docs/SPEECH_RULES.md`, "Guiding principle".
 
 ## Hard rules
 
@@ -41,10 +46,12 @@ Never put information only on screen. When writing test steps, say whether a men
 ## Layout
 
 - `src/access/access.c`: entry points, screen tracking, menu, naming and dialogue speech, the dump tool.
+- `src/access/screens_items.c`: the item menu (Start in play).
 - `src/access/speech.c`: the Prism wrapper.
 - `src/access/text_decode.c`: dialogue alphabet to UTF-8, pages, choices, names.
 - `docs/`: all documentation.
 - `tools/compare_dialogue.py`: decoder check.
+- `tools/check_rom_tables.py`: ROM table check.
 - Upstream code is in `src/`, `snes/`, `assets/` (Python extraction tools) and `third_party/`.
 
 ## Conventions

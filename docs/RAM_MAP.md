@@ -253,24 +253,26 @@ Note the enum name `kPlayerState_TurtleRock` for value 5 does not match its hand
 
 ### 5.2 Dungeon index (`cur_palace_index_x2 >> 1`)
 
-`kDungeonCrystalPendantBit` (`src/zelda_rtl.c:47` `kDungeonCrystalPendantBit`) is indexed by `cur_palace_index_x2 >> 1` and gives the reward bit. The dungeon names below are standard ALttP knowledge (inferred); the bits are from code.
+`kDungeonCrystalPendantBit` (`src/zelda_rtl.c:47` `kDungeonCrystalPendantBit`) is indexed by `cur_palace_index_x2 >> 1` and gives the reward bit. The bits are from code. The dungeon names were first standard ALttP knowledge; on 2026-12-10 replays confirmed them. Each reference chapter is named after the dungeon it ends with (`kReferenceSaves`, `src/zelda_rtl.c:778`), and replaying it set exactly that dungeon's bit, followed by the message in the last column. Those runs used a local diagnostic copy of the game that logged message ids and prize bits (`docs/TESTING.md`, test status).
 
-| Index | Dungeon (inferred) | Reward bit |
-|---|---|---|
-| 0 | Sewers (shares key slot 0 with index 1, `src/dungeon.c:7901` `SaveDungeonKeys`) | – |
-| 1 | Hyrule Castle | – |
-| 2 | Eastern Palace | pendant `0x04` |
-| 3 | Desert Palace | pendant `0x02` |
-| 4 | Agahnim's Tower | – |
-| 5 | Swamp Palace | crystal `0x10` |
-| 6 | Palace of Darkness | crystal `0x02` |
-| 7 | Misery Mire | crystal `0x01` |
-| 8 | Skull Woods | crystal `0x40` |
-| 9 | Ice Palace | crystal `0x04` |
-| 10 | Tower of Hera | pendant `0x01` |
-| 11 | Thieves' Town | crystal `0x20` |
-| 12 | Turtle Rock | crystal `0x08` |
-| 13 | Ganon's Tower (inferred; not in the 13-entry table) | – |
+The pendant items agree with this table: receiving item `0x37` sets pendant bit `0x04`, `0x38` sets `0x01` and `0x39` sets `0x02` (`src/misc.c:738`), and the boss prize list gives `0x37`, `0x39`, `0x38` for prize types 1 to 3 (`kFallingItem_Type`, `src/ancilla.c:5976`). The receipt messages name them: item `0x37` shows message `0x59` (Courage); `0x39` shows `0x5A`, or `0x83` when it completes the three (Power); `0x38` shows `0x84`, or `0x5B` when it completes the three (Wisdom) (`kReceiveItemMsgs`, `kReceiveItemMsgs2`, `src/ancilla.c:236`, `:243`, chosen at `:3467`). In the usual order, Eastern, Desert, Hera, the player sees `0x59`, `0x5A`, `0x5B`; the replays showed exactly these. The original ROM chooses the same way, and its bytes were checked on 2026-12-10 (`docs/TEXT_SYSTEM.md`, "Open questions", pendants). The menu draws the Eastern Palace pendant green, the Desert Palace pendant blue and the Tower of Hera pendant red (screenshots, 2026-12-09).
+
+| Index | Dungeon | Reward bit | Message after the prize (replays, 2026-12-10) |
+|---|---|---|---|
+| 0 | Sewers (shares key slot 0 with index 1, `src/dungeon.c:7901` `SaveDungeonKeys`) | – | – |
+| 1 | Hyrule Castle | – | – |
+| 2 | Eastern Palace | pendant `0x04` | `0x59` |
+| 3 | Desert Palace | pendant `0x02` | `0x5A` |
+| 4 | Agahnim's Tower | – | – |
+| 5 | Swamp Palace | crystal `0x10` | `0x133`, the maiden (`kCrystalMaiden_Msgs`, `src/sprite_main.c:23307`) |
+| 6 | Palace of Darkness | crystal `0x02` | `0x132` |
+| 7 | Misery Mire | crystal `0x01` | `0x137` |
+| 8 | Skull Woods | crystal `0x40` | `0x134` |
+| 9 | Ice Palace | crystal `0x04` | `0x136` |
+| 10 | Tower of Hera | pendant `0x01` | `0x5B` (the third pendant) |
+| 11 | Thieves' Town | crystal `0x20` | `0x135` |
+| 12 | Turtle Rock | crystal `0x08` | `0x138` |
+| 13 | Ganon's Tower (inferred; not in the 13-entry table) | – | – |
 
 ### 5.3 Coordinate conventions
 
@@ -284,7 +286,7 @@ Note the enum name `kPlayerState_TurtleRock` for value 5 does not match its hand
 |---|---|---|---|---|
 | `link_health_current` | `$7EF36D` | u8 | Current health in eighths of a heart (8 = 1 heart). A hit that leaves 0 or a value `>= 0xA8` (underflow) starts the game-over module. | `src/variables.h:1100` `link_health_current`; `src/player.c:148` `Link_ControlHandler` |
 | `link_health_capacity` | `$7EF36C` | u8 | Maximum health in eighths (heart containers × 8). | `src/variables.h:1099` `link_health_capacity`; `src/select_file.c:104` `SelectFile_Func17` (hearts = `>> 3`) |
-| `link_heart_pieces` | `$7EF36B` | u8 | Heart pieces toward the next container (0–3, inferred). | `src/variables.h:1098` `link_heart_pieces` |
+| `link_heart_pieces` | `$7EF36B` | u8 | Heart pieces toward the next container, 0–3: each piece adds 1 and wraps (`(n + 1) & 3`); the fourth also gives a heart container. | `src/variables.h:1098` `link_heart_pieces`; `src/misc.c:777` `AncillaAdd_ItemReceipt`; `src/ancilla.c:3420` `Ancilla22_ItemReceipt` |
 | `link_hearts_filler` | `$7EF372` | u8 | Health still to be added by the refill animation (eighths). | `src/variables.h:1105` `link_hearts_filler`; `src/hud.c:371` `Hud_RefillLogic` |
 | `link_magic_power` | `$7EF36E` | u8 | Magic, 0..`0x80` (128 = full meter). | `src/variables.h:1101` `link_magic_power`; `src/hud.c:371` `Hud_RefillLogic` |
 | `link_magic_filler` | `$7EF373` | u8 | Magic still to be added. | `src/variables.h:1106` `link_magic_filler` |
@@ -307,31 +309,32 @@ The low-health beep plays while `link_health_current < kMaxHealthForLevel[link_h
 
 | Name | Address | Slot | Values | Source |
 |---|---|---|---|---|
-| `link_item_bow` | `$7EF340` | 1 | 0 none, 1 bow, 2 bow with arrows, 3 silver bow, 4 silver bow with arrows (HUD keeps 1/2 and 3/4 in sync with the arrow count) | `src/variables.h:1064` `link_item_bow`; `src/hud.c:1429` `Hud_Update_Inventory` |
-| `link_item_boomerang` | `$7EF341` | 2 | 0 none, 1 blue, 2 red (inferred) | `src/variables.h:1065` `link_item_boomerang` |
+| `link_item_bow` | `$7EF340` | 1 | 0 none, 1 bow, 2 bow with arrows, 3 silver bow, 4 silver bow with arrows (HUD keeps 1/2 and 3/4 in sync with the arrow count, as the original does at `$0D:FAFF`; the menu then says "BOW" for 1 and 3 and draws the empty-bow picture, seen with a test save 2026-12-10) | `src/variables.h:1064` `link_item_bow`; `src/hud.c:1429` `Hud_Update_Inventory` |
+| `link_item_boomerang` | `$7EF341` | 2 | 0 none, 1 blue, 2 red (colours seen in the item menu, 2026-12-09). The red one flies faster (3 pixels a frame against 2 in a straight line; `0x30` against `0x20` in 1/16 pixel, diagonals `0x28` against `0x18` per axis) and for 96 frames instead of 32 before turning back; both turn back early on hitting something or the screen edge | `src/variables.h:1065` `link_item_boomerang`; `src/ancilla.c:5806` `AncillaAdd_Boomerang` (`kBoomerang_Tab0`, `kBoomerang_Tab1`); `src/ancilla.c:1258` `Ancilla05_Boomerang` |
 | `link_item_hookshot` | `$7EF342` | 3 | 0/1 | `src/variables.h:1066` `link_item_hookshot` |
 | `link_item_bombs` | `$7EF343` | 4 | Bomb count (HUD icon shown when non-zero) | `src/variables.h:1067` `link_item_bombs`; `src/hud.c:914` `Hud_GetIconForItem` |
-| `link_item_mushroom` | `$7EF344` | 5 | 0 none, 1 mushroom, 2 magic powder (inferred) | `src/variables.h:1068` `link_item_mushroom` |
+| `link_item_mushroom` | `$7EF344` | 5 | 0 none, 1 mushroom, 2 magic powder (menu text "MUSHROOM" and "MAGIC POWDER", seen 2026-12-09) | `src/variables.h:1068` `link_item_mushroom`; `src/hud.c:1222` `Hud_DrawSelectedYButtonItem` |
 | `link_item_fire_rod` .. `link_item_quake_medallion` | `$7EF345`–`$7EF349` | 6–10 | 0/1: Fire Rod, Ice Rod, Bombos, Ether, Quake | `src/variables.h:1069` `link_item_fire_rod` .. `src/variables.h:1073` `link_item_quake_medallion` |
 | `link_item_torch` | `$7EF34A` | 11 | Lamp 0/1 | `src/variables.h:1074` `link_item_torch` |
 | `link_item_hammer` | `$7EF34B` | 12 | 0/1 | `src/variables.h:1075` `link_item_hammer` |
-| `link_item_flute` | `$7EF34C` | 13 | 0 none, 1 shovel, 2 flute, 3 flute activated (inferred) | `src/variables.h:1076` `link_item_flute` |
+| `link_item_flute` | `$7EF34C` | 13 | 0 none, 1 shovel, 2 flute, 3 flute that calls the bird. At 2 it can't call the bird yet: played at Kakariko's weathervane (area `0x18`) it explodes the vane, and the bird that flies out sets 3 as it leaves the screen. At 3, playing it outdoors in the Light World calls the bird to fly Link elsewhere. The menu draws "SHOVEL" for 1 and "FLUTE" for 2 and 3, with the same picture (also in the original's tables: "Flute (inactive)" and "Flute (active)" share tile words, `$0D:F721`/`$0D:F729`) | `src/variables.h:1076` `link_item_flute`; `src/player.c:2630` `LinkItem_Flute`; `src/ancilla.c:4160` `Ancilla38_CutsceneDuck`; `src/hud.c:1226` `Hud_DrawSelectedYButtonItem` |
 | `link_item_bug_net` | `$7EF34D` | 14 | 0/1 | `src/variables.h:1077` `link_item_bug_net` |
 | `link_item_book_of_mudora` | `$7EF34E` | 15 | 0/1 | `src/variables.h:1078` `link_item_book_of_mudora` |
 | `link_item_bottle_index` | `$7EF34F` | 16 | Selected bottle 1–4 (0 = no bottle) | `src/variables.h:1079` `link_item_bottle_index`; `src/player.c:2448` `LinkItem_Bottle` |
-| `link_item_cane_somaria`, `link_item_cane_byrna`, `link_item_cape`, `link_item_mirror` | `$7EF350`–`$7EF353` | 17–20 | 0/1 (mirror: 1 letter, 2 mirror, inferred) | `src/variables.h:1080` `link_item_cane_somaria` .. `src/variables.h:1083` `link_item_mirror` |
+| `link_item_cane_somaria`, `link_item_cane_byrna`, `link_item_cape`, `link_item_mirror` | `$7EF350`–`$7EF353` | 17–20 | 0/1. Mirror: the item gives 2, "MAGIC MIRROR" (`kValueToGiveItemTo`, `src/misc.c:81`). Level 1 draws no name, with the dungeon map's picture, and nothing gives it; level 3 would read past the end of the menu's text table | `src/variables.h:1080` `link_item_cane_somaria` .. `src/variables.h:1083` `link_item_mirror` |
 | `link_item_gloves` | `$7EF354` | – | 0 none, 1 Power Glove, 2 Titan's Mitt (compared with the lift requirement) | `src/variables.h:1084` `link_item_gloves`; `src/player.c:5495` `Link_HandleLiftables` |
 | `link_item_boots`, `link_item_flippers`, `link_item_moon_pearl` | `$7EF355`–`$7EF357` | – | 0/1 | `src/variables.h:1085` `link_item_boots` .. `src/variables.h:1087` `link_item_moon_pearl` |
-| `link_sword_type` | `$7EF359` | – | 0 none, 1–4 sword level (names inferred: Fighter, Master, Tempered, Golden) | `src/variables.h:1088` `link_sword_type`; `src/select_file.c:49` `SelectFile_Func5_DrawOams` |
-| `link_shield_type` | `$7EF35A` | – | 0 none, 1–3 shield level (inferred: Fighter, Fire, Mirror) | `src/variables.h:1089` `link_shield_type` |
-| `link_armor` | `$7EF35B` | – | 0 green, 1 blue, 2 red mail (inferred) | `src/variables.h:1090` `link_armor` |
-| `link_bottle_info` | `$7EF35C` | – | u8[4] bottle contents: 0 no bottle, 2 empty, 3 red potion, 4 green, 5 blue, 6 fairy, 7 bee, 8 good bee; 1 = mushroom (inferred, treated as unusable) | `src/variables.h:1091` `link_bottle_info`; `src/player.c:2448` `LinkItem_Bottle` |
+| `link_sword_type` | `$7EF359` | – | 0 none, 1–4 sword level. One byte: each new sword replaces the last, so a level is always the same sword. The item menu draws the level as a digit on the sword's picture, blade white, blue, red, gold (screenshots, 2026-12-09); the mod says "Sword 1" to "Sword 4". `0xFF` while the smiths temper it, drawn as no sword. Only level 2 is named in game text (Master Sword, message `0x70`) | `src/variables.h:1088` `link_sword_type`; `src/select_file.c:49` `SelectFile_Func5_DrawOams`; `src/sprite_main.c:10160` (smiths) |
+| `link_shield_type` | `$7EF35A` | – | 0 none, 1–3 shield level, drawn blue, red and gold (screenshots, 2026-12-09); the mod says "Blue Shield", "Red Shield", "Mirror Shield" (message `0x78`). The Pikit eats level 1 or 2 (0 until it is killed) | `src/variables.h:1089` `link_shield_type`; `src/sprite_main.c:19894` (Pikit); `src/sprite.c:1413` `Sprite_HandleAbsorptionByPlayer` |
+| `link_armor` | `$7EF35B` | – | 0 green, 1 blue, 2 red mail (menu palettes 7, 3, 1; all three seen, 2026-12-09). Also chooses Link's own body colours (`kPalette_ArmorAndGloves + link_armor * 15`); the sword level changes only the sword's colours | `src/variables.h:1090` `link_armor`; `src/load_gfx.c:2057` `Palette_Load_LinkArmorAndGloves`; `src/load_gfx.c:2019` `Palette_Load_Sword` |
+| `link_bottle_info` | `$7EF35C` | – | u8[4] bottle contents: 0 no bottle, 2 empty, 3 red potion ("LIFE MEDICINE"), 4 green ("MAGIC MEDICINE"), 5 blue ("CURE·ALL MEDICINE", a raised dot), 6 fairy, 7 bee, 8 good bee; 1 is drawn "MUSHROOM" but nothing gives it, and receipt treats it as a free slot (`src/misc.c:846` `ItemReceipt_GiveBottledItem`). A bottle thrown into a wish pond reads 0 until the fairy hands it back (replays of chapters 4 and 12, 2026-12-10). No reference chapter ever holds 1, 3, 5 or 7; a local test save showed all four in the menu (2026-12-10, `docs/UI_SCREENS.md`, "Seen on screen"). Using a bottle holding 1 or 2 only plays the error sound (`b < 3` in `LinkItem_Bottle`, `src/player.c:2448`) | `src/variables.h:1091` `link_bottle_info`; `src/player.c:2448` `LinkItem_Bottle` |
 | `link_compass`, `link_bigkey`, `link_dungeon_map` | `$7EF364`, `$7EF366`, `$7EF368` | – | u16 bitfields, bit `kUpperBitmasks[cur_palace_index_x2 >> 1]` (dungeon 0 = bit 15) | `src/variables.h:1094` `link_compass`; `src/dungeon.c:5033` `Dungeon_ProcessTorchesAndDoors` (big key check); `src/zelda_rtl.c:45` `kUpperBitmasks` |
-| `link_which_pendants` | `$7EF374` | – | Pendant bits (see section 5.2) | `src/variables.h:1107` `link_which_pendants`; `src/hud.c:1092` `Hud_DrawProgressIcons_Pendants` |
+| `link_heart_pieces` | `$7EF36B` | – | Pieces of heart toward the next container, 0–3; shown in the item menu outside dungeons | `src/variables.h:1098` `link_heart_pieces`; `src/hud.c:1242` `Hud_DrawEquipmentBox` |
+| `link_which_pendants` | `$7EF374` | – | Pendant bits (see section 5.2): `0x04` Courage (drawn green, bottom right), `0x02` Power (blue, bottom left), `0x01` Wisdom (red, top). Names from the receipt messages | `src/variables.h:1107` `link_which_pendants`; `src/hud.c:1092` `Hud_DrawProgressIcons_Pendants` |
 | `link_has_crystals` | `$7EF37A` | – | Crystal bits; `0x7F` = all seven | `src/variables.h:1112` `link_has_crystals`; `src/ancilla.c:6699` `AncillaAdd_GTCutscene` |
-| `link_ability_flags` | `$7EF379` | – | Gates A-button actions via `kAbilityBitmasks` (lift needs `0x40`, dash needs `0x04`, others any of `0xE0`) | `src/variables.h:1111` `link_ability_flags`; `src/player.c:2058` `Link_HandleAPress` |
+| `link_ability_flags` | `$7EF379` | – | Gates A-button actions via `kAbilityBitmasks` (lift needs `0x40`, dash needs `0x04`, others any of `0xE0`). Boots set `0x04` and flippers `0x02` (`src/misc.c:734`). The item menu labels the bits `0x80` lift, `0x40` read, `0x20` talk, `0x08` pull, `0x04` run, `0x02` swim (`src/hud.c:1015` `Hud_DrawAbilityBox`), which doesn't match `kAbilityBitmasks` for lift; the mod speaks the menu's labels. | `src/variables.h:1111` `link_ability_flags`; `src/player.c:2058` `Link_HandleAPress` |
 | `link_keys_earned_per_dungeon` | `$7EF37C` | – | u8 per dungeon (`index >> 1`): current small keys stored while outside | `src/variables.h:1114` `link_keys_earned_per_dungeon`; `src/dungeon.c:7901` `SaveDungeonKeys` |
-| `sram_progress_indicator` | `$7EF3C5` | – | Story stage. Code compares with 2 (rain stops, `src/overworld.c:729` `OverworldOverlay_HandleRain`) and 3 (`src/messaging.c:777` `Death_Func15`). Usual meaning (inferred): 0 start, 1 sword from uncle, 2 Zelda rescued, 3 Agahnim defeated. | `src/variables.h:1115` `sram_progress_indicator` |
+| `sram_progress_indicator` | `$7EF3C5` | – | Story stage. Code compares with 2 (rain stops, `src/overworld.c:729` `OverworldOverlay_HandleRain`) and 3 (`src/messaging.c:777` `Death_Func15`). Usual meaning (inferred): 0 start, 1 sword from uncle, 2 Zelda rescued, 3 Agahnim defeated. 3 is set on leaving Agahnim's room, and the item menu switches from pendants to crystals then. | `src/variables.h:1115` `sram_progress_indicator`; `src/dungeon.c:2504` `PrepareDungeonExitFromBossFight` |
 | `sram_progress_flags`, `sram_progress_indicator_3` | `$7EF3C6`, `$7EF3C9` | – | Further story bit flags (not traced) | `src/variables.h:1116` `sram_progress_flags`; `src/variables.h:1119` `sram_progress_indicator_3` |
 | `savegame_map_icons_indicator` | `$7EF3C7` | – | World-map marker stage; 3 shows pendant markers, 7 crystal markers | `src/variables.h:1117` `savegame_map_icons_indicator`; `src/messaging.c:1513` `OverworldMap_CheckForPendant`; `src/messaging.c:1517` `OverworldMap_CheckForCrystal` |
 | `which_starting_point` | `$7EF3C8` | – | Respawn point index into `kStartingPoint_*` | `src/variables.h:1118` `which_starting_point`; `src/dungeon.c:8292` `Dungeon_LoadEntrance` |
@@ -512,7 +515,7 @@ Attribute values and lookup procedures are in `docs/NAVIGATION_DATA.md` section 
 |---|---|---|
 | File select | `selectfile_R16` (`g_ram[0xC8]`): 0–2 slots, 3 copy, 4 erase | `src/select_file.c:10` `selectfile_R16`; `src/select_file.c:309` `FileSelect_Main` |
 | Naming keyboard | `selectfile_var3` column (`$7E0B10`), `selectfile_var5` row (`$7E0B15`), `selectfile_var4` name position (`$7E0B12`) | `src/variables.h:1279` `selectfile_var3`; `src/select_file.c:755` `NameFile_DoTheNaming` |
-| Item menu | `hud_cur_item` (`$7E0202`) | `src/variables.h:189` `hud_cur_item` |
+| Item menu | `hud_cur_item` (`$7E0202`); in the bottle box, `link_item_bottle_index` (`$7EF34F`, 1–4); menu state `overworld_map_state` (`$7E0200`) | `src/variables.h:189` `hud_cur_item`; `src/hud.c:465` `Hud_Module_Run`; `src/hud.c:759` `Hud_BottleMenu` |
 | Select (save) menu, choices | `choice_in_multiselect_box` (`$7E1CE8`) | `src/variables.h:828` `choice_in_multiselect_box` |
 | Game over | `subsubmodule_index` (`$7E00B0`): 0, 1, 2; choice 2 does not count as a death | `src/messaging.c:747` `GameOver_SaveAndOrContinue` |
 
@@ -556,7 +559,7 @@ Other useful slot offsets: `0x000` room data, `0x280` overworld event flags, `0x
 ## Open questions
 
 1. `sram_progress_indicator`, `sram_progress_flags` and `sram_progress_indicator_3` values are only partly traced; the stage names in section 7 are standard ALttP knowledge, not confirmed in code.
-2. Value meanings for boomerang, mushroom/powder, flute/shovel, mirror, sword, shield and armor levels are inferred; confirm against `Hud_DrawSelectedYButtonItem` (`src/hud.c`) item text before speaking them.
+2. Settled 2026-12-10: item levels are confirmed against the menu's text and pictures (2026-12-09), the bow alone (level 1) and bottle values 1, 3, 5 and 7 with a test save, and flute level 3 from the code and the original's tables (the flute after the weathervane, which calls the bird; the menu draws it like level 2; `docs/UI_SCREENS.md`, "Seen on screen").
 3. Follower ids 5 and 14 (set in `Uncle_AtHouse` and `Ancilla22_ItemReceipt`) are probably invisible "telepathy" triggers, not visible companions (inferred). Id 8 is tested (`src/ancilla.c:6254` `AncillaAdd_DwarfPoof`, `src/player.c:3026` `HandleFollowersAfterMirroring`) but no direct assignment was found; it may be the rescued smith (inferred).
 4. `link_is_on_lower_level` is forced to 0 at the end of every movement step in rooms with collision modes 1–3 (`src/player.c:4047` `CreateVelocityFromMovingBackground`). It is unclear whether the variable is a reliable "which layer is Link on" signal in those rooms; the navigation layer may need to check both tables there.
 5. `dung_cur_floor` basement numbering (`0xFF` = B1) is inferred from `Hud_FloorIndicator`; confirm by visiting a basement.

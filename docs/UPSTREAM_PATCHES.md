@@ -26,6 +26,7 @@ Base: upstream commit `45a149d8` (2026-10-02).
 | `src/messaging.c` (`RenderText_Draw_MessageCharacters`, `kTextCmd_Waitkey`) | Calls `Access_OnWaitkeyPassed(dialogue_msg_read_pos)` when the player continues | Speak the next page |
 | `src/select_file.c` | `kNamePlayer_Tab3` moved from inside `NameFile_DoTheNaming` to file scope (no longer `static`) | The mod reads the naming grid |
 | `src/select_file.h` | `extern const int8 kNamePlayer_Tab3[128];` | Same |
+| `src/hud.c` (`Hud_EquipItemAbove`) | From item 0, Up steps one slot at a time instead of a row, as `Hud_EquipItemBelow` does since upstream `2e23116` | Upstream bug: with `[Features] ItemSwitchLR`, Up from an unassigned X, L or R looped forever when nothing was owned in column 1, and the game hung (`docs/UI_SCREENS.md`, "Pause / item menu"). Item 0 exists only with `ItemSwitchLR`, so the game without it is unchanged |
 | `zelda3.ini` | `AccRepeat/AccStopSpeech/AccDescribe` in `[KeyMap]` and `[GamepadMap]`; new `[Accessibility]` section | Defaults and settings |
 | `.gitignore` | `/build/`, `/access_speech.log` | CMake output; speech log contains game text |
 

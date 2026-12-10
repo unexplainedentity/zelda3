@@ -580,8 +580,12 @@ static void Hud_EquipNextItem(uint8 *item) {  // 8ddee2
 }
 
 static void Hud_EquipItemAbove(uint8 *item) {  // 8ddeeb
+  // ACCESS: from an unassigned X/L/R (item 0), step one slot at a time, as
+  // Hud_EquipItemBelow does since upstream 2e23116 (#106); a row at a time never
+  // ends if nothing is owned in column 1. docs/UPSTREAM_PATCHES.md
+  int num = *item == 0 ? 1 : (kNewStyleInventory ? 6 : 5);
   do {
-    for(int i = 0; i < (kNewStyleInventory ? 6 : 5); i++)
+    for(int i = 0; i < num; i++)
       Hud_GotoPrevItem(item, 1);
   } while (!Hud_DoWeHaveThisItem(*item));
 }

@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "access.h"
+#include "screens_items.h"
 #include "speech.h"
 #include "text_decode.h"
 #include "write_guard.h"
@@ -158,6 +159,7 @@ enum {
   kScreen_EraseConfirm,
   kScreen_Naming,
   kScreen_GameOver,
+  kScreen_ItemMenu,
 };
 
 static struct {
@@ -194,6 +196,8 @@ static int CurrentScreen(int *cursor) {
     return sm == 3 ? kScreen_EraseSource : sm == 4 ? kScreen_EraseConfirm : kScreen_None;
   case 0x04:
     return sm == 3 ? kScreen_Naming : kScreen_None;  // NameFile_DoTheNaming
+  case 0x0E:
+    return sm == 1 ? kScreen_ItemMenu : kScreen_None;  // Hud_Module_Run (screens_items.c)
   case 0x12:
     if (sm != 9) return kScreen_None;                // GameOver_SaveAndOrContinue
     *cursor = subsubmodule_index;
@@ -424,6 +428,8 @@ static void Tick(void) {
 
   if (screen == kScreen_Naming) {
     Naming_Tick(entered);
+  } else if (screen == kScreen_ItemMenu) {
+    ItemMenu_Tick(entered);
   } else if (screen != kScreen_None && (entered || cursor != s_ui.cursor)) {
     SpeakScreen(screen, cursor, entered);
   } else if (screen == kScreen_FileSelect && cursor >= 3 && ConfirmPressed() && !AnySlotUsed()) {
@@ -549,6 +555,10 @@ static void DescribeWhereAmI(void) {
     Sb_Init(&sb, s_say, sizeof(s_say));
     Naming_Describe(&sb);
     Speech_Say(s_say, kSpeech_Interrupt);
+    return;
+  }
+  if (screen == kScreen_ItemMenu) {
+    ItemMenu_Describe();
     return;
   }
   if (screen != kScreen_None) {

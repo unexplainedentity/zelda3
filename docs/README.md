@@ -6,6 +6,8 @@ This fork of [snesrev/zelda3](https://github.com/snesrev/zelda3) aims to make A 
 - rich audio cues for navigation, puzzles and combat;
 - keyboard and controller support.
 
+The guiding principle: a blind player gets the experience of a first-time sighted player, no more; places where that alone would make no sense to a blind player are flagged to the owner (`SPEECH_RULES.md`, "Guiding principle").
+
 **Upstream base:** commit `45a149d8` (2026-10-02). Every citation in these docs refers to that commit unless it says otherwise.
 
 ## Start here
@@ -42,7 +44,7 @@ This fork of [snesrev/zelda3](https://github.com/snesrev/zelda3) aims to make A 
 - **After merging upstream,** re-check the citations you touched and update the commit hash at the top of each doc you re-verified.
 - **No game text.** Never paste game dialogue into docs. Use message ids.
 
-## Status (2026-12-09)
+## Status (2026-12-10)
 
 - **Done:**
   - Build.
@@ -54,5 +56,8 @@ This fork of [snesrev/zelda3](https://github.com/snesrev/zelda3) aims to make A 
     - speech, braille or both;
     - the Windows voice, rate, volume and pitch.
   - The write guard, which checks during play that the mod never writes game memory (`ARCHITECTURE.md`).
-- **Next for the owner to review:** the pause/item menu and a status (HUD) command.
-- **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description. Then cleanup, which includes player builds without a console window and a diagnostic log for bug reports (planned: `ARCHITECTURE.md`, "Player builds and logging").
+  - The item menu (Start in play): items, bottles, and with the describe key, equipment, progress and abilities, including "big key, big chest opened" (2026-12-10). The owner has tested it by ear and answered its open questions (2026-12-10).
+  - An upstream fix: Up from an unassigned X, L or R button no longer hangs the game with `ItemSwitchLR` (`UPSTREAM_PATCHES.md`).
+- **Decided by the owner on 2026-12-10, to build** (`SPEECH_RULES.md`, "Decided"): row and column after each item in the item menu; abilities under the screen's "Do" heading and A button; pickup strings for rupees, bombs, arrows, hearts, heart containers, magic jars, fairies and small keys; "n of m" in menus and choices; "ancient text" once per message; `auto` choosing Narrator when it runs (`ARCHITECTURE.md`, "Speech"); "No items" for the empty item menu.
+- **Next for the owner:** the status (HUD) command, and streamlining the item menu's describe key.
+- **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description. A mod menu for all the mod's settings once the game can be completed (`ARCHITECTURE.md`, "Mod menu"). Then cleanup, which includes player builds without a console window and a diagnostic log for bug reports (planned: `ARCHITECTURE.md`, "Player builds and logging").

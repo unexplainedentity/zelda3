@@ -14,7 +14,8 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/speech.c`, `speech.h` | The only file that includes `prism.h`. Backend selection, speaking, repeat, stop, reconnection, the speech log. |
 | `src/access/text_decode.c`, `text_decode.h` | Dialogue alphabet → UTF-8, glyph words, page and line splitting, name decoding. |
 | `src/access/write_guard.c`, `write_guard.h` | The write guard: checks hard rule 1 around every mod entry point (see "Write guard"). |
-| `src/access/screens_*.c` | Planned, not yet created: one file per screen family (file select, naming, dialogue, …) once `access.c` grows too large. |
+| `src/access/screens_items.c`, `screens_items.h` | The item menu (Start in play): `ItemMenu_Tick`, called by `Access_Tick` while module `0x0E` submodule 1 runs, and `ItemMenu_Describe` for the describe key. |
+| `src/access/screens_*.c` | One file per screen family. `screens_items.c` is the first; the others (file select, naming, dialogue) move out of `access.c` when it grows too large. |
 | `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |
 | `CMakeLists.txt` | Build; globs `src/access/*.c`. |
 
@@ -49,6 +50,8 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 
 - At start-up `Speech_Init()` creates a Prism context and a backend:
   - `SpeechBackend = auto` → `prism_registry_create_best()` (a running screen reader, else OneCore, else SAPI).
+    - It never picks Narrator: Prism marks its UIA backend `PRISM_BACKEND_REQUIRES_EXPLICIT_SELECTION` (Prism 0.18.4 `include/prism.h:330`), so with Narrator running `auto` gets a Windows voice, which speaks alongside Narrator.
+    - **Decided by the owner, 2026-12-10, not built yet:** with Narrator running, `auto` chooses Narrator, as it does NVDA or JAWS. The mod has to check for Narrator itself, and fall back to a Windows voice if Narrator stops mid-game (inferred: Prism's UIA backend would otherwise go quiet without an availability change). Through Narrator there is no braille and no is-speaking, and the mod's voice settings don't apply. To test by ear, including turning Narrator off mid-game.
   - Any other value is looked up in `kBackends` (`src/access/speech.c`), the one table of names, which `--access-speech-info` also walks. The names cover screen readers (`nvda`, `jaws`, `narrator`, `zdsr`, `zoomtext`, `systemaccess`, `pctalker`, `sensereader`, `boypcreader`, `windoweyes`), Windows voices (`onecore`, `sapi`), and `clipboard` and `none`. Each is Prism's backend of that name; `uia` is still accepted for `narrator`.
   - `narrator` → Prism's UIA backend, the only way to reach Narrator; it needs the game window to be visible when it starts. It speaks through UI Automation notifications: interrupting ones use `NotificationProcessing_ImportantMostRecent`, queued ones `NotificationProcessing_All`. They are raised from an invisible "Prism Speech" element in a popup window, which Prism's own thread creates, owned by the game window (Prism 0.18.4 `source/backends/uia.cpp`).
   - With Narrator, `Speech_Stop` does nothing. Prism stops by raising an empty notification, which Narrator announces as "Prism speech, custom", and Ctrl, the default stop key, already silences Narrator.
@@ -128,6 +131,10 @@ Users can override settings in `zelda3.user.ini`, which upstream reads instead o
 ## Audio cues (milestone 2, planned)
 
 The mod will open its own SDL audio device (stereo) for cues, separate from the game's device, so cues work while the game is paused and never touch the game's audio state. See `docs/AUDIO.md`.
+
+## Mod menu (planned, once the game can be completed)
+
+The owner's plan (2026-12-10): an in-game menu where players customise the whole mod, for example each sound on or off with its own volume, and the verbosity settings, which will probably replace or refine today's `Verbosity` levels. Settings already decided to go there: "n of m" in menus (`docs/SPEECH_RULES.md`, "Choices") and what a low verbosity level drops. Until then, settings stay in `[Accessibility]` (above).
 
 ## Player builds and logging (planned, cleanup milestone)
 
