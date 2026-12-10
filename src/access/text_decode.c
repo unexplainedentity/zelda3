@@ -76,8 +76,7 @@ static void AppendLetter(StrBuf *sb, int c, int prev) {
   }
   const char *word = NULL;
   switch (c) {
-  case kGlyph_Ankh: case kGlyph_Waves: case kGlyph_Snake:
-    word = IsHylian(prev) ? NULL : "ancient text"; break;
+  // Hylian glyphs are said once per message, by TextDecode_Message.
   case kGlyph_LinkL: word = "Link"; break;
   case kGlyph_LinkR: word = prev == kGlyph_LinkL ? NULL : "Link"; break;
   case kGlyph_Up: word = "up"; break;
@@ -136,6 +135,7 @@ typedef struct LineBuilder {
   int wait;  // timed [Wait]s passed so far
   int pic;   // picture changes passed so far
   bool text_since_pic;  // a letter since the last [NextPic]
+  bool hylian_said;     // "ancient text" already said in this message
   int start_pos;        // buffer offset the line being built starts printing after; -1 = the start
 } LineBuilder;
 
@@ -189,6 +189,7 @@ void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *m) {
   lb.wait = 0;
   lb.pic = 0;
   lb.text_since_pic = false;
+  lb.hylian_said = false;
   lb.start_pos = -1;
   Line_Reset(&lb);
   int page = 0;
@@ -200,6 +201,14 @@ void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *m) {
       int letter = TEXTCMD_PARAM(cmd);
       if (letter == kGlyph_Pointer) {
         lb.selected = true;  // marks the highlighted option; not spoken
+      } else if (IsHylian(letter)) {
+        // "ancient text" once per message, however many lines of glyphs it has
+        // (docs/SPEECH_RULES.md, "Glyphs in dialogue"). A line of glyphs alone after
+        // the first is left empty, so it is dropped.
+        if (!lb.hylian_said)
+          Sb_Add(&lb.sb, " ancient text ");
+        lb.hylian_said = true;
+        lb.text_since_pic = true;
       } else {
         AppendLetter(&lb.sb, letter, lb.prev);
         lb.text_since_pic = true;
@@ -334,26 +343,32 @@ int TextDecode_OptionRowMask(uint8 choice_cmd) {
   }
 }
 
-bool TextDecode_PageForSpeech(const DecodedMessage *m, int page, StrBuf *out) {
-  int mask = TextDecode_OptionRowMask(m->choice_cmd);
-  if (!mask || page != m->num_pages - 1)
+// The options of a choice, top to bottom: the lines showing in its option rows when the
+// message ends. Returns how many.
+static int ChoiceOptions(const DecodedMessage *m, int lines[3]) {
+  int mask = TextDecode_OptionRowMask(m->choice_cmd), n = 0;
+  for (int r = 0; r < 3; r++)
+    if ((mask >> r & 1) && m->final_rows[r] >= 0)
+      lines[n++] = m->final_rows[r];
+  return n;
+}
+
+bool TextDecode_PageForSpeech(const DecodedMessage *m, int page, int sel_row, StrBuf *out) {
+  int options[3], n = ChoiceOptions(m, options);
+  if (!n || page != m->num_pages - 1)
     return TextDecode_Page(m, page, out);
-  // The options are the lines showing in the option rows when the message ends.
-  bool is_option[kTextMaxLines] = {0};
-  int first_option = -1, selected = -1;
-  for (int r = 0; r < 3; r++) {
-    int l = m->final_rows[r];
-    if (!(mask >> r & 1) || l < 0)
-      continue;
-    is_option[l] = true;
-    if (first_option < 0) first_option = l;
-    if (m->line_selected[l]) selected = l;
-  }
-  if (selected < 0)
-    selected = first_option;
+  // The highlighted option: the one on sel_row, else the one with the pointer, else the first.
+  int place = 0;
+  for (int k = 0; k < n && !place; k++)
+    if (sel_row >= 0 ? m->final_rows[sel_row] == options[k] : m->line_selected[options[k]])
+      place = k + 1;
+  if (!place)
+    place = 1;
+  int selected = options[place - 1];
   int start = out->len;
   for (int l = 0; l < m->num_lines; l++) {
-    if (m->line_page[l] != page || (is_option[l] && l != selected))
+    bool is_option = l == options[0] || (n > 1 && l == options[1]) || (n > 2 && l == options[2]);
+    if (m->line_page[l] != page || (is_option && l != selected))
       continue;
     const char *s = TextDecode_Line(m, l);
     if (!s[0])
@@ -361,20 +376,30 @@ bool TextDecode_PageForSpeech(const DecodedMessage *m, int page, StrBuf *out) {
     if (out->len > start)
       Sb_Add(out, " ");
     Sb_Add(out, s);
+    if (l == selected)
+      Sb_Printf(out, ", %d of %d", place, n);  // docs/SPEECH_RULES.md, "Choices"
   }
   return out->len > start;
 }
 
-const char *TextDecode_ChoiceOption(const DecodedMessage *q, const DecodedMessage *v) {
+int TextDecode_PointerRow(const DecodedMessage *v) {
   int sel = TextDecode_SelectedLine(v);
-  if (sel < 0)
-    return NULL;
-  int row = v->line_row[sel];
-  if (row < 0 || row > 2)
+  int row = sel >= 0 ? v->line_row[sel] : -1;
+  return row >= 0 && row <= 2 ? row : -1;
+}
+
+const char *TextDecode_OptionOnRow(const DecodedMessage *q, int row, int *place, int *count) {
+  *place = *count = 0;
+  if (row < 0 || row > 2 || q->final_rows[row] < 0)
     return NULL;
   int line = q->final_rows[row];
-  if (line < 0)
-    return NULL;
+  int options[3], n = ChoiceOptions(q, options);
+  for (int k = 0; k < n; k++) {
+    if (options[k] == line) {
+      *place = k + 1;
+      *count = n;
+    }
+  }
   const char *s = TextDecode_Line(q, line);
   return s[0] ? s : NULL;
 }

@@ -1,0 +1,66 @@
+# Game tests: scripts, tools and test settings
+
+Scripts that start the game, press keys and check what the mod said, plus tools that make test saves and diagnostic builds. **Before running any of them, read `docs/TESTING.md`, "Scripted game tests"**: it gives the procedure (brief the owner, back up the save, and so on) and how to read the results. The results of past runs are in `docs/TESTING.md`, "Test status".
+
+Run PowerShell scripts from the repo root, with the execution policy bypassed (Windows blocks scripts by default):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\game_tests\menus_check.ps1 -OutDir <folder> -TestSave <file> -Backup <file>
+```
+
+Each script finds the repo from its own location. Output folders, backups and test saves belong outside the repo or under `tmp\`, which git ignores; never commit them (`docs/LEGAL.md`). Python tools run with `python -I`.
+
+## Checks (pass or fail)
+
+These use `GameTest.psm1` and stop at the first step that doesn't match. Each writes `<OutDir>\results.txt` and ends with "passed N, failed N", the write guard's count, and whether the save matches the backup.
+
+- **`menus_check.ps1`**: file select "n of 5"; the copy list skipping an empty slot ("2 of 3"); the empty item menu ("No items."); row and column in the item menu (chapter 3); "Do, A button" from the describe key; the Select menu's "1 of 2" and the describe key there. Needs `-TestSave` from `make_copy_test_save.py`: slots 1 and 3 in use, slot 1 owning no items.
+- **`game_over_check.ps1`**: game over's "n of 3", wrapping, and the describe key. Replays chapter 1 to the castle, stops the replay and lets the soldiers win. Takes about 3 minutes.
+- **`spawn_select_check.ps1`**: spawn select's "n of m" and the describe key there. Loads chapter 3, saves with "Save and Quit", then loads that player.
+- **`item_switch_lr_check.ps1`**: with ItemSwitchLR, the button named before each item, row and column, "Not assigned", and moving the Y item.
+- **`item_menu_sweep.ps1`**: walks the item menu of each chapter given (`-Chapters 3,10,12`), checking row and column on every item, bottle changes without them, and "Do, A button". `-Shots` saves a picture at each step.
+
+## Older scripts (record what was said; no pass or fail)
+
+Each has its own copy of the key and window code instead of `GameTest.psm1`. Read the header before use.
+
+- **`item_menu_replay2.ps1`**: replays a chapter, stops it (L) when a pattern appears in the speech log, opens the item menu and presses End. `-SlowAt` turns fast-forward off at an earlier pattern so the stop lands on time. `-Exe` runs a diagnostic build instead.
+- **`replay_receive_shot.ps1`**: replays a chapter with a diagnostic build and takes a burst of pictures when Link receives a given item.
+- **`replay_all_diag.ps1`**: replays chapters with a diagnostic build, one game each, and records where each starts and ends in the log (`chapters.txt`, for `diag_analyze.py`).
+- **`item_menu_test_save.ps1`**: reads the bow with no arrows and four bottles from a test save made by `make_items_test_save.py`.
+- **`item_menu_switchlr_bottle.ps1`**: ItemSwitchLR in the bottle box (chapter 12).
+- **`item_menu_switchlr_up.ps1`**: the ItemSwitchLR Up patch, with a test save from `make_switchlr_test_save.py`; closes a game that stops responding.
+- **`keylog_ctrl_check.ps1`** and **`ctrl_replay_check.ps1`**: whether Ctrl combinations sent by a script reach the game and start replays (2026-12-10). `ctrl_replay_check.ps1` writes `zelda3.ctrlreplay.ini` in the repo root, which git ignores.
+
+## Test saves
+
+Each makes a test save from an existing `saves\sram.dat`, leaving the original alone. Keep the output under `tmp\`.
+
+- **`make_copy_test_save.py`**: slot 2 emptied, as the game's erase does.
+- **`make_items_test_save.py`**: slot 1 with the bow at level 2 and no arrows, and bottles 3, 5, 7 and 1.
+- **`make_switchlr_test_save.py`**: slot 1 owning only the blue boomerang.
+
+## Diagnostic builds and log analysis
+
+A diagnostic build is a copy of the game's sources, outside the repo, with extra notes in the speech log. The notes only read game memory, and none of this code goes into `src/`.
+
+- **`make_diag_build.py`**: makes the copy and adds notes for each message id, each change of bottles and equipment, and when a replay runs and ends. Its header gives the build commands.
+- **`diag_extra_receive.py`** and **`diag_extra_heart.py`**: add notes for room changes and item receipts, or for heart containers appearing, to an existing copy.
+- **`diag_analyze.py`**: reports, per chapter, the message ids and equipment changes from those notes.
+- **`match_ids.py`**: maps spoken lines in the speech log to message ids and pages. It prints ids, never message text.
+
+## Source checks
+
+- **`decode_hud.py`**: prints the item menu's text tables from `src/hud.c` as letters (item names only).
+- **`receipt_names.py`**: for each picture-only piece of gear, which name words its receipt message uses. It prints only words from its own list.
+- **`itemswitch_up.c`**: a stand-alone copy of the item-cursor code from `src/hud.c`, which shows when Up from an unassigned button never ends. Build it with any C compiler. No game code is linked.
+
+## Test settings (`configs\`)
+
+Each file includes the repo's `zelda3.ini` and changes only what its first line says. Start the game with one using `build\Release\zelda3.exe --config tools\game_tests\configs\<file>`.
+
+- **Loading and replaying chapters:** `zelda3.items.ini` (LoadRef on plain keys), `zelda3.itemsreplay.ini` (ReplayRef on Ctrl keys), `zelda3.itemsreplay2.ini` (ReplayRef on plain keys, for scripts), `zelda3.replay.ini` (Ctrl+1 only).
+- **Item menu:** `zelda3.items2.ini` (ItemSwitchLR and Verbosity 2), `zelda3.items3.ini` (Verbosity 2 with Ctrl replay keys).
+- **Speech:** `zelda3.sapi.ini`, `zelda3.onecore.ini`, `zelda3.narrator.ini`, `zelda3.speech.ini` (no braille), `zelda3.clipboard.ini`, `zelda3.none.ini`.
+- **Keys:** `zelda3.keys.ini` and `zelda3.keylog.ini` (the key log).
+- **Without the mod:** `zelda3.nomod.ini`, `zelda3.replay-nomod.ini`.

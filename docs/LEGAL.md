@@ -20,6 +20,12 @@
 
 The alphabet table in `src/access/text_decode.c` is ported from upstream's `assets/text_compression.py` (MIT).
 
+## Other people's work
+
+Never copy someone else's work into the mod without a license that allows it or the owner's say-so. This covers code, text, docs, designs, speech wording and sounds from other projects, including other accessibility mods. When it's unclear whether something counts, ask the owner before using it. The owner will refine this rule as cases come up (2026-12-11).
+
+- **Citing a source is fine** (owner, 2026-12-11). Public sources such as a video of the original game, a disassembly or the manual may be used to establish facts that are already publicly known, as long as they are credited or cited and their contents aren't copied. For example, `docs/TEXT_SYSTEM.md` cites a video to confirm which message follows a shop sale.
+
 ## Distribution
 
 A release of the mod may include the exe, `prism.dll`, `SDL2.dll`, the license files above, `zelda3.ini` and the docs. Players supply their own ROM and run the asset extraction themselves, as with upstream.

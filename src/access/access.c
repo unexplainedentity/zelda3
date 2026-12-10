@@ -174,6 +174,7 @@ static int s_msg_page;                // page last spoken
 static int s_msg_part;                // next part to speak, in the attract story (StoryText_Tick)
 static bool s_msg_active;
 static DecodedMessage s_choice;       // scratch for choice variants
+static int s_choice_row = -1;         // box row of the highlighted option after a move, -1 = the question's own
 static DecodedMessage s_gameover;     // message 3, the game-over options
 static bool s_have_gameover;
 static char s_say[2048];
@@ -206,32 +207,60 @@ static int CurrentScreen(int *cursor) {
   return kScreen_None;
 }
 
-// The spoken item under the cursor for list-style screens.
+// The place in a list, after the option: "Continue, 1 of 2" (docs/SPEECH_RULES.md, "Choices").
+static void AddPlace(StrBuf *sb, int place, int count) {
+  if (place > 0 && count > 0)
+    Sb_Printf(sb, ", %d of %d", place, count);
+}
+
+// The copy and erase lists: the used slots, which the cursor stops on, then Cancel
+// (CopyFile_SelectionAndBlinker, KILLFile_ChooseTarget: they skip slots whose
+// selectfile_arr1 flag is clear). Returns the cursor's place, from 1; *count is the list's size.
+static int UsedSlotsPlace(int cursor, int *count) {
+  int place = 0, n = 0;
+  for (int k = 0; k < 3; k++) {
+    if (selectfile_arr1[k]) {
+      n++;
+      if (k == cursor) place = n;
+    }
+  }
+  *count = n + 1;
+  return cursor >= 3 ? n + 1 : place;
+}
+
+// The spoken item under the cursor for list-style screens, with its place in the list.
 static void DescribeItem(StrBuf *sb, int screen, int cursor) {
+  int count;
   switch (screen) {
-  case kScreen_FileSelect:
+  case kScreen_FileSelect:  // 3 slots, Copy, Erase: the cursor visits all 5 (FileSelect_Main)
     if (cursor < 3) DescribeSlot(sb, cursor);
     else Sb_Add(sb, cursor == 3 ? "Copy player" : "Erase player");
+    AddPlace(sb, cursor + 1, 5);
     break;
   case kScreen_CopySource:
   case kScreen_EraseSource:
     if (cursor < 3) DescribeSlot(sb, cursor);
     else Sb_Add(sb, "Cancel");
+    AddPlace(sb, UsedSlotsPlace(cursor, &count), count);
     break;
-  case kScreen_CopyTarget:
+  case kScreen_CopyTarget:  // the two other slots, Cancel (CopyFile_TargetSelectionAndBlink)
     if (cursor < 2) DescribeSlot(sb, selectfile_arr2[cursor] >> 1);
     else Sb_Add(sb, "Cancel");
+    AddPlace(sb, cursor + 1, 3);
     break;
   case kScreen_CopyConfirm:
     Sb_Add(sb, cursor == 0 ? "Yes, copy" : "Quit");
+    AddPlace(sb, cursor + 1, 2);
     break;
   case kScreen_EraseConfirm:
     Sb_Add(sb, cursor == 0 ? "Yes, erase" : "Quit");
+    AddPlace(sb, cursor + 1, 2);
     break;
-  case kScreen_GameOver:
+  case kScreen_GameOver:  // GameOver_SaveAndOrContinue wraps the cursor through 0-2
     if (s_have_gameover) {
       const char *line = TextDecode_Line(&s_gameover, cursor);
       Sb_Add(sb, line[0] ? line : "option");
+      AddPlace(sb, cursor + 1, 3);
     }
     break;
   }
@@ -460,8 +489,9 @@ enum { kMessageBufferMax = 0x800 };
 static void SpeakPage(int page, int flags) {
   StrBuf sb;
   Sb_Init(&sb, s_say, sizeof(s_say));
-  // On a choice's last page: question text plus only the highlighted option (docs/SPEECH_RULES.md).
-  if (TextDecode_PageForSpeech(&s_msg, page, &sb))
+  // On a choice's last page: question text plus only the highlighted option and its place
+  // (docs/SPEECH_RULES.md, "Choices").
+  if (TextDecode_PageForSpeech(&s_msg, page, s_choice_row, &sb))
     Speech_Say(s_say, flags);
 }
 
@@ -490,9 +520,15 @@ static void OnMessageLoaded(uint8_t state_at_entry) {
     // A choice handler reloaded a variant message. Variants only redraw the pointer
     // column, so the option text comes from the question on the row the pointer is on.
     TextDecode_Message(messaging_text_buffer, kMessageBufferMax, &s_choice);
-    const char *option = s_msg_active ? TextDecode_ChoiceOption(&s_msg, &s_choice) : NULL;
+    int row = TextDecode_PointerRow(&s_choice), place = 0, count = 0;
+    const char *option = s_msg_active ? TextDecode_OptionOnRow(&s_msg, row, &place, &count) : NULL;
     if (option) {
-      Speech_Say(option, kSpeech_Interrupt);
+      s_choice_row = row;  // the describe key reads this option, not the question's first one
+      StrBuf sb;
+      Sb_Init(&sb, s_say, sizeof(s_say));
+      Sb_Add(&sb, option);
+      AddPlace(&sb, place, count);
+      Speech_Say(s_say, kSpeech_Interrupt);
     } else {
       char buf[32];
       snprintf(buf, sizeof(buf), "option %d", choice_in_multiselect_box + 1);
@@ -510,6 +546,7 @@ static void OnMessageLoaded(uint8_t state_at_entry) {
   s_msg_active = true;
   s_msg_page = 0;
   s_msg_part = 0;
+  s_choice_row = -1;
   if (main_module_index == 20)
     StoryText_Tick();  // parts that start with the message; the rest follow the screen
   else
@@ -565,7 +602,10 @@ static void DescribeWhereAmI(void) {
     SpeakScreen(screen, cursor, true);
     return;
   }
-  if (s_msg_active && main_module_index == 14 && submodule_index == 2) {
+  // A message box on screen: the text box (module 14, submodule 2), the Select menu
+  // (submodule 11, Module0E_0B_SaveMenu) or spawn select (module 27, Module1B_SpawnSelect).
+  uint8 mod = main_module_index, sub = submodule_index;
+  if (s_msg_active && ((mod == 14 && (sub == 2 || sub == 11)) || mod == 0x1B)) {
     SpeakPage(s_msg_page, kSpeech_Interrupt);
     return;
   }
@@ -748,8 +788,8 @@ static bool Access_DumpDialogue(const char *filename) {
   fclose(f);
   printf("[access] Dumped %d messages to %s\n", count, filename);
 
-  // Self-check: every choice question must yield a distinct option for each pointer variant.
-  // Prints ids and counts only, never game text.
+  // Self-check: every choice question must yield a distinct option for each pointer variant,
+  // with its place in the list ("1 of 2"). Prints ids and counts only, never game text.
   static DecodedMessage v;
   int questions = 0, ok = 0;
   for (int id = 0; id < count; id++) {
@@ -774,8 +814,12 @@ static bool Access_DumpDialogue(const char *filename) {
     for (int k = 0; k < nv; k++) {
       int vn = ExpandMessageForDump(vars[k], buf, sizeof(buf));
       TextDecode_Message(buf, vn, &v);
-      seen[k] = TextDecode_ChoiceOption(&m, &v);
+      int place, count;
+      seen[k] = TextDecode_OptionOnRow(&m, TextDecode_PointerRow(&v), &place, &count);
       if (!seen[k] || (k > 0 && seen[k] == seen[k - 1]))
+        good = false;
+      // The variants point at the options top to bottom, so each is "k+1 of nv".
+      if (place != k + 1 || count != nv)
         good = false;
     }
     // The question's own pointer must be on one of the option rows, so the first

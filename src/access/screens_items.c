@@ -174,12 +174,21 @@ static void AddItem(StrBuf *sb, int item, int button) {
 
 static const char *const kButtonNames[4] = {"Y", "X", "L", "R"};
 
-// The item on the button being edited. With ItemSwitchLR on, the button is named first:
-// "X button, Hookshot".
+// ", row 1, column 3": where an item is in the 4-by-5 grid, which the flashing circle marks
+// (Hud_DrawSelectedYButtonItem). Nothing for no item.
+static void AddGridPlace(StrBuf *sb, int item) {
+  int pos = ItemPosition(item);
+  if (pos >= 0)
+    Sb_Printf(sb, ", row %d, column %d", pos / kItemsPerRow + 1, pos % kItemsPerRow + 1);
+}
+
+// The item on the button being edited, and its place in the grid (owner, 2026-12-10). With
+// ItemSwitchLR on, the button is named first: "X button, Hookshot, row 1, column 3".
 static void AddButtonItem(StrBuf *sb, int button, int item) {
   if (SwitchLR())
     Sb_Printf(sb, "%s button, ", kButtonNames[button & 3]);
   AddItem(sb, item, button);
+  AddGridPlace(sb, item);
 }
 
 // After the item: on the bottle with more than one bottle, how to change bottle.
@@ -266,7 +275,8 @@ static void AddDungeonItemsOrHeartPieces(StrBuf *sb) {
   Sb_Add(sb, ". ");
 }
 
-// The ability box's words (kHudAbilityText, kHudGlovesText): "Abilities: Lift 1, Read and Talk."
+// The ability box's words (kHudAbilityText, kHudGlovesText) under the box's heading, "DO" with
+// the A button letter: "Do, A button: Lift 1, Read and Talk." (owner, 2026-12-10).
 // The loop in Hud_DrawAbilityBox tests bits 0x80, 0x40, 0x20, then 0x08, 0x04, 0x02. With
 // gloves, the lift word is drawn whatever bit 0x80 says.
 static void AddAbilities(StrBuf *sb) {
@@ -280,7 +290,7 @@ static void AddAbilities(StrBuf *sb) {
   if (f & 0x04) words[n++] = "Run";
   if (f & 0x02) words[n++] = "Swim";
   if (n) {
-    Sb_Add(sb, "Abilities: ");
+    Sb_Add(sb, "Do, A button: ");
     AddList(sb, words, n);
     Sb_Add(sb, ".");
   }
@@ -346,10 +356,10 @@ void ItemMenu_Tick(bool entered) {
       return;
     s_menu.announced = true;
     Snapshot(ButtonForState(st));
-    Sb_Add(&sb, "Items. ");
     if (!any) {
-      Sb_Add(&sb, "No items.");
+      Sb_Add(&sb, "No items.");  // just this, without "Items." (owner, 2026-12-10)
     } else {
+      Sb_Add(&sb, "Items. ");
       AddButtonItem(&sb, s_menu.button, s_menu.item);
       AddItemHint(&sb, s_menu.button, s_menu.item);
       Sb_Add(&sb, ".");
@@ -394,9 +404,6 @@ void ItemMenu_Describe(void) {
     Sb_Add(&sb, "No items. ");
   } else {
     AddButtonItem(&sb, button, item);
-    int pos = ItemPosition(item);
-    if (pos >= 0)
-      Sb_Printf(&sb, ", row %d, column %d", pos / kItemsPerRow + 1, pos % kItemsPerRow + 1);
     Sb_Add(&sb, ". ");
   }
   AddEquipment(&sb);

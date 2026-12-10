@@ -14,8 +14,9 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 
 | Doc | Read it when you want to know |
 |---|---|
+| [PLAN.md](PLAN.md) | The owner's plan: the project's goals, its scope and the loose order of milestones. The source of its requirements |
 | [BUILDING.md](BUILDING.md) | How to set up tools, extract the game data, build and run |
-| [TESTING.md](TESTING.md) | How to check a change: automated checks, the live checklist, reaching later chapters |
+| [TESTING.md](TESTING.md) | How to check a change: automated checks, the live checklist, reaching later chapters, and scripted game tests (`tools/game_tests/`) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the mod is built into the port, its hooks, settings and hard rules |
 | [SPEECH_RULES.md](SPEECH_RULES.md) | How things must be spoken, and what to avoid |
 | [KEYS.md](KEYS.md) | **Every key in use**, the game's and the mod's, plus free keys. Check it before binding anything. |
@@ -58,6 +59,6 @@ The guiding principle: a blind player gets the experience of a first-time sighte
   - The write guard, which checks during play that the mod never writes game memory (`ARCHITECTURE.md`).
   - The item menu (Start in play): items, bottles, and with the describe key, equipment, progress and abilities, including "big key, big chest opened" (2026-12-10). The owner has tested it by ear and answered its open questions (2026-12-10).
   - An upstream fix: Up from an unassigned X, L or R button no longer hangs the game with `ItemSwitchLR` (`UPSTREAM_PATCHES.md`).
-- **Decided by the owner on 2026-12-10, to build** (`SPEECH_RULES.md`, "Decided"): row and column after each item in the item menu; abilities under the screen's "Do" heading and A button; pickup strings for rupees, bombs, arrows, hearts, heart containers, magic jars, fairies and small keys; "n of m" in menus and choices; "ancient text" once per message; `auto` choosing Narrator when it runs (`ARCHITECTURE.md`, "Speech"); "No items" for the empty item menu.
+- **Decided by the owner on 2026-12-10** (`SPEECH_RULES.md`, "Decided"). Built on 2026-12-11, awaiting the owner's test by ear: row and column after each item in the item menu; abilities under the screen's "Do" heading and A button; "n of m" in menus and choices; "ancient text" once per message; "No items" for the empty item menu. Still to build: pickup strings for rupees, bombs, arrows, hearts, heart containers, magic jars, fairies and small keys; `auto` choosing Narrator when it runs (`ARCHITECTURE.md`, "Speech").
 - **Next for the owner:** the status (HUD) command, and streamlining the item menu's describe key.
 - **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description. A mod menu for all the mod's settings once the game can be completed (`ARCHITECTURE.md`, "Mod menu"). Then cleanup, which includes player builds without a console window and a diagnostic log for bug reports (planned: `ARCHITECTURE.md`, "Player builds and logging").

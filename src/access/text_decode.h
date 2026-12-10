@@ -67,12 +67,16 @@ int TextDecode_SelectedLine(const DecodedMessage *m);
 // (docs/TEXT_SYSTEM.md section 7).
 int TextDecode_OptionRowMask(uint8 choice_cmd);
 // Like TextDecode_Page, but on the last page of a choice message it leaves out the
-// options that aren't highlighted: question text, then only the highlighted option.
-bool TextDecode_PageForSpeech(const DecodedMessage *m, int page, StrBuf *out);
-// For a choice: the option text in question message q that sits on the row where
-// variant message v (the pointer-only redraw, docs/TEXT_SYSTEM.md section 7) puts the pointer.
-// Returns NULL if it can't be determined.
-const char *TextDecode_ChoiceOption(const DecodedMessage *q, const DecodedMessage *v);
+// options that aren't highlighted: question text, then only the highlighted option and its
+// place, "Continue, 1 of 2" (docs/SPEECH_RULES.md, "Choices"). The highlighted option is the
+// one on box row sel_row (0-2), or with sel_row -1 the one m's own pointer marks.
+bool TextDecode_PageForSpeech(const DecodedMessage *m, int page, int sel_row, StrBuf *out);
+// The box row (0-2) where variant message v (the pointer-only redraw, docs/TEXT_SYSTEM.md
+// section 7) puts the pointer, or -1.
+int TextDecode_PointerRow(const DecodedMessage *v);
+// For a choice: the option text in question message q on box row `row`, or NULL if it can't be
+// determined. *place (from 1) and *count give its place among q's options, or 0 if it isn't one.
+const char *TextDecode_OptionOnRow(const DecodedMessage *q, int row, int *place, int *count);
 const char *TextDecode_Line(const DecodedMessage *m, int line);
 
 // Speaks one player name from a save slot: 6 uint16 name codes (kSrmOffs_Name).

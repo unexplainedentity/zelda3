@@ -46,6 +46,7 @@ def expected(body):
     waits = 0                      # timed [Wait]s passed (self-advancing text)
     pics, text_since_pic = 0, False  # picture changes passed; a letter since the last [NextPic]
     choice = False
+    hylian_said = False            # "ancient text" is said once per message
 
     def finish():
         nonlocal cur, selected, prev
@@ -86,8 +87,9 @@ def expected(body):
             prev = name
             text_since_pic = True
         elif name in HYLIAN:
-            if prev not in HYLIAN:
+            if not hylian_said:
                 cur += ' ancient text '
+            hylian_said = True
             prev = name
             text_since_pic = True
         elif name in PAIRED:

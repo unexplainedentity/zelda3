@@ -4,7 +4,7 @@ This file guides Claude Code (claude.ai/code) and other maintainers working in t
 
 ## What this is
 
-A fork of snesrev/zelda3, the C reimplementation of A Link to the Past, made playable for blind and visually impaired players. The mod speaks all UI through the Prism library and will add audio cues for navigation, puzzles and combat. It lives in `src/access/` and is compiled into `zelda3.exe`. The project's requirements come from the owner; the goal order is text, then pathfinding, then combat, then cutscene audio description, then cleanup.
+A fork of snesrev/zelda3, the C reimplementation of A Link to the Past, made playable for blind and visually impaired players. The mod speaks all UI through the Prism library and will add audio cues for navigation, puzzles and combat. It lives in `src/access/` and is compiled into `zelda3.exe`. The project's requirements come from the owner and are in `docs/PLAN.md`: the goals, the scope, and a loose order of milestones (text, then pathfinding, then combat, then cutscene audio description, then cleanup) that may change with findings and immediate needs.
 
 **Read `docs/README.md` first.** It indexes every doc, and each doc cites the source as `path:line` plus a symbol name.
 
@@ -16,6 +16,7 @@ A fork of snesrev/zelda3, the C reimplementation of A Link to the Past, made pla
 - ROM table check: `python -I tools/check_rom_tables.py zelda3.sfc` finds the port's item-menu and item-message tables in the original ROM.
 - Read-only check: `zelda3.exe zelda3.sfc` runs the ROM-comparison mode. It covers menus only, because it freezes as gameplay starts.
 - Write guard (rule 1 during play): `WriteGuard = 1` in `zelda3.ini`. After a session, read the `# write guard` lines in `access_speech.log`. Self-test: `zelda3.exe --access-test-write-guard`.
+- Scripted game tests: `tools/game_tests/` (its `README.md` lists every script and test settings file). Before any run, follow `docs/TESTING.md`, "Scripted game tests": brief the owner first and back up the save.
 - Details are in `docs/TESTING.md`.
 
 ## The players and how things are verified
@@ -42,6 +43,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 6. **Read the source of truth**: RAM, save RAM and the game's own tables, not pixels. Player names always come from save RAM.
 7. **Never commit** ROMs, `zelda3_assets.dat`, `assets/dialogue*.txt`, saves, speech logs or dialogue dumps, and never paste game dialogue into code, docs or tests. Refer to messages by id. See `docs/LEGAL.md`.
 8. **New mod key commands** follow `docs/INPUT.md` §6. Check `docs/KEYS.md` first: it lists every key in use, and must be updated with any binding change. Never default to Insert or Caps Lock, the screen reader modifier keys.
+9. **Never copy someone else's work** without a license that allows it or the owner's say-so. This covers code, text, docs, designs, speech wording and sounds from other projects, including other accessibility mods. When unsure, ask the owner first. See `docs/LEGAL.md`, "Other people's work".
 
 ## Layout
 
@@ -52,6 +54,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `docs/`: all documentation.
 - `tools/compare_dialogue.py`: decoder check.
 - `tools/check_rom_tables.py`: ROM table check.
+- `tools/game_tests/`: scripted game tests, test-save makers, diagnostic-build tools and test settings files.
 - Upstream code is in `src/`, `snes/`, `assets/` (Python extraction tools) and `third_party/`.
 
 ## Conventions
