@@ -43,6 +43,13 @@ void Access_Command(int cmd);
 void Access_OnMessageLoaded(uint8_t state_at_entry);
 // A [Waitkey] at buffer offset pos was just passed by the player.
 void Access_OnWaitkeyPassed(int pos);
+// Pickups (pickups.c). Top of Sprite_HandleAbsorptionByPlayer: Link touched absorbable sprite k.
+void Access_OnAbsorb(int k);
+// Ancilla22_ItemReceipt, where the item's message would be shown (not in shops). step is the
+// receipt's ancilla_step: 2 means the item isn't held up (the wish pond, a boss heart container).
+void Access_OnItemReceipt(int item, int step);
+// Dungeon_DeleteRupeeTile: Link walked over a rupee set in the floor (a rupee floor).
+void Access_OnRupeeTile(void);
 
 // Developer tools, run from the command line before the window opens (docs/TESTING.md):
 //   --access-dump-dialogue <file>   decode every message to a UTF-8 file

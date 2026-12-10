@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "access.h"
+#include "pickups.h"
 #include "screens_items.h"
 #include "speech.h"
 #include "text_decode.h"
@@ -448,8 +449,14 @@ static void StoryText_Tick(void);
 static void Tick(void) {
   Speech_Poll();
   LogModeChange();
+  Pickups_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
+
+  // The wish pond's item picker (message 0x8A): waiting for a choice once the game's read
+  // position is on the [Item] command and its countdown has ended (RenderText_Draw_ChooseItem).
+  ItemPicker_Tick(s_msg_active && s_msg.item_pos >= 0 && main_module_index == 14 && submodule_index == 2 &&
+                  dialogue_msg_read_pos == (uint16)s_msg.item_pos && text_wait_countdown2 == 0);
 
   int cursor;
   int screen = CurrentScreen(&cursor);
@@ -536,6 +543,7 @@ static void OnMessageLoaded(uint8_t state_at_entry) {
     }
     return;
   }
+  Pickups_NoteMessage(dialogue_message_index);  // the wish pond's give-back (pickups.c)
   if (main_module_index == 0x12 && dialogue_message_index == 3) {
     // Game-over options: spoken by the game-over screen tracker, one line per option.
     TextDecode_Message(messaging_text_buffer, kMessageBufferMax, &s_gameover);
@@ -607,6 +615,7 @@ static void DescribeWhereAmI(void) {
   uint8 mod = main_module_index, sub = submodule_index;
   if (s_msg_active && ((mod == 14 && (sub == 2 || sub == 11)) || mod == 0x1B)) {
     SpeakPage(s_msg_page, kSpeech_Interrupt);
+    ItemPicker_Describe();  // the pond's item picker: the highlighted item after the question
     return;
   }
   StrBuf sb;

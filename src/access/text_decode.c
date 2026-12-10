@@ -182,6 +182,7 @@ static void Box_Scroll(DecodedMessage *m) {
 void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *m) {
   memset(m, 0, sizeof(*m));
   m->choice_cmd = 0xff;
+  m->item_pos = -1;
   m->final_rows[0] = m->final_rows[1] = m->final_rows[2] = -1;
   LineBuilder lb;
   lb.used = 0;
@@ -257,6 +258,8 @@ void TextDecode_Message(const uint8 *buf, int maxlen, DecodedMessage *m) {
     case kTextCmd_Choose: case kTextCmd_Choose2: case kTextCmd_Choose3:
     case kTextCmd_Selchg: case kTextCmd_Item:
       m->choice_cmd = (uint8)TEXTCMD_CMD(cmd);
+      if (TEXTCMD_CMD(cmd) == kTextCmd_Item)
+        m->item_pos = (int16)i;   // the game's read position stays here while the picker waits
       break;
     case kTextCmd_EndMessage:
       len = maxlen;  // stop

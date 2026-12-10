@@ -138,10 +138,12 @@ function Write-TestStop([string]$Reason) {
 }
 
 # Starts zelda3.exe with a config (a path relative to the repo), with no console window, and
-# brings its window to the front. Returns @{ Process; Handle; LogStart }.
-function Start-TestGame([string]$Config) {
+# brings its window to the front. -Exe runs another build, such as a diagnostic copy; it still
+# runs in the repo folder, so it uses the repo's assets, saves and speech log.
+# Returns @{ Process; Handle; LogStart }.
+function Start-TestGame([string]$Config, [string]$Exe) {
   $si = New-Object System.Diagnostics.ProcessStartInfo
-  $si.FileName = Join-Path $script:Repo 'build\Release\zelda3.exe'
+  $si.FileName = if ($Exe) { $Exe } else { Join-Path $script:Repo 'build\Release\zelda3.exe' }
   if ($Config) { $si.Arguments = "--config `"$Config`"" }
   $si.WorkingDirectory = $script:Repo; $si.UseShellExecute = $false; $si.CreateNoWindow = $true
   $logStart = Get-LogCount

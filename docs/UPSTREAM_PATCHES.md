@@ -4,6 +4,8 @@ Every edit the accessibility mod makes to a file that comes from snesrev/zelda3 
 
 Base: upstream commit `45a149d8` (2026-10-02).
 
+**Line endings:** upstream's source files are stored with Windows line endings (CRLF). Keep them: a tool that rewrites a file with LF endings makes git show the whole file as changed (seen 2026-12-11 with `ancilla.c`, `dungeon.c` and `sprite.c`). Before committing, check that `git diff --stat` shows only the lines you meant to change.
+
 **Rule:** keep upstream edits as small as possible. Put logic in `src/access/`; upstream files get one-line calls, moved declarations, or minimal fixes. Add a row here in the same commit as the change.
 
 | File | Change | Why |
@@ -24,6 +26,9 @@ Base: upstream commit `45a149d8` (2026-10-02).
 | `src/messaging.c` | Same enum and macros removed (now in the header); `#include "access/access.h"` | See above |
 | `src/messaging.c` (`Text_LoadCharacterBuffer`) | Saves `text_render_state` on entry; calls `Access_OnMessageLoaded(state)` at the end | Dialogue speech; state 3 means a choice cursor change (`docs/TEXT_SYSTEM.md` §7) |
 | `src/messaging.c` (`RenderText_Draw_MessageCharacters`, `kTextCmd_Waitkey`) | Calls `Access_OnWaitkeyPassed(dialogue_msg_read_pos)` when the player continues | Speak the next page |
+| `src/sprite.c` | `#include "access/access.h"`; `Access_OnAbsorb(k)` at the top of `Sprite_HandleAbsorptionByPlayer` | Speak pickups taken from the world (`docs/SPEECH_RULES.md`, "Pickups"; read-only) |
+| `src/ancilla.c` | `#include "access/access.h"`; `Access_OnItemReceipt(ancilla_item_to_link[k], ancilla_step[k])` at label `endif_6` of `Ancilla22_ItemReceipt`, before the shop-room check | Speak items received without a message (same; read-only) |
+| `src/dungeon.c` | `#include "access/access.h"`; `Access_OnRupeeTile()` at the top of `Dungeon_DeleteRupeeTile` | Speak rupees taken from a rupee floor, which are floor tiles, not sprites (same; read-only) |
 | `src/select_file.c` | `kNamePlayer_Tab3` moved from inside `NameFile_DoTheNaming` to file scope (no longer `static`) | The mod reads the naming grid |
 | `src/select_file.h` | `extern const int8 kNamePlayer_Tab3[128];` | Same |
 | `src/hud.c` (`Hud_EquipItemAbove`) | From item 0, Up steps one slot at a time instead of a row, as `Hud_EquipItemBelow` does since upstream `2e23116` | Upstream bug: with `[Features] ItemSwitchLR`, Up from an unassigned X, L or R looped forever when nothing was owned in column 1, and the game hung (`docs/UI_SCREENS.md`, "Pause / item menu"). Item 0 exists only with `ItemSwitchLR`, so the game without it is unchanged |

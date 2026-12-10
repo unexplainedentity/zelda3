@@ -2,6 +2,8 @@
 // See docs/ARCHITECTURE.md ("Speech") and docs/SPEECH_RULES.md.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#include <windows.h>
+#include <tlhelp32.h>
 #include <prism.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -12,6 +14,7 @@
 static PrismContext *g_ctx;
 static PrismBackend *g_backend;
 static PrismBackendId g_wanted_id;   // 0 = automatic
+static bool g_on_narrator;           // the backend in use is Prism's UIA backend, Narrator
 static uint64_t g_features;
 static SpeechSettings g_settings;
 static char g_backend_wanted[16];
@@ -27,6 +30,63 @@ static void PRISM_CALL OnAvailabilityChanged(void *userdata, PrismBackendId id, 
   (void)userdata, (void)id, (void)name, (void)available;
   InterlockedExchange(&g_reselect, 1);
 }
+
+// ---------------------------------------------------------------------------
+// Narrator watch. Prism never chooses Narrator by itself (its UIA backend is marked
+// PRISM_BACKEND_REQUIRES_EXPLICIT_SELECTION), and nothing tells it when Narrator starts or stops:
+// the UIA backend just goes quiet. So with SpeechBackend auto or narrator, a thread looks for
+// Narrator.exe once a second and, when that changes, asks the main thread to choose again, as
+// Prism's availability thread does. It never speaks (hard rule 3). docs/ARCHITECTURE.md, "Speech".
+
+static volatile LONG g_narrator_running;  // written by the watch thread, read by the main thread
+static HANDLE g_watch_thread, g_watch_stop;
+
+static bool NarratorProcessRunning(void) {
+  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if (snap == INVALID_HANDLE_VALUE)
+    return false;
+  PROCESSENTRY32W pe;
+  pe.dwSize = sizeof(pe);
+  bool found = false;
+  for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
+    found = _wcsicmp(pe.szExeFile, L"Narrator.exe") == 0;
+  CloseHandle(snap);
+  return found;
+}
+
+static DWORD WINAPI NarratorWatch(LPVOID param) {
+  (void)param;
+  while (WaitForSingleObject(g_watch_stop, 1000) == WAIT_TIMEOUT) {
+    LONG now = NarratorProcessRunning();
+    if (InterlockedExchange(&g_narrator_running, now) != now)
+      InterlockedExchange(&g_reselect, 1);
+  }
+  return 0;
+}
+
+static void StartNarratorWatch(void) {
+  InterlockedExchange(&g_narrator_running, NarratorProcessRunning());
+  g_watch_stop = CreateEventW(NULL, TRUE, FALSE, NULL);
+  if (g_watch_stop)
+    g_watch_thread = CreateThread(NULL, 0, NarratorWatch, NULL, 0, NULL);
+  if (!g_watch_thread)
+    Speech_LogNote("Narrator watch did not start: Narrator starting or stopping mid-game won't be noticed");
+}
+
+static void StopNarratorWatch(void) {
+  if (g_watch_thread) {
+    SetEvent(g_watch_stop);
+    WaitForSingleObject(g_watch_thread, INFINITE);
+    CloseHandle(g_watch_thread);
+    g_watch_thread = NULL;
+  }
+  if (g_watch_stop) {
+    CloseHandle(g_watch_stop);
+    g_watch_stop = NULL;
+  }
+}
+
+static bool NarratorRunning(void) { return InterlockedCompareExchange(&g_narrator_running, 0, 0) != 0; }
 
 // SpeechBackend values (besides "auto"), in the order --access-speech-info lists them.
 static const struct { const char *setting; PrismBackendId id; } kBackends[] = {
@@ -171,6 +231,27 @@ static void ApplyVoiceSettings(void) {
     ReportLevelError("SpeechPitch", prism_backend_set_pitch(g_backend, g_settings.pitch / 100.0f));
 }
 
+// SpeechBackend auto: a running screen reader Prism finds (NVDA, JAWS and so on), else Narrator if
+// it is running (owner, 2026-12-10), else Prism's choice of Windows voice (OneCore, then SAPI).
+static PrismBackend *AutoBackend(void) {
+  PrismBackend *best = prism_registry_create_best(g_ctx);
+  if (best && (prism_backend_get_features(best) & PRISM_BACKEND_IS_SCREEN_READER))
+    return best;
+  if (NarratorRunning()) {
+    PrismBackend *n = prism_registry_create(g_ctx, PRISM_BACKEND_UIA);
+    if (n && prism_backend_initialize(n) == PRISM_OK) {
+      if (best)
+        prism_backend_free(best);
+      g_on_narrator = true;
+      return n;
+    }
+    if (n)
+      prism_backend_free(n);
+    Speech_LogNote("Narrator is running, but Prism's UIA backend did not start");
+  }
+  return best;
+}
+
 static void SelectBackend(void) {
   if (g_backend) {
     prism_backend_free(g_backend);
@@ -178,12 +259,17 @@ static void SelectBackend(void) {
   }
   g_features = 0;
   g_have_wanted = false;
+  g_on_narrator = false;
   g_problem[0] = 0;
   if (!g_ctx)
     return;
   if (g_backend_unknown)
     AddProblem("Unknown speech backend %s.", g_backend_wanted);
-  if (g_wanted_id != 0) {
+  if (g_wanted_id == PRISM_BACKEND_UIA && !NarratorRunning()) {
+    // Prism's UIA backend starts without Narrator, but then nothing hears it. Use auto until
+    // Narrator starts; the Narrator watch then chooses again.
+    AddProblem("Narrator is not running.");
+  } else if (g_wanted_id != 0) {
     PrismBackend *b = prism_registry_create(g_ctx, g_wanted_id);
     if (!b) {
       AddProblem("Speech backend %s is not in this build.", g_backend_wanted);
@@ -192,6 +278,7 @@ static void SelectBackend(void) {
       if (err == PRISM_OK) {
         g_backend = b;
         g_have_wanted = true;
+        g_on_narrator = g_wanted_id == PRISM_BACKEND_UIA;
       } else {
         // Logged with the reason; spoken as a short sentence.
         char msg[128];
@@ -203,12 +290,13 @@ static void SelectBackend(void) {
     }
   }
   if (!g_backend)
-    g_backend = prism_registry_create_best(g_ctx);
+    g_backend = AutoBackend();
   if (g_backend) {
     g_features = prism_backend_get_features(g_backend);  // cached: probing is slow
     char words[256], note[320];
     FeatureWords(g_features, words, sizeof(words));
-    snprintf(note, sizeof(note), "speech backend: %s; supports: %s", prism_backend_name(g_backend), words);
+    snprintf(note, sizeof(note), "speech backend: %s%s; supports: %s", Speech_BackendName(),
+             g_on_narrator ? " (Prism's UIA)" : "", words);
     Speech_LogNote(note);
     ApplyVoiceSettings();
     if (g_settings.output == kSpeechOutput_Braille && !(g_features & PRISM_BACKEND_SUPPORTS_BRAILLE))
@@ -240,6 +328,7 @@ bool Speech_Init(const SpeechSettings *settings) {
       fprintf(g_log, "\n--- session %s", ctime(&now));
     }
   }
+  StartNarratorWatch();
   SelectBackend();
   InterlockedExchange(&g_reselect, 0);
   return g_backend != NULL;
@@ -250,6 +339,7 @@ const char *Speech_StartupProblem(void) {
 }
 
 void Speech_Shutdown(void) {
+  StopNarratorWatch();
   if (g_backend) {
     prism_backend_free(g_backend);
     g_backend = NULL;
@@ -268,8 +358,9 @@ void Speech_Poll(void) {
   if (InterlockedExchange(&g_reselect, 0)) {
     // A screen reader started or stopped. Choose again unless the backend the user asked
     // for is already in use: with auto, when nothing works, or while on a fallback
-    // (for example the chosen screen reader was started after the game).
-    if (g_wanted_id == 0 || !g_backend || !g_have_wanted)
+    // (for example the chosen screen reader was started after the game). Also on Narrator,
+    // which goes quiet without an error when Narrator stops.
+    if (g_wanted_id == 0 || !g_backend || !g_have_wanted || g_on_narrator)
       SelectBackend();
   }
 }
@@ -344,14 +435,15 @@ void Speech_Stop(void) {
   // Narrator (Prism's UIA backend): Prism stops by raising an empty notification
   // (source/backends/uia.cpp, StopCommand), which Narrator announces as "Prism speech,
   // custom". Ctrl, the default stop key, already silences Narrator, so do nothing.
-  if (g_have_wanted && g_wanted_id == PRISM_BACKEND_UIA)
+  if (g_on_narrator)
     return;
   if (g_backend && (g_features & PRISM_BACKEND_SUPPORTS_STOP))
     prism_backend_stop(g_backend);
 }
 
+// Prism calls Narrator's backend "UIA"; players know it as Narrator, the SpeechBackend name.
 const char *Speech_BackendName(void) {
-  return g_backend ? prism_backend_name(g_backend) : "none";
+  return g_on_narrator ? "Narrator" : g_backend ? prism_backend_name(g_backend) : "none";
 }
 
 // Developer tool (--access-speech-info): what each Windows backend offers. Prints only; speaks nothing.
@@ -382,7 +474,12 @@ int Speech_PrintBackendInfo(void) {
     return 1;
   }
   PrismBackend *best = prism_registry_create_best(ctx);
-  printf("Automatic choice (SpeechBackend = auto): %s\n", best ? prism_backend_name(best) : "none");
+  bool reader = best && (prism_backend_get_features(best) & PRISM_BACKEND_IS_SCREEN_READER);
+  bool narrator = NarratorProcessRunning();
+  printf("Automatic choice (SpeechBackend = auto): %s\n",
+         !reader && narrator ? "Narrator" : best ? prism_backend_name(best) : "none");
+  printf("  Narrator is %srunning. Auto uses it when it runs and no other screen reader does.\n",
+         narrator ? "" : "not ");
   if (best)
     prism_backend_free(best);
 

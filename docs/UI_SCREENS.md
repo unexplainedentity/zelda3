@@ -154,6 +154,7 @@ These are text-based; see `docs/TEXT_SYSTEM.md` §8. Summary:
 
 - **Select:** message `0x186` with a choice; `Module0E_0B_SaveMenu` (`src/messaging.c:356`) acts on `choice_in_multiselect_box` (0 continue, 1 save and quit).
 - **Game over:** module 18, `kModule_Death` (`src/messaging.c:207`). Submodule 8 draws message 3 (one line per option); submodule 9 `GameOver_SaveAndOrContinue` (`:747`) moves `subsubmodule_index` 0–2 with Up/Down/Select (vertical, wraps). The mod speaks line `subsubmodule_index` of message 3.
+- **Wish pond item picker:** message `0x8A`, the only one with `[Item]` (`RenderText_Draw_ChooseItem`, `src/messaging.c:2571`). A picture of one item, no name; Right or Down next owned item, Left or Up previous (horizontal and vertical both cycle; it wraps), A, B, X or Y throws it. The cursor is `choice_in_multiselect_box`, a slot in the 32 bytes from `link_item_bow` (not 15, the bottle item; 20 to 27 are gloves, boots, flippers, Moon Pearl, unused, sword, shield, mail; 28 to 31 the bottles). The mod speaks each change with the item menu's names and "n of m" (`ItemPicker_Tick`, `src/access/screens_items.c`).
 - **Spawn select:** module 27, `Module1B_SpawnSelect` (`:382`), messages `0x184`/`0x185`. It appears when a player with `sram_progress_indicator` 2 or more is loaded (`src/misc.c:580`). The mod reads it as a dialogue choice, with "n of m", and the describe key re-reads it (checked 2026-12-11, `docs/TESTING.md`).
 
 ## Sources outside the code

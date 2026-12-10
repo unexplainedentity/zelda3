@@ -15,6 +15,7 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/text_decode.c`, `text_decode.h` | Dialogue alphabet → UTF-8, glyph words, page and line splitting, name decoding. |
 | `src/access/write_guard.c`, `write_guard.h` | The write guard: checks hard rule 1 around every mod entry point (see "Write guard"). |
 | `src/access/screens_items.c`, `screens_items.h` | The item menu (Start in play): `ItemMenu_Tick`, called by `Access_Tick` while module `0x0E` submodule 1 runs, and `ItemMenu_Describe` for the describe key. |
+| `src/access/pickups.c`, `pickups.h` | Pickups the game shows without a message (rupees, bombs, arrows, hearts, magic jars, fairies, small keys, boss heart containers): the hooks `Access_OnAbsorb`, `Access_OnItemReceipt` and `Access_OnRupeeTile` note them, and `Pickups_Tick`, called by `Access_Tick`, speaks them (`docs/SPEECH_RULES.md`, "Pickups"). |
 | `src/access/screens_*.c` | One file per screen family. `screens_items.c` is the first; the others (file select, naming, dialogue) move out of `access.c` when it grows too large. |
 | `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |
 | `CMakeLists.txt` | Build; globs `src/access/*.c`. |
@@ -31,12 +32,15 @@ Upstream files are changed as little as possible. Every change is marked `// ACC
 | Shutdown | end of `main()` | `Access_Shutdown()` |
 | A message was expanded | end of `Text_LoadCharacterBuffer()` in `src/messaging.c` | `Access_OnMessageLoaded(state_at_entry)` |
 | Dialogue passed a `[Waitkey]` | `kTextCmd_Waitkey` case of `RenderText_Draw_MessageCharacters()` | `Access_OnWaitkeyPassed()` |
+| Link touched a rupee, heart, bomb, arrows, magic jar, fairy or key in the world | top of `Sprite_HandleAbsorptionByPlayer(k)` in `src/sprite.c` | `Access_OnAbsorb(k)` |
+| Link walked over a rupee set in a rupee floor (floor tiles, not sprites) | top of `Dungeon_DeleteRupeeTile()` in `src/dungeon.c` | `Access_OnRupeeTile()` |
+| An item reached the point where its message would show (chests, boss heart containers; never shop purchases, which end earlier) | label `endif_6` in `Ancilla22_ItemReceipt()` in `src/ancilla.c`, before the shop-room check | `Access_OnItemReceipt(item, step)` (step 2: not held up) |
 | Mod commands | `HandleCommand_Locked()` in `src/main.c` | `Access_Command(cmd)` |
 | Settings | `GetIniSection` / `HandleIniConfig` in `src/config.c` | `AccessConfig_Handle(key, value)` |
 
 Most screens need no hook: `Access_Tick` compares the variables it cares about with their values on the previous frame and speaks only on change. Hooks are added only where polling cannot see an event (a message loading and then being replaced within one frame, a page break).
 
-Event hooks run inside the game frame, under `g_audio_mutex`. They only copy what they need into mod state; any speaking happens immediately through `Speech_Say`, which does not touch game state.
+Event hooks run inside the game frame, under `g_audio_mutex`. They only copy what they need into mod state. The dialogue hooks speak at once through `Speech_Say`, which does not touch game state; the pickup hooks only note the pickup, and `Access_Tick` speaks it after the frame, outside the lock. Pickups can't be polled reliably: an item vanishing from a sprite slot looks the same whether Link took it or it faded out, so they get hooks.
 
 ## Hard rules
 
@@ -49,14 +53,16 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 ## Speech (`speech.c`)
 
 - At start-up `Speech_Init()` creates a Prism context and a backend:
-  - `SpeechBackend = auto` → `prism_registry_create_best()` (a running screen reader, else OneCore, else SAPI).
-    - It never picks Narrator: Prism marks its UIA backend `PRISM_BACKEND_REQUIRES_EXPLICIT_SELECTION` (Prism 0.18.4 `include/prism.h:330`), so with Narrator running `auto` gets a Windows voice, which speaks alongside Narrator.
-    - **Decided by the owner, 2026-12-10, not built yet:** with Narrator running, `auto` chooses Narrator, as it does NVDA or JAWS. The mod has to check for Narrator itself, and fall back to a Windows voice if Narrator stops mid-game (inferred: Prism's UIA backend would otherwise go quiet without an availability change). Through Narrator there is no braille and no is-speaking, and the mod's voice settings don't apply. To test by ear, including turning Narrator off mid-game.
+  - `SpeechBackend = auto` → `AutoBackend()`: a running screen reader that `prism_registry_create_best()` finds (NVDA, JAWS and so on), else Narrator if it is running, else Prism's Windows voice (OneCore, else SAPI). With both NVDA and Narrator running, NVDA is used.
+    - Prism never picks Narrator by itself: it marks its UIA backend `PRISM_BACKEND_REQUIRES_EXPLICIT_SELECTION` (Prism 0.18.4 `include/prism.h:330`). The owner decided (2026-12-10) that `auto` should choose Narrator when it runs, as it does NVDA or JAWS, so the mod checks for Narrator itself (built 2026-12-11).
+    - **The Narrator watch:** a thread in `speech.c` (`NarratorWatch`) looks for a process named `Narrator.exe` once a second. When that changes, it sets the same flag as Prism's availability thread, and the main thread chooses again on its next tick. It never speaks (hard rule 3), and it costs the game's frames nothing. It is needed because Prism's UIA backend starts and "speaks" without Narrator, so nothing reports Narrator starting or stopping (inferred: Prism's availability callback was never seen to fire for it). When Narrator stops mid-game, the mod moves to the next choice; when it starts, back to Narrator.
+    - Through Narrator there is no braille and no is-speaking, and the mod's voice settings don't apply.
+    - The ready message and the log name it "Narrator", the setting's name, not Prism's "UIA" (`Speech_BackendName()`). The log note reads `# speech backend: Narrator (Prism's UIA); supports: …`.
   - Any other value is looked up in `kBackends` (`src/access/speech.c`), the one table of names, which `--access-speech-info` also walks. The names cover screen readers (`nvda`, `jaws`, `narrator`, `zdsr`, `zoomtext`, `systemaccess`, `pctalker`, `sensereader`, `boypcreader`, `windoweyes`), Windows voices (`onecore`, `sapi`), and `clipboard` and `none`. Each is Prism's backend of that name; `uia` is still accepted for `narrator`.
-  - `narrator` → Prism's UIA backend, the only way to reach Narrator; it needs the game window to be visible when it starts. It speaks through UI Automation notifications: interrupting ones use `NotificationProcessing_ImportantMostRecent`, queued ones `NotificationProcessing_All`. They are raised from an invisible "Prism Speech" element in a popup window, which Prism's own thread creates, owned by the game window (Prism 0.18.4 `source/backends/uia.cpp`).
-  - With Narrator, `Speech_Stop` does nothing. Prism stops by raising an empty notification, which Narrator announces as "Prism speech, custom", and Ctrl, the default stop key, already silences Narrator.
+  - `narrator` → Prism's UIA backend, the only way to reach Narrator; it needs the game window to be visible when it starts. If Narrator isn't running, start-up adds "Narrator is not running." and `auto` is used until it starts (2026-12-11; before, the UIA backend started anyway and nothing was heard). It speaks through UI Automation notifications: interrupting ones use `NotificationProcessing_ImportantMostRecent`, queued ones `NotificationProcessing_All`. They are raised from an invisible "Prism Speech" element in a popup window, which Prism's own thread creates, owned by the game window (Prism 0.18.4 `source/backends/uia.cpp`).
+  - With Narrator, whether chosen by name or by `auto`, `Speech_Stop` does nothing. Prism stops by raising an empty notification, which Narrator announces as "Prism speech, custom", and Ctrl, the default stop key, already silences Narrator.
   - With Narrator running, whatever the backend, SDL's own Alt+F4 did nothing. See "Alt+F4, Alt and the key log".
-  - If the chosen backend does not start, `auto` is used. While on that fallback, every availability change chooses again, so a screen reader started after the game is picked up.
+  - If the chosen backend does not start, `auto` is used. While on that fallback, every availability change chooses again, so a screen reader started after the game is picked up. So does every change the Narrator watch reports while on Narrator.
 - Each time a backend is chosen, a note in the console and the speech log names it and lists what it supports, for example `# speech backend: SAPI; supports: speech engine, speak, output, stop, …`. This shows, in text, whether a backend can stop or interrupt speech.
 - **Start-up problems** are added to the ready message, so the player hears them, and logged as notes (`AddProblem()`, `Speech_StartupProblem()`): an unknown `SpeechBackend` name, a chosen backend that is not available ("ZoomText is not available."), braille asked for on a backend without it, and a voice that was not found.
 - Each time a backend is chosen, `ApplyVoiceSettings()` applies the voice settings, but only to a backend Prism marks as a speech engine (OneCore, SAPI). Screen readers keep their own settings, and `clipboard` and `none` have none to change:
@@ -76,7 +82,7 @@ Event hooks run inside the game frame, under `g_audio_mutex`. They only copy wha
 
 The write guard checks hard rule 1 while the game runs. It is the only check that works during gameplay, because upstream's ROM comparison freezes as gameplay starts (`docs/TESTING.md`, "Read-only check").
 
-- **When:** every mod entry point called by the game is bracketed by `WriteGuard_Begin()` and `WriteGuard_End(name)`. These are `Access_Init`, `Access_Tick` (each frame, and while paused), `Access_Command`, `Access_OnMessageLoaded` and `Access_OnWaitkeyPassed`, plus the key-message hook (`WinHook`, see "Alt+F4, Alt and the key log"). Each public function keeps its `Enabled` check, then runs its body (a static function in `access.c`) inside the bracket.
+- **When:** every mod entry point called by the game is bracketed by `WriteGuard_Begin()` and `WriteGuard_End(name)`. These are `Access_Init`, `Access_Tick` (each frame, and while paused), `Access_Command`, `Access_OnMessageLoaded`, `Access_OnWaitkeyPassed`, `Access_OnAbsorb`, `Access_OnItemReceipt` and `Access_OnRupeeTile`, plus the key-message hook (`WinHook`, see "Alt+F4, Alt and the key log"). Each public function keeps its `Enabled` check, then runs its body (a static function in `access.c`) inside the bracket.
 - **What:** `Begin` copies four regions into the guard's own buffers, and `End` compares them:
   - game memory, `g_zenv.ram` (128 KB);
   - save memory, `g_zenv.sram` (8 KB);

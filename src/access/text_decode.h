@@ -40,6 +40,7 @@ typedef struct DecodedMessage {
   int num_pics;                      // picture changes: a [NextPic], or a run of them with no text between
   uint16 pic_pos[kTextMaxPages];     // buffer offset of the last [NextPic] of each picture change
   uint8 choice_cmd;                  // kTextCmd_Choose/Choose2/Choose3/Selchg/Item, or 0xff
+  int16 item_pos;                    // buffer offset of an [Item] command (the pond's picker), or -1
 } DecodedMessage;
 
 // Decodes an expanded message (messaging_text_buffer layout) into lines and pages.

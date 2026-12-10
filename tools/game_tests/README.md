@@ -18,6 +18,8 @@ These use `GameTest.psm1` and stop at the first step that doesn't match. Each wr
 - **`game_over_check.ps1`**: game over's "n of 3", wrapping, and the describe key. Replays chapter 1 to the castle, stops the replay and lets the soldiers win. Takes about 3 minutes.
 - **`spawn_select_check.ps1`**: spawn select's "n of m" and the describe key there. Loads chapter 3, saves with "Save and Quit", then loads that player.
 - **`item_switch_lr_check.ps1`**: with ItemSwitchLR, the button named before each item, row and column, "Not assigned", and moving the Y item.
+- **`narrator_switch_check.ps1`**: the Narrator watch, without real Narrator. With `SpeechBackend = narrator`, it starts and stops a stand-in process named `Narrator.exe` (a copy of `cmd.exe`, under `tmp\fake-narrator\`) and checks that the mod moves to Narrator and back. Run it with real Narrator off.
+- **`pickups_replay_check.ps1`**: replays chapters (`-Chapters 2,3`) in fast-forward with a diagnostic build made with `diag_extra_counters.py` and `diag_extra_receive.py` (`-Exe`), one game each, then runs `pickups_analyze.py` on the log. Every spoken pickup must match its sprite leaving its slot that frame, the item being received, or a counter gain near it; no pickup sprite may leave with an unexplained gain and nothing spoken, and no +5 rupee gain may come without a sprite or a "Blue rupee" (a silent rupee floor). The header gives the build steps.
 - **`item_menu_sweep.ps1`**: walks the item menu of each chapter given (`-Chapters 3,10,12`), checking row and column on every item, bottle changes without them, and "Do, A button". `-Shots` saves a picture at each step.
 
 ## Older scripts (record what was said; no pass or fail)
@@ -46,6 +48,8 @@ A diagnostic build is a copy of the game's sources, outside the repo, with extra
 
 - **`make_diag_build.py`**: makes the copy and adds notes for each message id, each change of bottles and equipment, and when a replay runs and ends. Its header gives the build commands.
 - **`diag_extra_receive.py`** and **`diag_extra_heart.py`**: add notes for room changes and item receipts, or for heart containers appearing, to an existing copy.
+- **`diag_extra_counters.py`**: adds notes for each rise in the rupee, key, bomb, arrow, heart, magic and heart-capacity counters (`# diag gain rupees +1`), and for each pickup-type sprite leaving its slot (`# diag gone 0xD9`), for the pickups check.
+- **`pickups_analyze.py`**: pairs spoken pickups with those notes and with `diag_extra_receive.py`'s item-received notes, and looks for pickups taken with nothing spoken, including rupee-floor rupees. A missing "Heart" can't be caught: its refill never shows as a gain.
 - **`diag_analyze.py`**: reports, per chapter, the message ids and equipment changes from those notes.
 - **`match_ids.py`**: maps spoken lines in the speech log to message ids and pages. It prints ids, never message text.
 

@@ -112,13 +112,24 @@ static int OwnedBottles(void) {
   return n;
 }
 
+// A bottle's contents as the menu names them (kHudBottlesItemText); its "Bottle" is "Empty".
+static const char *const kBottleContents[9] = {
+  "Nothing", "Mushroom", "Empty", "Life Medicine", "Magic Medicine", "Cure-All Medicine",
+  "Faerie", "Bee", "Good Bee",
+};
+
+// One bottle on its own: "Life Medicine in a bottle", "Empty bottle".
+static void AddLoneBottle(StrBuf *sb, int c) {
+  if (c == 2)
+    Sb_Add(sb, "Empty bottle");
+  else
+    Sb_Printf(sb, "%s in a bottle", c < 9 ? kBottleContents[c] : "Bottle");
+}
+
 // The selected bottle, contents first: "Life Medicine, bottle 2 of 3", or with one bottle
 // "Life Medicine in a bottle" and "Empty bottle". Names are the HUD's (kHudBottlesItemText).
 static void AddBottle(StrBuf *sb) {
-  static const char *const kContents[9] = {
-    "Nothing", "Mushroom", "Empty", "Life Medicine", "Magic Medicine", "Cure-All Medicine",
-    "Faerie", "Bee", "Good Bee",
-  };
+  const char *const *kContents = kBottleContents;
   int sel = link_item_bottle_index, owned = 0, rank = 0;
   for (int i = 0; i < 4; i++) {
     if (link_bottle_info[i]) {
@@ -130,10 +141,8 @@ static void AddBottle(StrBuf *sb) {
   const char *what = c < 9 ? kContents[c] : "Bottle";
   if (owned > 1)
     Sb_Printf(sb, "%s, bottle %d of %d", what, rank, owned);
-  else if (c == 2)
-    Sb_Add(sb, "Empty bottle");
   else
-    Sb_Printf(sb, "%s in a bottle", what);
+    AddLoneBottle(sb, c);
 }
 
 // An item slot's name as the menu shows it (kHudItemText and its variants in
@@ -201,16 +210,25 @@ static void AddItemHint(StrBuf *sb, int button, int item) {
 // The box has pictures only. Swords are said with the digit drawn on the picture; shields and
 // mail with their colour, except the Mirror Shield, named by its receipt message (0x78).
 // docs/SPEECH_RULES.md, "Item menu".
-static void AddEquipment(StrBuf *sb) {
+static const char *SwordName(int sword) {
   static const char *const kSwords[5] = {"No sword", "Sword 1", "Sword 2", "Sword 3", "Sword 4"};
+  return kSwords[sword >= 0 && sword <= 4 ? sword : 0];  // 0xFF is drawn as no sword
+}
+
+static const char *ShieldName(int shield) {
   static const char *const kShields[4] = {"no shield", "Blue Shield", "Red Shield", "Mirror Shield"};
+  return kShields[shield >= 0 && shield <= 3 ? shield : 0];
+}
+
+static const char *MailName(int mail) {
   static const char *const kMails[3] = {"Green Mail", "Blue Mail", "Red Mail"};
-  int sword = link_sword_type, shield = link_shield_type, mail = link_armor;
-  const char *words[3] = {
-    kSwords[sword <= 4 ? sword : 0],  // 0xFF is drawn as no sword
-    kShields[shield <= 3 ? shield : 0],
-    kMails[mail <= 2 ? mail : 0],
-  };
+  return kMails[mail >= 0 && mail <= 2 ? mail : 0];
+}
+
+const char *ItemMenu_ShieldName(int shield) { return ShieldName(shield); }
+
+static void AddEquipment(StrBuf *sb) {
+  const char *words[3] = { SwordName(link_sword_type), ShieldName(link_shield_type), MailName(link_armor) };
   AddList(sb, words, 3);
   Sb_Add(sb, ". ");
 }
@@ -413,3 +431,86 @@ void ItemMenu_Describe(void) {
   AddAbilities(&sb);
   TrimAndSay(&sb, kSpeech_Interrupt);
 }
+
+// ---------------------------------------------------------------------------
+// The wish pond's item picker: message 0x8A's [Item] command (RenderText_Draw_ChooseItem,
+// src/messaging.c). The box shows one item's picture and no name. Right or Down go to the next
+// item Link owns, Left or Up to the previous (RenderText_FindYItem_Next, _Previous), and A, B,
+// X or Y throws it. The picker's slots are the 32 bytes from link_item_bow: items 0 to 19 (not
+// 15, the bottle item), then gloves, boots, flippers, Moon Pearl, an unused byte, sword, shield,
+// mail and the four bottles. Spoken with the item menu's names and "n of m"
+// (docs/SPEECH_RULES.md, "Choices"). Reads game memory only.
+
+static bool PickerSlotOwned(int x) {  // as RenderText_FindYItem_Next tests it
+  return x >= 0 && x < 32 && x != 15 && (&link_item_bow)[x] != 0;
+}
+
+static void AddSlotName(StrBuf *sb, int x) {
+  int v = (&link_item_bow)[x];
+  if (x < kItemCount) {
+    AddItem(sb, x + 1, 0);
+    return;
+  }
+  switch (x) {
+  case 20: Sb_Add(sb, v == 1 ? "Power Glove" : "Titan's Mitt"); return;
+  case 21: Sb_Add(sb, "Pegasus Shoes"); return;
+  case 22: Sb_Add(sb, "Zora's Flippers"); return;
+  case 23: Sb_Add(sb, "Moon Pearl"); return;
+  case 25: Sb_Add(sb, SwordName(v)); return;
+  case 26: Sb_Add(sb, ShieldName(v)); return;
+  case 27: Sb_Add(sb, MailName(v)); return;
+  }
+  if (x >= 28 && x <= 31)
+    AddLoneBottle(sb, v);
+  else
+    Sb_Add(sb, "Item");
+}
+
+static struct {
+  bool active;
+  int slot;
+  char chosen[96];   // the item last highlighted, which is the one thrown
+} s_picker;
+
+static void SayPickerItem(int flags) {
+  int place = 0, count = 0;
+  for (int i = 0; i < 32; i++) {
+    if (PickerSlotOwned(i)) {
+      count++;
+      if (i == s_picker.slot) place = count;
+    }
+  }
+  StrBuf sb;
+  Sb_Init(&sb, s_text, sizeof(s_text));
+  Sb_Add(&sb, s_picker.chosen);
+  if (place)
+    Sb_Printf(&sb, ", %d of %d", place, count);
+  Speech_Say(s_text, flags);
+}
+
+void ItemPicker_Tick(bool active) {
+  if (!active) {
+    s_picker.active = false;
+    return;
+  }
+  int x = choice_in_multiselect_box;
+  if (!PickerSlotOwned(x) || (s_picker.active && x == s_picker.slot))
+    return;
+  bool first = !s_picker.active;
+  s_picker.active = true;
+  s_picker.slot = x;
+  StrBuf nb;
+  Sb_Init(&nb, s_picker.chosen, sizeof(s_picker.chosen));
+  AddSlotName(&nb, x);
+  // The first item follows the question, which is still being read; moves interrupt.
+  SayPickerItem(first ? kSpeech_Queue : kSpeech_Interrupt);
+}
+
+void ItemPicker_Describe(void) {
+  if (s_picker.active)
+    SayPickerItem(kSpeech_Queue);
+}
+
+const char *ItemPicker_ChosenName(void) { return s_picker.chosen; }
+
+void ItemPicker_ClearChosen(void) { s_picker.chosen[0] = 0; }

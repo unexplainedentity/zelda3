@@ -15,6 +15,7 @@
 #include "tagalong.h"
 #include "messaging.h"
 #include "assets.h"
+#include "access/access.h"  // ACCESS: pickup hook
 
 // todo: move to config
 static const uint16 kBossRooms[] = {
@@ -5680,6 +5681,7 @@ void Dungeon_PrepSpriteInducedDma(int x, int y, uint8 v) {  // 81e7df
 }
 
 void Dungeon_DeleteRupeeTile(uint16 x, uint16 y) {  // 81e8bd
+  Access_OnRupeeTile();  // ACCESS: speak the rupee taken from the floor (read-only)
   int pos = (y & 0x1f8) * 8 | (x & 0x1f8) >> 3;
   uint16 *dst = &vram_upload_data[vram_upload_offset >> 1];
   dst[2] = 0x190f;

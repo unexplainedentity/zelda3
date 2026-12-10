@@ -3,6 +3,7 @@
 #include "sprite.h"
 #include "hud.h"
 #include "load_gfx.h"
+#include "access/access.h"  // ACCESS: pickup hook
 #include "tagalong.h"
 #include "overworld.h"
 #include "tile_detect.h"
@@ -3457,6 +3458,7 @@ endif_11:
   return;
 
 endif_6:
+  Access_OnItemReceipt(ancilla_item_to_link[k], ancilla_step[k]);  // ACCESS: speak items shown without a message (read-only)
   if (player_is_indoors) {
     int room = dungeon_room_index;
     if (room == 0xff || room == 0x10f || room == 0x110 || room == 0x112 || room == 0x11f)
