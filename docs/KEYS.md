@@ -70,7 +70,7 @@ Treat these keys as taken: we may enable them for testing (`docs/TESTING.md`).
 | H | Hold right trigger + D-pad up | `AccLife` | Hearts and magic, with the time left first while a countdown runs |
 | R | Hold right trigger + D-pad down | `AccRupees` | Rupees |
 | I | Hold right trigger + D-pad left | `AccItem` | The item on the Y button |
-| B | Hold right trigger + D-pad right | `AccAmmo` | Bombs and arrows, and keys in dungeons |
+| B | Hold right trigger + D-pad right | `AccAmmo` | Bombs and arrows, and keys in dungeons. In the Dark World archery game, the shots left first |
 
 The triggers do nothing in the game, so they are the mod's modifiers on a controller (owner, 2026-12-19): the **left trigger** for speech and "where am I", the **right trigger** for the top-of-screen display (`docs/SPEECH_RULES.md`, "HUD keys"), and **both together** kept for later, such as navigation.
 

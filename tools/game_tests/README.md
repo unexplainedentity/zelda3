@@ -25,6 +25,7 @@ These use `GameTest.psm1` and stop at the first step that doesn't match. Each wr
 - **`floor_label_check.ps1`**: the dungeon floor labels, "1F", "B1". Replays a chapter (`-Chapter`, default 1), slows to normal speed for one label and saves a picture of it, then lists every label spoken. About 2 minutes.
 - **`flute_map_check.ps1`**: the flute map. Loads a chapter that ends in the Dark World with the flute, uses the Magic Mirror to reach the Light World, plays the flute, checks all eight numbers both ways, End and a HUD key, then flies to number 4. Saves a picture at each number. About a minute and a half.
 - **`shop_check.ps1`**: shops. Replays chapters 2, 6 and 12 to the potion shop, the Kakariko shop, a Dark World shop and the bomb shop (`-Runs potion,kakariko,dark,bombs`), checks the list in each, then takes control: each item along the row, the bag of powder, stepping away and back, buying the bombs, and the list again on a second visit. Saves a picture of each shop. About two minutes.
+- **`archery_check.ps1`**: the Dark World archery game. Needs `-States`, the `saves` folder made by `archery_room.ps1 -Mode saves`; it copies the two save states to slots 1 and 2 (F2 and F3) and removes them afterwards. Four runs (`-Runs visit,aimed,misses,quick`): walks in, pays, shoots every way and out through the door, with B along the way; five planned hits in a row against the rupees paid; a planned shot at a hand and one at the curtain; and five shots as fast as possible. Saves pictures of the shots left and the amounts. About two minutes.
 - **`item_menu_sweep.ps1`**: walks the item menu of each chapter given (`-Chapters 3,10,12`), checking row and column on every item, bottle changes without them, and "Do, A button". `-Shots` saves a picture at each step.
 
 ## Older scripts (record what was said; no pass or fail)
@@ -64,6 +65,8 @@ A diagnostic build is a copy of the game's sources, outside the repo, with extra
 - **`receipt_names.py`**: for each picture-only piece of gear, which name words its receipt message uses. It prints only words from its own list.
 - **`itemswitch_up.c`**: a stand-alone copy of the item-cursor code from `src/hud.c`, which shows when Up from an unassigned button never ends. Build it with any C compiler. No game code is linked.
 - **`shops_harness.c`**: links the mod's own `src/access/shops.c` with stand-ins for game memory and speech, and walks Link through all seven shops, including those no replay reaches. Its header has the build command. 49 checks.
+- **`archery_harness.c`**: the same for `src/access/archery.c`, the Dark World archery game: every amount, every miss and the shots left. 33 checks.
+- **`archery_room.ps1`** and **`archery_room.c`**: run the archery game's room with the game's own code, linked from the last Release build, with no window, sound or speech. It copies what it needs to `-OutDir` and leaves the repo's saves alone. `-Mode sweep` shoots from every free spot all four ways and counts what each arrow hit next to what the mod said. `-Mode saves` makes the two save states for `archery_check.ps1` and works out when to shoot for five hits in a row, for a hand and for the curtain.
 
 ## Test settings (`configs\`)
 

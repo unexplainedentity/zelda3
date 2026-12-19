@@ -8,6 +8,7 @@
 // rather than reading its tiles (hard rule 6).
 #include "status.h"
 #include "access.h"
+#include "archery.h"
 #include "screens_items.h"
 #include "speech.h"
 #include "text_decode.h"
@@ -206,11 +207,18 @@ void Status_SayItem(void) {
 
 // What Link uses up (Hud_Update_Inventory): bombs and arrows always, and small keys only where
 // link_num_keys isn't 0xFF, which is in dungeons (Hud_RebuildIndoor sets 0xFF in other indoor
-// places). The arrows' picture is silver with the silver bow (link_item_bow 3 or 4).
+// places). The arrows' picture is silver with the silver bow (link_item_bow 3 or 4). In the archery
+// game the shots left come first: they are drawn over the man, not on the display, and are apart
+// from Link's own arrows, which the game doesn't use up (owner, 2026-12-19).
 void Status_SayAmmo(void) {
   StrBuf sb;
   if (!Begin(&sb))
     return;
+  int shots = Archery_ShotsLeft();
+  if (shots == 0)
+    Sb_Add(&sb, "No shots left. ");
+  else if (shots > 0)
+    Sb_Printf(&sb, shots == 1 ? "%d shot left. " : "%d shots left. ", shots);
   AddCount(&sb, link_item_bombs, "bomb", "bombs",
            link_item_bombs == kMaxBombsForLevel[link_bomb_upgrades & 7]);
   Sb_Add(&sb, ", ");

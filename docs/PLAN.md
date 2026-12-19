@@ -44,6 +44,8 @@ I will review what needs to be handled next in the text category as we go, since
 
 This is where the foundation of navigation will be built. I will need to start looking into sourcing sound libraries, as well as potentially look at AI sound generation.
 
+Added 2026-12-19. Once the mod has sounds, an audio glossary, so that the player can check what each sound means at any time. See `ARCHITECTURE.md`, "Mod menu".
+
 ### 3) Combat.
 
 This could take a substantial amount of work, based on what kinds of handling we will need to implement for a per-item use case. We may need to consider this ongoing.

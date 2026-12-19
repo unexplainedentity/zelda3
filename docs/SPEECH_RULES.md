@@ -140,7 +140,7 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/status.c`
 | H | Right trigger + up | Hearts and magic: "Life: 3 and a half hearts of 5. Magic: 75%." While a countdown runs, the time left comes first: "Timer: 12. Life: ..." |
 | R | Right trigger + down | Rupees: "120 rupees." |
 | I | Right trigger + left | The item on the Y button, with its count if it has one: "Hookshot.", "Bomb, 10." |
-| B | Right trigger + right | What Link uses up: "10 bombs, 25 arrows.", and in dungeons ", 2 keys" |
+| B | Right trigger + right | What Link uses up: "10 bombs, 25 arrows.", and in dungeons ", 2 keys". In the Dark World archery game, the shots left come first ("Archery game", below) |
 
 - **Life**, the meter's own label ("LIFE"), is said as drawn (wording kept by the owner for now, 2026-12-19). The game draws health in half hearts, rounding up, so health of 2 hearts and 5 eighths shows, and is said, as 3 hearts. Under one heart it is "half a heart". The containers are a bare number: "of 5".
 - **Magic** is a percentage of the meter, the way screen readers say a progress bar (decided by the owner over words such as "about half"). The meter fills in 16 steps, so the figure moves in steps of about 6 (6%, 13%, 19% and so on), and any magic at all shows as one step. Once the Mad Batter has halved the cost (messages `0x110`, `0x111`), "1/2" is drawn above the meter, said as part of the label: "Half magic: 75%." (decided by the owner; at first "Magic: 75%, half", which sounded like the amount). What it means is left to the player, as on screen: the batter's message makes it sound like a curse, and nothing on the display explains it.
@@ -205,6 +205,20 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/shops.c`)
 - **With no bottle, the potion shop's pots** answer Link's touch with message `0x4F` and put him back a step, so the pot is named after that message closes.
 - **Hearing the list again** means leaving and coming back for now. It may go on End when the owner revisits that key (navigation milestone).
 - **Not in a shop row, so not covered:** the chest games, the fortune tellers, the bottle seller, King Zora and other people who ask for rupees say the price in their messages.
+
+## Archery game
+
+Decided by the owner on 2026-12-19. For 20 rupees the man in the Dark World archery game lends Link a bow and gives him five shots at a row of moving targets, with a row of moving hands in front (`docs/UI_SCREENS.md`, "Archery game"). His messages give the price and the number of shots. What each shot did, and the shots left, are only drawn.
+
+- **A target:** the amount drawn over it, "4 rupees." It doubles with each target in a row, which nobody in the game explains; a sighted player works it out from the numbers, and so can the player from hearing them. The owner chose this over the number alone, which could be taken for the shots left, and over "Hit, 4 rupees."
+- **A miss says what the arrow hit:** "Missed, hand." or "Missed, curtain." A sighted player sees which it was, and the game's sounds for the two (a thud, with or without the error sound) differ too little to leave the player to work out. The owner chose this over "Hand." and "Wall.", "Hand, missed." and "Missed, hit a hand."; and "curtain", for the red curtain behind the targets, over "wall" and "back wall", because it is what the arrow is seen to stick in and can't be confused with the other walls. The curtain covers all of the wall that a shot past the targets can reach.
+- **The other walls are named by side:** "Missed, left wall.", "Missed, right wall.", "Missed, bottom wall." A sighted player sees which way Link faces, and talking to the man, who stands on the right, can leave him facing the right wall, where no shot can hit (owner).
+- **"Missed, door."** for an arrow that flies out through the open doorway behind Link. It uses up a shot and makes no sound at all (owner).
+- **Each result queues**, so with quick shots none is lost; they are heard in order, a little late.
+- **The shots left** come first on the B key (right trigger + right) while they are drawn over the man: "3 shots left. 10 bombs, 25 arrows.", "1 shot left.", "No shots left." "Shots" is the man's word, and keeps them apart from Link's own arrows, which the game doesn't use up. They are not drawn, so not said, while a message or the item menu is open.
+- **Nothing at the end.** The mod doesn't announce that the shots have run out (owner). Trying to shoot then plays the error sound with no words, while a miss always has words.
+- **The item box and the I key** keep naming Link's own Y item, as drawn, though the Y button uses the lent bow.
+- **Later:** "Hand.", "Curtain." and so on as a shorter wording to switch to, and automatic announcements as a setting (`docs/ARCHITECTURE.md`, "Mod menu"); and sounds for aiming, because speech is too slow for it (`docs/ARCHITECTURE.md`, "Notes for later milestones").
 
 ## Never
 

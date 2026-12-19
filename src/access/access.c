@@ -10,6 +10,7 @@
 #include "pickups.h"
 #include "screens_items.h"
 #include "shops.h"
+#include "archery.h"
 #include "speech.h"
 #include "status.h"
 #include "text_decode.h"
@@ -471,6 +472,7 @@ static void Tick(void) {
   Pickups_Tick();
   Status_Tick();
   Shops_Tick();
+  Archery_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
 

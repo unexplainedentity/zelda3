@@ -197,6 +197,23 @@ Not a menu: the items are sprites in the room, and Link walks up to one and pres
 
 Wording: `docs/SPEECH_RULES.md`, "Shops". Code: `src/access/shops.c`.
 
+## Archery game
+
+Room `0x111`, entered from the Dark World area `0x69`. From the code, from running the room's own code with no window (`tools/game_tests/archery_room.c`), and from pictures of the game, 2026-12-19. All of it is on one screen. One sprite type, `0x65`, does all of it (`Sprite_65_ArcheryGame`, `src/sprite_main.c:1773`). `sprite_A` says which each is: 0 the man (slot 0), 1 a target (slots 1 to 3), 2 a hand (slots 4 to 7), all placed by `SpritePrep_ArrowGame_bounce` (`:7573`).
+
+- **The targets** are the back row: three round, pale creatures moving left, half a pixel a frame. **The hands** are the front row, between Link and the targets: four open brown hands moving right, three quarters of a pixel a frame. At the wall each waits under a second and comes back from the other side. Behind the targets a red curtain hangs along the wall. The targets and hands move all the time, before the player has paid too, and stop while a message or the item menu is open (`Sprite_GoodOrBadArcheryTarget`, `:1348`). There is no timer.
+- **The man's messages:** the offer, with its choice, `0x85`; the start `0x86`; the goodbye, also for too few rupees, `0x87`; another go `0x88`. It costs 20 rupees each time (`ArcheryGame_Host`, `:1781`).
+- **The shots left** are drawn over the man's head: up to five small arrows between two red brackets, which stay, empty, at 0. The five appear one by one at the start. The count is `archery_game_arrows_left`. They are drawn by `ArcheryGame_Host_ProctorGame` (`:1834`), which runs only during a game (`sprite_ai_state` 2), and not while a message or the item menu is open.
+- **The bow is lent:** Y fires it whatever the Y item is (`is_archer_or_shovel_game` 2, `LinkItem_Bow`, `src/player.c`), and Link needs none of his own. The item box and the arrow counter at the top of the screen don't change. In this room, without a shot left, Y plays the error sound.
+- **A hit** draws a green rupee, "×" and the amount over the target, moving with it, for about two seconds, or until it reaches the wall (`ArcheryGame_DrawPrize`, `:1870`). The amounts for hits in a row are 4, 8, 16, 32 and 64 (`byte_7E0B88`, counted in `Ancilla09_Arrow`, `src/ancilla.c:1905`). 99 comes only when all five arrows hit the same target (`sprite_G`), since a sixth hit in a row can't happen. The rupees are added 32 frames after the hit. So a target that reaches the wall, or is hit again, before then shows an amount that is never paid (from the code; rare).
+- **What stops an arrow:** only targets, hands and walls. The counter in front of Link, the man and the round stool beside him don't. An arrow that goes past the targets sticks in the red curtain, which the code treats as wall. The curtain covers everything a shot up can reach: of 972 shots from every place Link can stand along the counter, all 641 that missed the targets and hands ended in it. Only one arrow can be in the air: Y does nothing, and uses no shot, until it lands (`AncillaAdd_CheckForPresence`, `src/ancilla.c`). Shot down from in line with the doorway, it leaves the screen through it with no sound: the shot is used up, but the run of hits is not reset (`Arrow_Draw` clears the arrow; from the code).
+- **A miss**, on a hand or a wall, draws nothing and puts the next amount back to 4. The arrow stays stuck where it landed for a little over two seconds, as after a hit, and moves with a target or a hand (`Ancilla0A_ArrowInTheWall`, `src/ancilla.c:2022`).
+- **Sounds:** a thud for anything the arrow hits; with it, for a target, the piece of heart's sound (`sound_effect_2` `0x2D`); just after it, for a hand, the error sound (`sound_effect_1` `0x3C`).
+- **Where Link stands:** the counter keeps him in the lower part of the room, with the targets above it, the man at its right end and the door at the bottom. He can shoot any way, and can't while in the doorway.
+- **The end:** nothing is said or drawn after the fifth shot but the empty brackets. A beside the man asks about another go once the last arrow has gone, and leaving costs nothing.
+
+Wording: `docs/SPEECH_RULES.md`, "Archery game". Code: `src/access/archery.c`.
+
 ## Save menu (Select), game over, spawn select
 
 These are text-based; see `docs/TEXT_SYSTEM.md` §8. Summary:
