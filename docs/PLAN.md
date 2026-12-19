@@ -56,4 +56,6 @@ This will happened once the game is in a solid state of playability. There will 
 
 ### 6) Translations (potential).
 
-Added 2026-12-19. Translating the mod into other languages is a potential milestone after the main project is done, subject to what sort of demand exists for it then. What it would involve: `ARCHITECTURE.md`, "Notes for later milestones".
+Added 2026-12-19. Translating the mod into other languages is a potential milestone after the main project is done, subject to what sort of demand exists for it then.
+
+This milestone starts with a full sweep of the mod and the game to consolidate the mod's labels: find every phrase the mod speaks and move them all into one list, which can then be translated. The sweep is part of this milestone only, so it is done only if there is demand for translations. What it would involve: `ARCHITECTURE.md`, "Notes for later milestones".
