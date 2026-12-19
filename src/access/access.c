@@ -17,6 +17,7 @@
 #include "../types.h"
 #include "../zelda_rtl.h"
 #include "../variables.h"
+#include "../features.h"
 #include "../messaging.h"
 #include "../select_file.h"
 #include "../load_gfx.h"
@@ -154,6 +155,7 @@ enum {
   kScreen_Naming,
   kScreen_GameOver,
   kScreen_ItemMenu,
+  kScreen_FluteMap,
 };
 
 static struct {
@@ -192,7 +194,12 @@ static int CurrentScreen(int *cursor) {
   case 0x04:
     return sm == 3 ? kScreen_Naming : kScreen_None;  // NameFile_DoTheNaming
   case 0x0E:
-    return sm == 1 ? kScreen_ItemMenu : kScreen_None;  // Hud_Module_Run (screens_items.c)
+    if (sm == 1) return kScreen_ItemMenu;            // Hud_Module_Run (screens_items.c)
+    if (sm == 10 && overworld_map_state == 5) {      // FluteMenu_HandleSelection
+      *cursor = birdtravel_var1[0] & 7;
+      return kScreen_FluteMap;
+    }
+    return kScreen_None;
   case 0x12:
     if (sm != 9) return kScreen_None;                // GameOver_SaveAndOrContinue
     *cursor = subsubmodule_index;
@@ -257,6 +264,17 @@ static void DescribeItem(StrBuf *sb, int screen, int cursor) {
       AddPlace(sb, cursor + 1, 3);
     }
     break;
+  case kScreen_FluteMap: {
+    // The number drawn on the map, then what the map's picture shows there (kBirdTravel_x_lo and
+    // the rest, src/messaging.c). The map has no names, so none are said; three need a compass
+    // direction to tell them apart (owner, 2026-12-19; docs/SPEECH_RULES.md, "Flute map").
+    static const char *const kSpots[8] = {
+      "mountain", "house south of the mountain", "village", "house south of the castle",
+      "grass, far east", "desert", "swamp", "lake",
+    };
+    Sb_Printf(sb, "%d, %s.", cursor + 1, kSpots[cursor]);
+    break;
+  }
   }
 }
 
@@ -289,6 +307,13 @@ static void DescribeScreenIntro(StrBuf *sb, int screen) {
     break;
   case kScreen_GameOver:
     Sb_Add(sb, "Game over.");
+    break;
+  case kScreen_FluteMap:
+    Sb_Add(sb, "Map.");
+    if (v >= 2)
+      Sb_Add(sb, enhanced_features0 & kFeatures0_CancelBirdTravel
+                     ? " Directions choose a number. A, B or Y flies there, X cancels."
+                     : " Directions choose a number. A, B, X or Y flies there.");
     break;
   }
 }

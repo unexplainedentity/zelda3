@@ -171,6 +171,27 @@ Decided by the owner on 2026-12-19 and built the same day (`Floor_Tick`, `src/ac
 - **It queues**, since it stays true.
 - **Hearing it later:** nothing reads the floor once it has gone. The plan is to add it to End when the owner revisits End (navigation milestone), and to use the same labels for the dungeon map.
 
+## Flute map
+
+Decided by the owner on 2026-12-19 and built the same day (`kScreen_FluteMap`, `src/access/access.c`). The flute's bird opens a map of the whole Light World with the numbers 1 to 8 on it and no names (`docs/UI_SCREENS.md`, "Maps and flute"). All eight can be chosen from the first flight, whether or not Link has been there, so a place name could name somewhere the player has never heard of. Each number is followed by what the map's picture shows there:
+
+| Number | Spoken | Picture |
+|---|---|---|
+| 1 | "1, mountain." | The only mountain range |
+| 2 | "2, house south of the mountain." | The same small red-roofed house as number 4's and several in the village |
+| 3 | "3, village." | The middle of the village |
+| 4 | "4, house south of the castle." | As number 2 |
+| 5 | "5, grass, far east." | Plain grass between cliffs, with nothing to recognise |
+| 6 | "6, desert." | The desert's bottom corner, by a raised ledge |
+| 7 | "7, swamp." | A small building in a pond among tall grass |
+| 8 | "8, lake." | Just below the lake, in the corner |
+
+- **A direction only where the picture alone isn't enough** (2, 4 and 5), and by compass, with the top of the map as north: "below the mountain" could sound like the foot of a cliff.
+- **Opening:** "Map. 1, mountain." once the map takes input. "Map" is the mod's word; the game shows no title. The cursor always starts on 1.
+- **Moving** says the new number and interrupts. No "1 of 8", because the numbers already give the place.
+- **Flying** says nothing. The describe key repeats the map and the number.
+- `Verbosity` 2 adds the keys when the map opens.
+
 ## Never
 
 - Never put information only on screen. Diagnostics go to the console window, the speech log (`access_speech.log`) or speech.
