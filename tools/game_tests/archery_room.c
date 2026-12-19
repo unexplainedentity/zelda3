@@ -1,8 +1,5 @@
 // The archery game's room run by the game's own code, with no window, sound, speech or keys
-// (written 2026-12-19). Build and run it with archery_room.ps1, which links it with the objects of
-// the last Release build and runs it in an output folder holding copies of zelda3_assets.dat and
-// saves\ref, so the repo's saves are not touched. It includes a copy of src/main.c whose main() is
-// renamed. Speech is collected instead of spoken. Two modes:
+// (written 2026-12-19). Build and run it with windowless.ps1 -Program archery_room. Two modes:
 //   sweep   Shoots from every free spot on Link's side of the room, all four ways, and counts what
 //           each arrow ended in next to what src/access/archery.c said.
 //   saves   Makes the two save states archery_check.ps1 loads in the real game, as ordinary slots:
@@ -11,32 +8,14 @@
 //                              to press Y for five hits in a row, then one for a hand and one
 //                              for the curtain, each rehearsed here first.
 // The save states hold game data: never commit them.
-#include "main_copy.c"
-#include <direct.h>
-#include "src/access/speech.h"
+#include "windowless.h"
 #include "src/access/archery.h"
 #include "src/dungeon.h"
 #include "src/misc.h"
 #include "src/player.h"
-#include "src/sprite.h"
 #include "src/ancilla.h"
 
-static char s_said[8192];
-bool Speech_Init(const SpeechSettings *s) { return true; }
-const char *Speech_StartupProblem(void) { return NULL; }
-void Speech_Shutdown(void) {}
-void Speech_Poll(void) {}
-void Speech_Say(const char *t, int f) { size_t n = strlen(s_said); snprintf(s_said + n, sizeof(s_said) - n, "%s%s", n ? " " : "", t); }
-void Speech_LogNote(const char *t) {}
-void Speech_RepeatLast(void) {}
-void Speech_Stop(void) {}
-const char *Speech_BackendName(void) { return "none"; }
-int Speech_PrintBackendInfo(void) { return 0; }
-void Speech_PrintCurrent(void) {}
-
-enum { kUp = 1 << 4, kDown = 1 << 5, kLeft = 1 << 6, kRight = 1 << 7, kA = 1 << 8, kY = 1 << 1 };
-static void Run(int input, int frames) { while (frames-- > 0) { ZeldaRunFrame(input); Archery_Tick(); } }
-static void Load(int slot) { SaveLoadSlot(kSaveLoad_Load, slot); Run(0, 1); s_said[0] = 0; }
+static void ModTick(void) { Archery_Tick(); }
 
 // --- sweep ---------------------------------------------------------------------------------
 static void EnterRoom(void) {
@@ -187,12 +166,7 @@ static int MakeSaves(void) {
 }
 
 int main(int argc, char **argv) {
-  setvbuf(stdout, NULL, _IONBF, 0);
-  g_audio_mutex = SDL_CreateMutex();
-  LoadAssets();
-  ZeldaInitialize();
-  ZeldaSetLanguage(NULL);
-  Run(0, 60);
+  StartGame();
   if (argc > 1 && !strcmp(argv[1], "sweep")) return Sweep();
   if (argc > 1 && !strcmp(argv[1], "saves")) return MakeSaves();
   printf("usage: archery_room sweep | saves\n");

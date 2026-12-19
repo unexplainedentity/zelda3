@@ -11,6 +11,7 @@
 #include "screens_items.h"
 #include "shops.h"
 #include "archery.h"
+#include "digging.h"
 #include "speech.h"
 #include "status.h"
 #include "text_decode.h"
@@ -473,6 +474,7 @@ static void Tick(void) {
   Status_Tick();
   Shops_Tick();
   Archery_Tick();
+  Digging_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
 

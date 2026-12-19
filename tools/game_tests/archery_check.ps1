@@ -1,6 +1,7 @@
 # The Dark World archery game in the real game (written 2026-12-19): what each shot is said to have
 # hit, and the shots left on the B key (docs/SPEECH_RULES.md, "Archery game"), with the normal
-# build. Loads two save states made by archery_room.ps1 -Mode saves (-States, its saves folder),
+# build. Loads two save states made by windowless.ps1 -Program archery_room -Mode saves (-States, its
+# saves folder),
 # copied to slots 1 and 2 (F2 and F3) for the run and then removed. It won't overwrite a save state
 # already there. Four parts (-Runs picks them):
 #   visit  Walks into the house, talks to the man, pays, shoots right, left, down and up, then out

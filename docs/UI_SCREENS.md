@@ -214,6 +214,20 @@ Room `0x111`, entered from the Dark World area `0x69`. From the code, from runni
 
 Wording: `docs/SPEECH_RULES.md`, "Archery game". Code: `src/access/archery.c`.
 
+## Digging game
+
+Dark World area `0x68`, west of the archery house. From the code, from running the field's own code with no window (`tools/game_tests/digging_field.c`), and from pictures of the game, 2026-12-19.
+
+- **The field** is fenced, about 16 by 8 squares of 16 pixels, with a few large flowers, skull-shaped stones and tufts of grass. The way in is a gap in the bottom fence, where the man stands. After he is paid he steps left out of the way, and then the time starts, with Link still outside (`Sprite_D5_DigGameGuy`, `src/sprite_main.c`).
+- **His messages:** the offer, with its choice, `0x187` (80 rupees, 30 seconds); the start `0x188`; no, or too few rupees, `0x189`; the time is up `0x18A`; afterwards `0x18B`; `0x18C` if someone is following Link.
+- **The shovel is lent:** Y digs whatever the Y item is (`is_archer_or_shovel_game` 1, `LinkItem_Shovel`, `src/player.c`). The item box doesn't change. One dig takes 41 frames.
+- **The square dug** is by Link's feet: on his left if he faces left, otherwise on his right, even when he faces up or down (`TileDetect_MainHandler(2)`).
+- **A dig that works** throws up dirt and leaves a round brown hole (map16 `0xDC9`), which stays. The holes are counted in `beamos_x_hi[1]`, which isn't shown.
+- **About half the holes** throw out a treasure, with one sound for all (`DiggingGameGuy_AttemptPrizeSpawn`, `src/player.c`): a red, blue or green rupee or a small magic jar, equally often. From the 25th hole a piece of heart can come out, once, unless Link already has it. It flies left if Link faces left, otherwise right, and comes to rest 44 pixels away (73 for the piece of heart), after about 50 frames. It can be taken from 48 frames on. It goes after about 510 frames; the piece of heart stays.
+- **A dig that fails,** on a hole, a flower, a stone or the ground outside the field, shows small stars and plays a clink.
+
+Wording: `docs/SPEECH_RULES.md`, "Digging game". Code: `src/access/digging.c`.
+
 ## Save menu (Select), game over, spawn select
 
 These are text-based; see `docs/TEXT_SYSTEM.md` §8. Summary:

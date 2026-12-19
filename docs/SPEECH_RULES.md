@@ -220,6 +220,17 @@ Decided by the owner on 2026-12-19. For 20 rupees the man in the Dark World arch
 - **The item box and the I key** keep naming Link's own Y item, as drawn, though the Y button uses the lent bow.
 - **Later:** "Hand.", "Curtain." and so on as a shorter wording to switch to, and automatic announcements as a setting (`docs/ARCHITECTURE.md`, "Mod menu"); and sounds for aiming, because speech is too slow for it (`docs/ARCHITECTURE.md`, "Notes for later milestones").
 
+## Digging game
+
+Decided by the owner on 2026-12-19 and built the same day (`src/access/digging.c`). For 80 rupees Link digs in a fenced field for 30 seconds and keeps what he finds (`docs/UI_SCREENS.md`, "Digging game"). The countdown is in "Countdowns" (above), and picking a treasure up is in "Pickups".
+
+- **A treasure and its side, as it flies out:** "Red rupee, right.", "Small magic jar, left.", "Piece of heart, right." The game's sound is the same for all of them, and a treasure is gone after about 8.5 seconds unless Link walks to it. "Left" and "right" are enough to find it: walking straight that way took 2,429 of 2,647 treasures dug from places Link can walk to, and the other 218 had a stone or a flower in between (`docs/TESTING.md`); a step down and on reaches most of those. Nothing says what is in the way, which waits for the navigation milestone with the fence and the gate. Picking it up is still said, "Red rupee.", so the player knows it was got. It queues.
+- **Turned back:** the fence, a flower or a stone can send a treasure to Link's other side, a few in every hundred. The line is then said again with the new side once it settles.
+- **A dig that fails:** "Already dug." on a hole, "Can't dig here." on anything else. The game only clinks for both. Failing again cuts off the line before, so that digging on in one spot doesn't pile up speech, except in the second when the countdown says a number.
+- **An empty hole says nothing:** about half of them are, and the dirt is heard with no treasure sound after it.
+- **No count of holes,** because the game doesn't show one.
+- **Not covered:** where undug ground, the fence and the gate are. The time starts with Link still outside the gate. This waits for the navigation milestone's sounds (owner).
+
 ## Never
 
 - Never put information only on screen. Diagnostics go to the console window, the speech log (`access_speech.log`) or speech.

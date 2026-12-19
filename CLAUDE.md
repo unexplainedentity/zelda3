@@ -53,6 +53,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `src/access/status.c`: the HUD keys (hearts and magic, rupees, Y item, bombs/arrows/keys) the spoken countdowns and the floor label.
 - `src/access/shops.c`: shops, the items for sale and their prices.
 - `src/access/archery.c`: the Dark World archery game, what each shot hit and the shots left.
+- `src/access/digging.c`: the Dark World digging game, each treasure and its side, and digs that fail.
 - `src/access/speech.c`: the Prism wrapper.
 - `src/access/text_decode.c`: dialogue alphabet to UTF-8, pages, choices, names.
 - `docs/`: all documentation.
