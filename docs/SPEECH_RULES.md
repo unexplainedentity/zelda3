@@ -148,7 +148,7 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/status.c`
 - **The counts** are digits, said even at zero, because they are always drawn. With the silver bow the arrows' picture turns silver: "25 silver arrows". The key counter is drawn only in dungeons, so keys are said only there, "0 keys" included. With `[Features] ShowMaxItemsInYellow = 1` (off by default) a counter at its maximum is drawn in yellow, said with "full": "50 bombs full".
 - **Where the display isn't drawn** (the world map, the dungeon map, the flute's map, and the title, file select, the attract story, spawn select and the ending), each key says "Status not shown."
 - **The describe key** (End) no longer says health in play, because H does: just "Indoors." or "Outdoors, dark world." What it says in play is provisional: the owner will most likely revisit End in the navigation milestone (2026-12-19).
-- **Still to decide:** the dungeon floor label ("B1", "1F"), drawn for about 3 seconds as Link changes floors. It appears on its own, so the plan is to speak it on its own too, once its wording is chosen.
+- **Home** (repeat) is provisional too: the owner will revisit what it repeats in the navigation milestone (2026-12-19). For now it repeats the last thing spoken, whatever that was.
 
 ## Countdowns
 
@@ -160,6 +160,16 @@ Decided by the owner on 2026-12-19 and built the same day (`Status_Tick`, `src/a
 - H says the time left at any moment, first.
 - **Nothing for the maze race:** the game counts but never shows the time, so a sighted player can't see it either. Its messages give the limit and the result.
 - **Later:** a ticking sound from where the bomb lies, once the mod can place sounds (the navigation milestone), and then whether the spoken numbers are still needed.
+
+## Floor label
+
+Decided by the owner on 2026-12-19 and built the same day (`Floor_Tick`, `src/access/status.c`). In dungeons, a label such as "1F" or "B1" appears under the hearts for about 3 seconds, with a short sound, then goes; after that only the dungeon map shows the floor (`docs/UI_SCREENS.md`, "Top-of-screen display").
+
+- **As drawn:** "1F.", "2F.", "B1.", "B2." The owner chose this over "Floor 1" and "Basement 1": it is what the screen shows, and quicker to hear. Floors have the number first and basements the letter first, as on screen.
+- **Each time it appears:** on stairs, after a fall to the floor below or in from outside, and when Link is put back after a pit or deep water. Then the floor is the same as before, which tells the player that Link was put back rather than dropped a floor.
+- **Nothing on walking in** through an entrance, because the game shows no label then.
+- **It queues**, since it stays true.
+- **Hearing it later:** nothing reads the floor once it has gone. The plan is to add it to End when the owner revisits End (navigation milestone), and to use the same labels for the dungeon map.
 
 ## Never
 

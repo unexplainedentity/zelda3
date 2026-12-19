@@ -1,8 +1,8 @@
 // Accessibility mod: the HUD keys and the countdown. The keys read the top-of-screen display (the
 // HUD) the way Hud_Rebuild and its helpers draw it (src/hud.c), one question each: hearts and
 // magic, rupees, the Y item, and what Link uses up (bombs, arrows, keys). The countdown drawn
-// under the hearts is also spoken on its own. Wording: docs/SPEECH_RULES.md, "HUD keys" and
-// "Countdowns". What is drawn, and when: docs/UI_SCREENS.md, "Top-of-screen display".
+// under the hearts, and the dungeon floor label that shares its place, are spoken on their own.
+// Wording: docs/SPEECH_RULES.md, "HUD keys", "Countdowns" and "Floor label". What is drawn, and when: docs/UI_SCREENS.md, "Top-of-screen display".
 //
 // This file only READS game memory. It reads the values and mirrors the HUD's rounding,
 // rather than reading its tiles (hard rule 6).
@@ -54,7 +54,7 @@ static void SayTimer(const char *fmt, int flags) {
   Speech_Say(text, flags);
 }
 
-void Status_Tick(void) {
+static void Timer_Tick(void) {
   int v = super_bomb_indicator_unk2;
   if (!s_timer.running) {
     // Started: only Module09_00_PlayerControl counts and draws it. The digging game sets 30 with
@@ -87,6 +87,35 @@ void Status_Tick(void) {
     SayTimer("%d.", kSpeech_Interrupt);
   else if (!s_timer.bomb && (v == 20 || v == 10 || v == 5))
     SayTimer("%d.", kSpeech_Queue);
+}
+
+// The floor label (Hud_FloorIndicator), "1F" or "B1", drawn for about 3 seconds in the countdown's
+// place each time Dungeon_PlayBlipAndCacheQuadrantVisits (src/dungeon.c) sets
+// hud_floor_changed_timer to 1: on stairs, after a fall to the floor below or in from outside, and
+// when Link is put back after a pit or deep water, where the floor is the same as before. Said each
+// time, so that a fall tells the player which of the two happened (owner, 2026-12-19). Queued: it
+// stays true.
+static void Floor_Tick(void) {
+  static uint8 last;
+  if (main_module_index != 0x07)
+    return;  // only Module07_Dungeon counts and draws it
+  uint8 t = hud_floor_changed_timer;
+  if (t != 0 && (last == 0 || t < last)) {  // it appeared, or started again while still shown
+    char text[8];
+    StrBuf sb;
+    Sb_Init(&sb, text, sizeof(text));
+    if (dung_cur_floor & 0x80)
+      Sb_Printf(&sb, "B%d.", (dung_cur_floor ^ 0xff) + 1);  // 0xFF is B1
+    else
+      Sb_Printf(&sb, "%dF.", dung_cur_floor + 1);
+    Speech_Say(text, kSpeech_Queue);
+  }
+  last = t;
+}
+
+void Status_Tick(void) {
+  Timer_Tick();
+  Floor_Tick();
 }
 
 // The life meter (Hud_Update_Hearts), labelled "LIFE": an empty heart per container, then the
