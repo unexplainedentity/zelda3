@@ -45,7 +45,7 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 - **After merging upstream,** re-check the citations you touched and update the commit hash at the top of each doc you re-verified.
 - **No game text.** Never paste game dialogue into docs. Use message ids.
 
-## Status (2026-12-10)
+## Status (2026-12-19)
 
 - **Done:**
   - Build.
@@ -60,5 +60,6 @@ The guiding principle: a blind player gets the experience of a first-time sighte
   - The item menu (Start in play): items, bottles, and with the describe key, equipment, progress and abilities, including "big key, big chest opened" (2026-12-10). The owner has tested it by ear and answered its open questions (2026-12-10).
   - An upstream fix: Up from an unassigned X, L or R button no longer hangs the game with `ItemSwitchLR` (`UPSTREAM_PATCHES.md`).
 - **Decided by the owner on 2026-12-10** (`SPEECH_RULES.md`, "Decided"). Built on 2026-12-11, awaiting the owner's test by ear: row and column after each item in the item menu; abilities under the screen's "Do" heading and A button; "n of m" in menus and choices; "ancient text" once per message; "No items" for the empty item menu. Also built on 2026-12-11: `auto` choosing Narrator when it runs (`ARCHITECTURE.md`, "Speech"), and pickup strings for rupees (also rupee floors), bombs, arrows, hearts, heart containers, magic jars, fairies, small keys, a Pikit's shield and the wish pond's give-backs (`SPEECH_RULES.md`, "Pickups"), and the wish pond's item picker.
-- **Next for the owner:** the status (HUD) command, and streamlining the item menu's describe key.
+- **Built on 2026-12-19, as decided by the owner; passed the scripted game tests, awaiting the owner's test in play and on a controller:** the HUD keys (H hearts and magic, R rupees, I the Y item, B bombs, arrows and keys; right trigger + D-pad on a controller) and the spoken countdowns for the super bomb and the digging game (`SPEECH_RULES.md`, "HUD keys" and "Countdowns").
+- **Next for the owner:** hearing the HUD keys and countdowns in play, and streamlining the item menu's describe key. End as a whole will most likely be revisited in the navigation milestone (the owner, 2026-12-19). Still to decide for the text milestone: the dungeon floor label ("B1", "1F"), the flute travel menu, shop prices and the dungeon map's floor labels.
 - **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description. A mod menu for all the mod's settings once the game can be completed (`ARCHITECTURE.md`, "Mod menu"). Then cleanup, which includes player builds without a console window and a diagnostic log for bug reports (planned: `ARCHITECTURE.md`, "Player builds and logging").

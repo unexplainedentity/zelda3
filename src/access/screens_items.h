@@ -3,6 +3,7 @@
 // Reads game memory only; never writes it.
 #pragma once
 #include <stdbool.h>
+#include "text_decode.h"
 
 // Called every frame while the item menu runs; entered is true on its first frame.
 // Speaks the menu once it can take input, then each change of item or bottle.
@@ -14,6 +15,11 @@ void ItemMenu_Describe(void);
 
 // Names an equipment level as the item menu does: 1 "Blue Shield", 2 "Red Shield", 3 "Mirror Shield".
 const char *ItemMenu_ShieldName(int shield);
+
+// Adds the item the HUD's item box shows for an item slot, named and counted as in the item
+// menu: "Hookshot", "Bomb, 10". A bottle is named alone, "Life Medicine in a bottle", because
+// the box shows one bottle. Returns false, adding nothing, when the box is empty.
+bool ItemMenu_AddHudItem(StrBuf *sb, int item);
 
 // The wish pond's item picker, message 0x8A's [Item] command. Called every frame with whether
 // the picker is waiting for a choice; speaks the highlighted item and its place on each change.

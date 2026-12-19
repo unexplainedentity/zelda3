@@ -38,6 +38,10 @@ enum {
   kKeys_AccRepeat,
   kKeys_AccStopSpeech,
   kKeys_AccDescribe,
+  kKeys_AccLife,
+  kKeys_AccRupees,
+  kKeys_AccItem,
+  kKeys_AccAmmo,
   kKeys_Total,
 };
 

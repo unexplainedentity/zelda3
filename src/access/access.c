@@ -10,6 +10,7 @@
 #include "pickups.h"
 #include "screens_items.h"
 #include "speech.h"
+#include "status.h"
 #include "text_decode.h"
 #include "write_guard.h"
 #include "win_hook.h"
@@ -109,14 +110,6 @@ static bool AnySlotUsed(void) { return SlotUsed(0) || SlotUsed(1) || SlotUsed(2)
 #define acc_copy_target_x2 (g_ram[0xCA])  // selectfile_R18 low byte (after choosing the target)
 #define acc_copy_source_x2 (g_ram[0xCC])  // selectfile_R20 low byte
 
-static void AddHearts(StrBuf *sb, int units) {
-  int whole = units >> 3, half = (units & 7) >= 4;
-  if (half)
-    Sb_Printf(sb, "%d and a half hearts", whole);
-  else
-    Sb_Printf(sb, whole == 1 ? "%d heart" : "%d hearts", whole);
-}
-
 static void AddSlotName(StrBuf *sb, int k) {
   char name[32];
   StrBuf nb;
@@ -136,7 +129,7 @@ static void DescribeSlot(StrBuf *sb, int k) {
   Sb_Add(sb, ", ");
   AddSlotName(sb, k);
   Sb_Add(sb, ", ");
-  AddHearts(sb, s[kSrmOffs_Health]);
+  Status_AddHearts(sb, s[kSrmOffs_Health]);
   uint16 deaths = Read16(s + kSrmOffs_DiedCounter);
   if (deaths != 0xFFFF)
     Sb_Printf(sb, deaths == 1 ? ", %d death" : ", %d deaths", deaths);
@@ -450,6 +443,7 @@ static void Tick(void) {
   Speech_Poll();
   LogModeChange();
   Pickups_Tick();
+  Status_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
 
@@ -625,11 +619,7 @@ static void DescribeWhereAmI(void) {
     Sb_Add(&sb, player_is_indoors ? "Indoors" : "Outdoors");
     if (is_in_dark_world)
       Sb_Add(&sb, ", dark world");
-    Sb_Add(&sb, ". Health ");
-    AddHearts(&sb, link_health_current);
-    Sb_Add(&sb, " of ");
-    AddHearts(&sb, link_health_capacity);
-    Sb_Add(&sb, ".");
+    Sb_Add(&sb, ".");  // health is on its own key (Status_SayLife)
   } else {
     Sb_Add(&sb, "Please wait.");
   }
@@ -644,6 +634,10 @@ void Access_Command(int cmd) {
   case kAccessCmd_Repeat: Speech_RepeatLast(); break;
   case kAccessCmd_StopSpeech: Speech_Stop(); break;
   case kAccessCmd_Describe: DescribeWhereAmI(); break;
+  case kAccessCmd_Life: Status_SayLife(); break;
+  case kAccessCmd_Rupees: Status_SayRupees(); break;
+  case kAccessCmd_Item: Status_SayItem(); break;
+  case kAccessCmd_Ammo: Status_SayAmmo(); break;
   }
   WriteGuard_End("Access_Command");
 }

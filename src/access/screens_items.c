@@ -181,6 +181,21 @@ static void AddItem(StrBuf *sb, int item, int button) {
   Sb_Add(sb, kNames[item] ? kNames[item] : "Item");
 }
 
+bool ItemMenu_AddHudItem(StrBuf *sb, int item) {
+  if (item <= 0 || item > kItemCount || !ItemLevel(item))
+    return false;  // Hud_GetIconForItem draws an empty box
+  if (item == kItemBottle) {
+    // One bottle's picture, with its contents: Hud_GetIconForItem reads the selected bottle.
+    int sel = link_item_bottle_index, c = sel >= 1 && sel <= 4 ? link_bottle_info[sel - 1] : 0;
+    if (!c)
+      return false;
+    AddLoneBottle(sb, c);
+    return true;
+  }
+  AddItem(sb, item, 0);
+  return true;
+}
+
 static const char *const kButtonNames[4] = {"Y", "X", "L", "R"};
 
 // ", row 1, column 3": where an item is in the 4-by-5 grid, which the flashing circle marks

@@ -290,7 +290,7 @@ The pendant items agree with this table: receiving item `0x37` sets pendant bit 
 | `link_hearts_filler` | `$7EF372` | u8 | Health still to be added by the refill animation (eighths). | `src/variables.h:1105` `link_hearts_filler`; `src/hud.c:371` `Hud_RefillLogic` |
 | `link_magic_power` | `$7EF36E` | u8 | Magic, 0..`0x80` (128 = full meter). | `src/variables.h:1101` `link_magic_power`; `src/hud.c:371` `Hud_RefillLogic` |
 | `link_magic_filler` | `$7EF373` | u8 | Magic still to be added. | `src/variables.h:1106` `link_magic_filler` |
-| `link_magic_consumption` | `$7EF37B` | u8 | 0 normal, 1 half, 2 quarter magic cost (selects a column of `kLinkItem_MagicCosts`). | `src/variables.h:1113` `link_magic_consumption`; `src/player.c:3452` `LinkCheckMagicCost` |
+| `link_magic_consumption` | `$7EF37B` | u8 | 0 normal, 1 half, 2 quarter magic cost (selects a column of `kLinkItem_MagicCosts`). At 1 or more the HUD draws "1/2" above the magic meter. | `src/variables.h:1113` `link_magic_consumption`; `src/player.c:3452` `LinkCheckMagicCost`; `src/hud.c:1391` `Hud_Update_Magic` |
 | `link_rupees_goal` | `$7EF360` | u16 | Rupee total the counter is moving toward (pickups add here). | `src/variables.h:1092` `link_rupees_goal`; `src/sprite.c:1371` `Sprite_HandleAbsorptionByPlayer` |
 | `link_rupees_actual` | `$7EF362` | u16 | Rupees shown on the HUD; steps by 1 per frame toward the goal. Max 999 (9999 with `kFeatures0_CarryMoreRupees`). | `src/variables.h:1093` `link_rupees_actual`; `src/hud.c:371` `Hud_RefillLogic`; `src/hud.c:367` `MaxRupees` |
 | `link_item_bombs` | `$7EF343` | u8 | Bomb count. Max from `kMaxBombsForLevel[link_bomb_upgrades]` (10..50). | `src/variables.h:1067` `link_item_bombs`; `src/hud.c:26` `kMaxBombsForLevel` |
@@ -300,6 +300,9 @@ The pendant items agree with this table: receiving item `0x37` sets pendant bit 
 | `link_num_keys` | `$7EF36F` | u8 | Small keys for the current dungeon; `0xFF` outside dungeons (HUD shows nothing). Loaded from and saved to `link_keys_earned_per_dungeon`. | `src/variables.h:1102` `link_num_keys`; `src/dungeon.c:6420` `Module_PreDungeon`; `src/hud.c:1352` `Hud_RebuildIndoor`; `src/dungeon.c:7901` `SaveDungeonKeys` |
 | `hud_cur_item` | `$7E0202` | u8 | Selected Y item slot 1–20 (`(&link_item_bow)[hud_cur_item - 1]` is the owned level). | `src/variables.h:189` `hud_cur_item`; `src/hud.c:914` `Hud_GetIconForItem` |
 | `hud_floor_changed_timer` | `$7E04A0` | u8 | Non-zero while the floor indicator is shown. | `src/variables.h:484` `hud_floor_changed_timer`; `src/hud.c:301` `Hud_FloorIndicator` |
+| `super_bomb_indicator_unk2` | `$7E04B4` | u8 | The overworld countdown drawn under the hearts, about a second each: the digging game (set to 30, drawn from 29) and a set-down super bomb (3). `0xFE` and `0xFF`: none. `super_bomb_indicator_unk1` (`$7E04B5`) counts the frames of each second (62). | `src/variables.h:494` `super_bomb_indicator_unk2`; `src/hud.c:340` `Hud_SuperBombIndicator`; `src/overworld.c:777` |
+
+How the HUD shows these values, and so how the HUD keys say them (`docs/UI_SCREENS.md`, "Top-of-screen display"): health rounded up to a half heart, `(link_health_current + 3) & ~3`; magic in 16 steps, `(link_magic_power + 7) >> 3`; `link_rupees_actual`, not the goal.
 
 The low-health beep plays while `link_health_current < kMaxHealthForLevel[link_health_capacity >> 3]` (`src/hud.c:28` `kMaxHealthForLevel`, `src/hud.c:371` `Hud_RefillLogic`).
 

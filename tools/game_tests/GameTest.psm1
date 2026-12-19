@@ -38,6 +38,7 @@ $Keys = @{
   A = 0x58; B = 0x5A; X = 0x53; Y = 0x41; L = 0x43; R = 0x56      # SNES buttons: x, z, s, a, c, v
   Start = 0x0D; Select = 0xA1                                       # Enter, Right Shift
   End = 0x23; Home = 0x24                                           # mod: describe, repeat
+  HudLife = 0x48; HudRupees = 0x52; HudItem = 0x49; HudAmmo = 0x42  # mod: H, R, I, B (the HUD keys)
   ReplayTurbo = 0x54; StopReplay = 0x4C                             # T, L
   Ch1 = 0x31; Ch2 = 0x32; Ch3 = 0x33; Ch4 = 0x34; Ch5 = 0x35; Ch6 = 0x36; Ch7 = 0x37
   Ch8 = 0x38; Ch9 = 0x39; Ch10 = 0x30; Ch11 = 0xBD; Ch12 = 0xBB; Ch13 = 0x08   # LoadRef / ReplayRef keys

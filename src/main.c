@@ -660,6 +660,10 @@ static void HandleCommand_Locked(uint32 j, bool pressed) {
     case kKeys_AccRepeat: Access_Command(kAccessCmd_Repeat); break;
     case kKeys_AccStopSpeech: Access_Command(kAccessCmd_StopSpeech); break;
     case kKeys_AccDescribe: Access_Command(kAccessCmd_Describe); break;
+    case kKeys_AccLife: Access_Command(kAccessCmd_Life); break;
+    case kKeys_AccRupees: Access_Command(kAccessCmd_Rupees); break;
+    case kKeys_AccItem: Access_Command(kAccessCmd_Item); break;
+    case kKeys_AccAmmo: Access_Command(kAccessCmd_Ammo); break;
     default: assert(0);
     }
   }

@@ -140,6 +140,26 @@ Start in normal play opens it (`Module09_00_PlayerControl`, `src/overworld.c`; `
 - The describe key reads the item and its row and column, then the equipment box, the ability-box items, the progress box, the dungeon items or heart pieces, and the abilities.
 - The mod mirrors `Hud_DoWeHaveThisItem`, `Hud_GetItemPosition`, `GetCurrentItemButtonIndex` and `CheckPalaceItemPosession` instead of calling them. They only read, but some are `static` upstream and so not reachable; copying them keeps upstream unchanged and means the item menu calls no game code.
 
+## Top-of-screen display (HUD)
+
+The display along the top of the screen in play. `Hud_Rebuild` (`src/hud.c:1464`) draws all of it into `hud_tile_indices_buffer`, which NMI copies to the BG3 layer, whenever something on it changes. Left to right:
+
+| Part | Drawn by | What it shows |
+|---|---|---|
+| Magic meter | `Hud_Update_Magic` (`:1391`), `kUpdateMagicPowerTilemap` (`:220`) | A vertical green bar of 16 steps. `(link_magic_power + 7) >> 3` steps are filled (power 0 to `0x80`), so any magic shows at least one. With `link_magic_consumption` 1 or more, three tiles above it draw "1/2"; the Mad Batter sets 1 after messages `0x110` and `0x111` (`src/sprite_main.c`, the batter's code). |
+| Item box | `Hud_UpdateItemBox` (`:1358`) | The picture of the Y item, `hud_cur_item`, from `Hud_GetIconForItem`; for the bottle, the selected bottle's contents. Empty with no item. With `ItemSwitchLR`, still only the Y item. |
+| Counters | `Hud_Update_Inventory` (`:1405`) | Pictures with digits beneath: rupees (`link_rupees_actual`, three digits, four with `CarryMoreRupees`), bombs (`link_item_bombs`, two), arrows (`link_num_arrows`, two) and small keys (`link_num_keys`, one). The rupee, bomb and arrow counters are always drawn, with leading zeros. The key counter and its picture are left blank while `link_num_keys` is `0xFF`: outside dungeons, set by `Hud_RebuildIndoor` (`:1352`) for other indoor places. With `link_item_bow` 3 or 4 (the silver bow), the arrows' picture is replaced with silver arrows. With `ShowMaxItemsInYellow`, a counter at its maximum (`MaxRupees`, `kMaxBombsForLevel`, `kMaxArrowsForLevel`) is drawn in yellow. |
+| Life meter | `Hud_Update_Hearts` (`:1383`), `Hud_UpdateHearts_Inner` | The label "- LIFE -" (`kHudTilemapRightPart`), then one empty heart per container (`link_health_capacity`, eighths), ten to a row. Over them, the health rounded up to a half heart, `(link_health_current + 3) & ~3`, drawn as full and half hearts. |
+
+On the right, under the life meter (columns 25 and 26, rows 3 and 4 of the layer; the second row of hearts is row 2), two things take turns in the same four tiles, each character one tile wide and two high, with no label:
+
+- **The floor label** in dungeons, "1F", "B1" and so on, for a few seconds after reaching a floor (`Hud_FloorIndicator`, `:301`, while `hud_floor_changed_timer` counts).
+- **A countdown** in the overworld (`Hud_SuperBombIndicator`, `:340`), called from overworld player control while `super_bomb_indicator_unk2` isn't `0xFF` (`src/overworld.c:777`). The value is the number drawn, each shown for 62 frames, about a second; `0xFE` and `0xFF` mean none. It counts only in player control, so it stops while a message or the item menu is open. The digging game sets 30 with no frames left, so the first number drawn is 29 (`Sprite_D5_DigGameGuy`, `src/sprite_main.c`). A super bomb set down by Link sets 3 for 187 frames (`Follower_NoTimedMessage`, `src/tagalong.c`), and explodes when it reaches 0, about 5 seconds in all; from 1 the bomb flashes. Stepping back onto the bomb after 64 frames picks it up and clears the number. Going indoors (`Module_PreDungeon`), the Magic Mirror (`HandleFollowersAfterMirroring`) and landing from a knock off a ledge (`src/player.c`) clear it too. Nothing else in the game uses it. The maze race keeps its time elsewhere (`word_7FFE00`) and never draws it.
+
+**When it is on screen** (`HudShown`, `src/access/status.c`): in play, indoors and outdoors (modules 7, 9 and 11), and over the text box, the item menu, the Select menu and potions (module 14), and during loads, the iris at doorways, falls, game over and the boss victories (modules 6, 8, 10, 15 to 19, 21 to 23). The world map, the dungeon map and the flute's map (module 14, submodules 7, 3 and 10) cover it. The title, file select, the attract story, spawn select and the ending have none. The game-over screen is listed from the code only: module 18 keeps the BG3 layer on (`TM_copy = 20`, `src/messaging.c`, `GameOver_IrisWipe`) (inferred, to be checked on screen).
+
+The mod reads the values above and mirrors the rounding, rather than reading the tiles (`src/access/status.c`; wording in `docs/SPEECH_RULES.md`, "HUD keys" and "Countdowns").
+
 ## Maps and flute
 
 | Screen | Entry | Cursor / state |

@@ -90,7 +90,7 @@ Added 2026-12-09, awaiting the owner's review. The menu Start opens in play (`do
 - **With `ItemSwitchLR` on** (`[Features]`, off by default), the button is named first: "X button, Hookshot, row 1, column 3" (the flashing circle marks that button's item), and an empty one is "Not assigned", with no row or column. Moving an item with Y held says "Moved to row 2, column 3". This is always the Y item's new place, even with L or R also held, because the game moves the Y item then. In the bottle box, holding X, L or R says that button's item, because the selected-item box then shows it ("X button, Not assigned"), and releasing it says the Y bottle again. Up and Down there still change the Y bottle, and say it ("Magic Medicine, bottle 4 of 4"), as the ring on the bottles moves. Left or Right there with the button held change the Y item and close the box, but the screen still shows the held button's item, so that is said again ("X button, Not assigned"); the new Y item is said when the button is released, as the screen then shows it.
 - **Closing** says nothing (owner, 2026-12-10): the game's closing sound is something a player learns quickly; revisit if players ask for it. The menu with no items closes on Start, Select, B, Y or any direction, and that close plays no sound (`Hud_ChooseNextMode`, `src/hud.c:539`); the owner chose "No items" when it opens and nothing when it closes (2026-12-10).
 - `Verbosity` 2 adds the keys when the menu opens: Left and Right (or the directions), Start, Select once the game can be saved, and with `ItemSwitchLR` on, holding X, L, R or Y. With no items: "Start, Select, B, Y or a direction closes it."
-- **The describe key** is temporary: the owner will streamline it (2026-12-10). For now it reads the whole menu, most important first:
+- **The describe key** is temporary: the owner will streamline it (2026-12-10), most likely when End is revisited in the navigation milestone (2026-12-19). For now it reads the whole menu, most important first:
   1. the item, with its row and column in the 4-by-5 grid;
   2. sword, shield and mail;
   3. boots, gloves, flippers and the Moon Pearl, if any, in the order the menu draws them;
@@ -112,7 +112,7 @@ Added 2026-12-09, awaiting the owner's review. The menu Start opens in play (`do
 
 ## Pickups
 
-Decided by the owner on 2026-12-10, built 2026-12-11 (`src/access/pickups.c`). Before, the mod spoke only dialogue, so pickups with no message were heard only as the game's sounds (`docs/TEXT_SYSTEM.md`, "Open questions"). Each pickup below gets a short string, said when Link gets it: as he touches it, or for a chest item as he holds it up, when its message would appear. The strings queue behind other speech ("Status messages queue", above); two pickups in the same frame are said as one line, "Green rupee, Heart". Nothing is added where the game shows a message: the chests of 3 and 10 bombs (`0x6A`), pieces of heart, the big key, and shop purchases, where the shopkeeper speaks. The wish pond and the Pikit have rows of their own (below; owner, 2026-12-11). The strings follow what a sighted player sees on the item's picture; totals stay on the top-of-screen display, which the status (HUD) command will read.
+Decided by the owner on 2026-12-10, built 2026-12-11 (`src/access/pickups.c`). Before, the mod spoke only dialogue, so pickups with no message were heard only as the game's sounds (`docs/TEXT_SYSTEM.md`, "Open questions"). Each pickup below gets a short string, said when Link gets it: as he touches it, or for a chest item as he holds it up, when its message would appear. The strings queue behind other speech ("Status messages queue", above); two pickups in the same frame are said as one line, "Green rupee, Heart". Nothing is added where the game shows a message: the chests of 3 and 10 bombs (`0x6A`), pieces of heart, the big key, and shop purchases, where the shopkeeper speaks. The wish pond and the Pikit have rows of their own (below; owner, 2026-12-11). The strings follow what a sighted player sees on the item's picture; totals stay on the top-of-screen display, which the HUD keys read ("HUD keys", below).
 
 | Pickup | Spoken | Why |
 |---|---|---|
@@ -129,7 +129,37 @@ Decided by the owner on 2026-12-10, built 2026-12-11 (`src/access/pickups.c`). B
 | An item the wish pond hands back unchanged | The item's name, as the pond's picker said it: "Bow and Arrows, 30 arrows" | The fairy's message before it (`0x14D`, or `0x8E` if the player said no) doesn't name the item, and it comes back without being held up and without an item message. An upgrade needs nothing: the fairy's message after it names it (`0x8F` to `0x93`). Thrown bombs come back as receipt `0x27`, which here gives no bomb (the game only restores the ones thrown), so they are said as "Bomb", not "1 bomb". |
 | Small key, from a chest or on the floor | "Small key" | Like the hearts: a key picture with no number. The count is on the top-of-screen display, inside dungeons. |
 
-Potions need no string: drinking one shows no message to a sighted player either. The refill is shown on the top-of-screen display, hearts filling one by one with a tick each, or the magic bar rising with fast ticks; with hearts or magic already full, nothing changes and the error sound plays (`LinkItem_Bottle`, `src/player.c`). The status (HUD) command will read hearts and magic.
+Potions need no string: drinking one shows no message to a sighted player either. The refill is shown on the top-of-screen display, hearts filling one by one with a tick each, or the magic bar rising with fast ticks; with hearts or magic already full, nothing changes and the error sound plays (`LinkItem_Bottle`, `src/player.c`). The H key reads hearts and magic ("HUD keys", below).
+
+## HUD keys (top of screen)
+
+Decided by the owner on 2026-12-19 and built the same day (`src/access/status.c`). A sighted player can glance at the display along the top of the screen at any moment of play (what is drawn, and when: `docs/UI_SCREENS.md`, "Top-of-screen display"). The mod splits that glance into four keys, one for each question a player asks, so that each answer is short. The first version read everything on one key, Delete; the owner replaced it. Each key interrupts. On a controller they are the right trigger held with the D-pad.
+
+| Key | Controller | Says |
+|---|---|---|
+| H | Right trigger + up | Hearts and magic: "Life: 3 and a half hearts of 5. Magic: 75%." While a countdown runs, the time left comes first: "Timer: 12. Life: ..." |
+| R | Right trigger + down | Rupees: "120 rupees." |
+| I | Right trigger + left | The item on the Y button, with its count if it has one: "Hookshot.", "Bomb, 10." |
+| B | Right trigger + right | What Link uses up: "10 bombs, 25 arrows.", and in dungeons ", 2 keys" |
+
+- **Life**, the meter's own label ("LIFE"), is said as drawn (wording kept by the owner for now, 2026-12-19). The game draws health in half hearts, rounding up, so health of 2 hearts and 5 eighths shows, and is said, as 3 hearts. Under one heart it is "half a heart". The containers are a bare number: "of 5".
+- **Magic** is a percentage of the meter, the way screen readers say a progress bar (decided by the owner over words such as "about half"). The meter fills in 16 steps, so the figure moves in steps of about 6 (6%, 13%, 19% and so on), and any magic at all shows as one step. Once the Mad Batter has halved the cost (messages `0x110`, `0x111`), "1/2" is drawn above the meter, said as part of the label: "Half magic: 75%." (decided by the owner; at first "Magic: 75%, half", which sounded like the amount). What it means is left to the player, as on screen: the batter's message makes it sound like a curse, and nothing on the display explains it.
+- **The item** uses the item menu's names and counts. A bottle is named alone, "Life Medicine in a bottle", because the box shows one bottle. An empty box is "No item."
+- **The counts** are digits, said even at zero, because they are always drawn. With the silver bow the arrows' picture turns silver: "25 silver arrows". The key counter is drawn only in dungeons, so keys are said only there, "0 keys" included. With `[Features] ShowMaxItemsInYellow = 1` (off by default) a counter at its maximum is drawn in yellow, said with "full": "50 bombs full".
+- **Where the display isn't drawn** (the world map, the dungeon map, the flute's map, and the title, file select, the attract story, spawn select and the ending), each key says "Status not shown."
+- **The describe key** (End) no longer says health in play, because H does: just "Indoors." or "Outdoors, dark world." What it says in play is provisional: the owner will most likely revisit End in the navigation milestone (2026-12-19).
+- **Still to decide:** the dungeon floor label ("B1", "1F"), drawn for about 3 seconds as Link changes floors. It appears on its own, so the plan is to speak it on its own too, once its wording is chosen.
+
+## Countdowns
+
+Decided by the owner on 2026-12-19 and built the same day (`Status_Tick`, `src/access/status.c`). A bare number appears under the hearts in two places only, both outdoors; nothing in the game makes a sound as it counts. "Timer" is the mod's word, because a number alone would make no sense when spoken.
+
+- **The super bomb**, once Link sets it down: "Timer: 3.", "2.", "1.", each as it changes on screen, then nothing, because the blast is heard. The 3 stays about 3 seconds and the others about 1. These interrupt: a number is no use late.
+- **The digging game:** "Timer: 29." (the first number drawn; the game never draws its 30), then only "20.", "10." and "5.", so they don't talk over what Link digs up. The first interrupts, because the man's message has already been closed, and waiting behind it would make the number false (confirmed by the owner, 2026-12-19); the others queue behind pickups and the HUD keys. At 0 the man's message is read, and the mod adds nothing.
+- **Cut short**, the number vanishing before it runs out: "Timer stopped." Link picked the bomb up again by stepping back onto it, went indoors, used the Magic Mirror, or was knocked off a ledge.
+- H says the time left at any moment, first.
+- **Nothing for the maze race:** the game counts but never shows the time, so a sighted player can't see it either. Its messages give the limit and the result.
+- **Later:** a ticking sound from where the bomb lies, once the mod can place sounds (the navigation milestone), and then whether the spoken numbers are still needed.
 
 ## Never
 

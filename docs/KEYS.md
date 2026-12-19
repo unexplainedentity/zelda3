@@ -36,7 +36,7 @@ Sources: `zelda3.ini` `[KeyMap]` (line 141) and `[GamepadMap]` (line 185); built
 | Ctrl+Up / Ctrl+Down | Window bigger / smaller |
 | Shift+= / Shift+- | Volume up / down |
 | F | Show performance (built-in default, not in the ini) |
-| R | Switch renderer (built-in default, not in the ini) |
+| Shift+R | Switch renderer (R until 2026-12-19) |
 | W | Cheat: refill life |
 | Shift+W | Cheat: equipment (built-in default, not in the ini) |
 | O | Cheat: keys |
@@ -65,10 +65,16 @@ Treat these keys as taken: we may enable them for testing (`docs/TESTING.md`).
 | Key | Controller | Command (ini name) | What it does |
 |---|---|---|---|
 | Home | Hold left trigger + A | `AccRepeat` | Repeat the last thing spoken |
-| End | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors and health. In the item menu: the item and its place in the grid, then equipment, progress and abilities. |
+| End | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors. In the item menu: the item and its place in the grid, then equipment, progress and abilities. |
 | Left Ctrl | Hold left trigger + B | `AccStopSpeech` | Stop speech |
+| H | Hold right trigger + D-pad up | `AccLife` | Hearts and magic, with the time left first while a countdown runs |
+| R | Hold right trigger + D-pad down | `AccRupees` | Rupees |
+| I | Hold right trigger + D-pad left | `AccItem` | The item on the Y button |
+| B | Hold right trigger + D-pad right | `AccAmmo` | Bombs and arrows, and keys in dungeons |
 
-The left trigger does nothing in the game, so it is the mod's modifier on a controller.
+The triggers do nothing in the game, so they are the mod's modifiers on a controller (owner, 2026-12-19): the **left trigger** for speech and "where am I", the **right trigger** for the top-of-screen display (`docs/SPEECH_RULES.md`, "HUD keys"), and **both together** kept for later, such as navigation.
+
+While the right trigger is held, a direction newly pressed on the D-pad reads the display and doesn't move Link. The left stick still moves him, and a direction already held keeps working, because a release goes to the same command as its press (`HandleGamepadInput`, `src/main.c`).
 
 ## Keys the screen reader uses
 
@@ -85,9 +91,9 @@ These belong to NVDA, or to Windows, while the game has focus. Don't bind them f
 
 ## Free keys (not bound by anything above)
 
-Page Up, Page Down, Delete, F11, F12, Space, Right Ctrl, the letters B D E G H I J M N Q U Y, and the punctuation keys `;` `'` `[` `]` `\` `/` `,` `.` and the backquote.
+Page Up, Page Down, Delete, F11, F12, Space, Right Ctrl, the letters D E G J M N Q U Y, and the punctuation keys `;` `'` `[` `]` `\` `/` `,` `.` and the backquote.
 
-On a controller: hold the left trigger with any button other than A, Y and B; the right trigger (alone or held with a button); both stick clicks; Guide.
+On a controller: hold the left trigger with any button other than A, B and Y; hold the right trigger with any button other than the D-pad; hold both triggers with any button; either trigger alone; both stick clicks; Guide.
 
 ## Change log
 
@@ -96,3 +102,4 @@ On a controller: hold the left trigger with any button other than A, Y and B; th
 | 2026-12-07 | First version. Mod keys Home, End, Left Ctrl; controller chords with the left trigger. |
 | 2026-12-09 | End in the item menu reads the item, equipment, progress and abilities. No binding changed. |
 | 2026-12-09 | Ctrl and Alt with Narrator noted. Under Narrator, Alt+F4 now closes the game and Alt+Enter switches fullscreen (mod hook and filter); no binding changed. |
+| 2026-12-19 | The HUD keys, decided by the owner: H (`AccLife`), R (`AccRupees`), I (`AccItem`) and B (`AccAmmo`), with the right trigger + D-pad up, down, left and right. The renderer switch moved from R to Shift+R to free R. End no longer says health in play; the owner will most likely revisit End in the navigation milestone. (The same day a single status key, Delete and left trigger + X, was tried and removed before any release.) |

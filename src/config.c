@@ -39,11 +39,11 @@ static const uint16 kDefaultKbdControls[kKeys_Total] = {
   // CheatLife, CheatKeys, CheatEquipment, CheatWalkThroughWalls
   _(SDLK_w), _(SDLK_o), S(SDLK_w), C(SDLK_e),
   // ClearKeyLog, StopReplay, Fullscreen, Reset, Pause, PauseDimmed, Turbo, ReplayTurbo, WindowBigger, WindowSmaller, DisplayPerf, ToggleRenderer
-  _(SDLK_k), _(SDLK_l), A(SDLK_RETURN), C(SDLK_r), S(SDLK_p), _(SDLK_p), _(SDLK_TAB), _(SDLK_t), N, N, _(SDLK_f), _(SDLK_r),
+  _(SDLK_k), _(SDLK_l), A(SDLK_RETURN), C(SDLK_r), S(SDLK_p), _(SDLK_p), _(SDLK_TAB), _(SDLK_t), N, N, _(SDLK_f), S(SDLK_r),  // ACCESS: ToggleRenderer was R, now AccRupees
   // VolumeUp, VolumeDown
   N, N,
-  // ACCESS: AccRepeat, AccStopSpeech, AccDescribe (docs/INPUT.md)
-  _(SDLK_HOME), _(SDLK_LCTRL), _(SDLK_END),
+  // ACCESS: AccRepeat, AccStopSpeech, AccDescribe, AccLife, AccRupees, AccItem, AccAmmo (docs/INPUT.md)
+  _(SDLK_HOME), _(SDLK_LCTRL), _(SDLK_END), _(SDLK_h), _(SDLK_r), _(SDLK_i), _(SDLK_b),
 };
 #undef _
 #undef A
@@ -65,6 +65,7 @@ static const KeyNameId kKeyNameId[] = {
   S(ClearKeyLog), S(StopReplay), S(Fullscreen), S(Reset),
   S(Pause), S(PauseDimmed), S(Turbo), S(ReplayTurbo), S(WindowBigger), S(WindowSmaller), S(VolumeUp), S(VolumeDown), S(DisplayPerf), S(ToggleRenderer),
   S(AccRepeat), S(AccStopSpeech), S(AccDescribe),  // ACCESS
+  S(AccLife), S(AccRupees), S(AccItem), S(AccAmmo),  // ACCESS
 };
 #undef S
 #undef M

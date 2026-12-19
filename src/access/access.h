@@ -35,6 +35,10 @@ enum {
   kAccessCmd_Repeat,
   kAccessCmd_StopSpeech,
   kAccessCmd_Describe,
+  kAccessCmd_Life,
+  kAccessCmd_Rupees,
+  kAccessCmd_Item,
+  kAccessCmd_Ammo,
 };
 void Access_Command(int cmd);
 

@@ -296,7 +296,7 @@ From `kDefaultKbdControls` (`src/config.c:24-42`) and `zelda3.ini` `[KeyMap]` (`
 | Alt+Return, Ctrl+R | Fullscreen, reset |
 | Shift+P, P | Pause, pause dimmed |
 | Tab, T | Turbo (hold), replay turbo (toggle) |
-| F, R | Display perf, toggle renderer (code defaults; not listed in the ini) |
+| F, Shift+R | Display perf, toggle renderer (Shift+R is in the ini; upstream's default was R, which the mod now uses) |
 | Ctrl+Up, Ctrl+Down | Window bigger/smaller (ini only; no code default) |
 | Shift+=, Shift+- | Volume up/down (ini only; no code default) |
 | 1-0, -, =, Backspace (and Ctrl+ variants) | LoadRef / ReplayRef, only if uncommented in the ini |

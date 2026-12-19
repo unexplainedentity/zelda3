@@ -15,11 +15,11 @@ Base: upstream commit `45a149d8` (2026-10-02).
 | `src/main.c` (`main`) | `Access_Init()` after gamepads are opened, before the main loop | Speech starts once the window exists (Prism's UIA backend needs it) |
 | `src/main.c` (`main`) | `Access_Tick()` after `ZeldaRunFrame` / `SDL_UnlockMutex`, and in the `g_paused` branch | Per-frame screen tracking, outside the audio lock |
 | `src/main.c` (`main`) | `Access_Shutdown()` before SDL cleanup | Release Prism |
-| `src/main.c` (`HandleCommand_Locked`) | `case kKeys_AccRepeat/AccStopSpeech/AccDescribe` | Mod commands (`docs/INPUT.md`) |
-| `src/config.h` | `kKeys_AccRepeat`, `kKeys_AccStopSpeech`, `kKeys_AccDescribe` before `kKeys_Total` | Rebindable mod commands |
+| `src/main.c` (`HandleCommand_Locked`) | `case kKeys_AccRepeat/AccStopSpeech/AccDescribe/AccLife/AccRupees/AccItem/AccAmmo` | Mod commands (`docs/INPUT.md`); the last four added 2026-12-19 |
+| `src/config.h` | `kKeys_AccRepeat`, `kKeys_AccStopSpeech`, `kKeys_AccDescribe`, `kKeys_AccLife`, `kKeys_AccRupees`, `kKeys_AccItem`, `kKeys_AccAmmo` before `kKeys_Total` | Rebindable mod commands |
 | `src/config.c` | `#include "access/access.h"` | `AccessConfig_Handle` |
-| `src/config.c` (`kDefaultKbdControls`) | Explicit `N, N` for VolumeUp/Down, then Home, Left Ctrl, End | Default keys for the mod commands |
-| `src/config.c` (`kKeyNameId`) | `S(AccRepeat), S(AccStopSpeech), S(AccDescribe)` | Ini names |
+| `src/config.c` (`kDefaultKbdControls`) | Explicit `N, N` for VolumeUp/Down, then Home, Left Ctrl, End, H, R, I, B. `ToggleRenderer` is Shift+R instead of R (2026-12-19) | Default keys for the mod commands; R reads rupees, and a duplicate key is dropped |
+| `src/config.c` (`kKeyNameId`) | `S(AccRepeat), S(AccStopSpeech), S(AccDescribe), S(AccLife), S(AccRupees), S(AccItem), S(AccAmmo)` | Ini names |
 | `src/config.c` (`FindCmdForGamepadButton`) | Choose the matching entry with the most modifiers, not the first | Makes `L2+A` chords win over plain `A` regardless of ini order (`docs/INPUT.md` §3) |
 | `src/config.c` (`GetIniSection`, `HandleIniConfig`) | `[Accessibility]` = section 6, forwarded to `AccessConfig_Handle` | Mod settings |
 | `src/messaging.h` | `kTextCmd_*` enum, `kTextCommandStart_US`, `kTextDictBase`, `TEXTCMD_*` macros moved here from `messaging.c`; `Text_DecodeCmd` declared | The mod decodes `messaging_text_buffer` with the game's own definitions |
@@ -32,7 +32,7 @@ Base: upstream commit `45a149d8` (2026-10-02).
 | `src/select_file.c` | `kNamePlayer_Tab3` moved from inside `NameFile_DoTheNaming` to file scope (no longer `static`) | The mod reads the naming grid |
 | `src/select_file.h` | `extern const int8 kNamePlayer_Tab3[128];` | Same |
 | `src/hud.c` (`Hud_EquipItemAbove`) | From item 0, Up steps one slot at a time instead of a row, as `Hud_EquipItemBelow` does since upstream `2e23116` | Upstream bug: with `[Features] ItemSwitchLR`, Up from an unassigned X, L or R looped forever when nothing was owned in column 1, and the game hung (`docs/UI_SCREENS.md`, "Pause / item menu"). Item 0 exists only with `ItemSwitchLR`, so the game without it is unchanged |
-| `zelda3.ini` | `AccRepeat/AccStopSpeech/AccDescribe` in `[KeyMap]` and `[GamepadMap]`; new `[Accessibility]` section | Defaults and settings |
+| `zelda3.ini` | `AccRepeat/AccStopSpeech/AccDescribe/AccLife/AccRupees/AccItem/AccAmmo` in `[KeyMap]` and `[GamepadMap]`; `ToggleRenderer = Shift+r`; new `[Accessibility]` section | Defaults and settings |
 | `.gitignore` | `/build/`, `/access_speech.log` | CMake output; speech log contains game text |
 
 Files added by the mod (not upstream): `CMakeLists.txt`, `CLAUDE.md`, `docs/`, `src/access/`, `tools/`.

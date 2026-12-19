@@ -16,6 +16,7 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/write_guard.c`, `write_guard.h` | The write guard: checks hard rule 1 around every mod entry point (see "Write guard"). |
 | `src/access/screens_items.c`, `screens_items.h` | The item menu (Start in play): `ItemMenu_Tick`, called by `Access_Tick` while module `0x0E` submodule 1 runs, and `ItemMenu_Describe` for the describe key. |
 | `src/access/pickups.c`, `pickups.h` | Pickups the game shows without a message (rupees, bombs, arrows, hearts, magic jars, fairies, small keys, boss heart containers): the hooks `Access_OnAbsorb`, `Access_OnItemReceipt` and `Access_OnRupeeTile` note them, and `Pickups_Tick`, called by `Access_Tick`, speaks them (`docs/SPEECH_RULES.md`, "Pickups"). |
+| `src/access/status.c`, `status.h` | The HUD keys (`AccLife`, `AccRupees`, `AccItem`, `AccAmmo`): `Status_SayLife` and the rest read the top-of-screen display, mirroring how `src/hud.c` draws it (`docs/SPEECH_RULES.md`, "HUD keys"). `Status_Tick`, called by `Access_Tick`, speaks the countdowns. The Y item's name comes from `ItemMenu_AddHudItem` in `screens_items.c`. |
 | `src/access/screens_*.c` | One file per screen family. `screens_items.c` is the first; the others (file select, naming, dialogue) move out of `access.c` when it grows too large. |
 | `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |
 | `CMakeLists.txt` | Build; globs `src/access/*.c`. |
