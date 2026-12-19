@@ -1,6 +1,6 @@
 # Project plan
 
-This is the owner's plan for the project, written on 2026-12-03 and added here on 2026-12-11 in the owner's words, unchanged; only headings and blank lines were added. It is the source of the project's requirements. This copy is the one to keep up to date: when the scope or the order of goals changes, change it here. Decisions made since the plan are in `SPEECH_RULES.md` ("Decided") and the progress so far in `README.md` ("Status").
+This is the owner's plan for the project, written on 2026-12-03 and added here on 2026-12-11 in the owner's words, unchanged; only headings and blank lines were added. Goals added since then are dated. It is the source of the project's requirements. This copy is the one to keep up to date: when the scope or the order of goals changes, change it here. Decisions made since the plan are in `SPEECH_RULES.md` ("Decided") and the progress so far in `README.md` ("Status").
 
 ## Plan:
 
@@ -53,3 +53,7 @@ This could take a substantial amount of work, based on what kinds of handling we
 This will happened once the game is in a solid state of playability. There will probably not be much work to handle, since I expect cutscenes to be fairly minimal for the era.
 
 ### 5) Any leftovers, code we can make more efficient, etc.
+
+### 6) Translations (potential).
+
+Added 2026-12-19. Translating the mod into other languages is a potential milestone after the main project is done, subject to what sort of demand exists for it then. What it would involve: `ARCHITECTURE.md`, "Notes for later milestones".

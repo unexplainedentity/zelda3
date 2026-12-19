@@ -51,6 +51,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `src/access/screens_items.c`: the item menu (Start in play).
 - `src/access/pickups.c`: pickups shown without a message (rupees, bombs, hearts and so on).
 - `src/access/status.c`: the HUD keys (hearts and magic, rupees, Y item, bombs/arrows/keys) the spoken countdowns and the floor label.
+- `src/access/shops.c`: shops, the items for sale and their prices.
 - `src/access/speech.c`: the Prism wrapper.
 - `src/access/text_decode.c`: dialogue alphabet to UTF-8, pages, choices, names.
 - `docs/`: all documentation.

@@ -9,6 +9,7 @@
 #include "access.h"
 #include "pickups.h"
 #include "screens_items.h"
+#include "shops.h"
 #include "speech.h"
 #include "status.h"
 #include "text_decode.h"
@@ -469,6 +470,7 @@ static void Tick(void) {
   LogModeChange();
   Pickups_Tick();
   Status_Tick();
+  Shops_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
 

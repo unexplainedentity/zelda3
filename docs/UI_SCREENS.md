@@ -172,6 +172,31 @@ The mod reads the values above and mirrors the rounding, rather than reading the
 
 It draws only the map picture and sprites (`TM_copy = 0x11`, so the layer with the HUD and text is off): the eight numbers, each a digit in a round badge (tiles `kBirdTravel_tab1`), the chosen one flashing between its white badge and darker ones (four palettes), and a blinking picture of Link's face, larger than the badges, where Link is. No text, confirmed by pictures of the screen. The map is drawn tilted (mode 7), so the numbers sit a little lower than on the flat picture. The words were checked against both: close-ups of the real screen, where each number touches or sits just below what its words say, and the landing places (`kBirdTravel_LinkXCoord`, `kBirdTravel_LinkYCoord`), each within 51 units, about 3 tiles, of the number's own position. The picture, its tiles and the badges were decoded from the assets file and looked at on 2026-12-19 (`kLightOverworldTilemap`, `kOverworldMapGfx`; a world position is at 128 + position / 16 in the 512-pixel picture). What is drawn at each number is in `docs/SPEECH_RULES.md`, "Flute map". Landing areas, from the positions in `kBirdTravel_x_lo` and the rest: `0x0B`, `0x16`, `0x19`, `0x2C`, `0x2F`, `0x38`, `0x3B`, `0x3F`.
 
+## Shops
+
+Not a menu: the items are sprites in the room, and Link walks up to one and presses A. Checked on 2026-12-19 against the code and the sprite graphics, decoded from the ROM with their palettes.
+
+| Room | Where | Items, left to right, with the price drawn |
+|---|---|---|
+| `0x11F` | Kakariko | Red potion 150, heart 10, bombs 50 |
+| `0x112` | Lake Hylia, and Dark World Death Mountain | The same |
+| `0xFF` | Light World Death Mountain, in an inner part of the cave | The same |
+| `0x10F` | Four Dark World doors (areas `0x42`, `0x56`, `0x58`, `0x75`) | Red potion 150, blue shield 50, bombs 50 |
+| `0x110` | One Dark World door (area `0x5A`) | Red shield 500, bee 10, arrows 30 |
+| `0x109` | The potion shop, by the witch, who is outside | Red potion 120, green 60, blue 160; and not in the row, an orange bag tied with a pink ribbon, with no price |
+| `0x11C` | The bomb shop | A pile of blue bombs, and later a red bomb to its left; no prices |
+
+- **What is drawn:** the item's picture with the price in white digits under it, no names and no rupee sign (`SpriteDraw_ShopItem`, `k*PotionItem_Dmd`, `src/sprite_main.c`). Potions are open pots of coloured liquid. The bombs' and arrows' pictures carry a small "10". The bomb shop's items have no digits at all (`BombShopEntity_Draw`).
+- **The sprites:** type `0xBB` with `sprite_subtype2` 7 to 13 (`SpritePrep_Shopkeeper`), `0xE9` with 2 to 4 (`SpritePrep_PotionShop`) and `0xB5` with 1 and 2 (`SpritePrep_BombShoppe`). The shopkeeper is subtype 0. A sold item's `sprite_state` goes to 0; the pots stay. The row is set out again each time the room loads.
+- **The greeting:** `Shopkeeper_StandardClerk` shows `0x165` (Light World) or `0x15F` (Dark World) by itself once Link is within 96 pixels below him, then sets `sprite_ai_state`. The shopkeepers in the potion shop and the bomb shop speak only when asked.
+- **Buying:** A buys at once (`ShopItem_CheckForAPress`), whichever way Link faces, when his box overlaps the item's, which reaches up to 24 pixels from it. With two items in reach, the bomb pile and the red bomb, the higher sprite slot wins, the pile.
+- **Refusals:** too few rupees `0x17C`, no empty bottle `0x16D` (`0x50` in the potion shop), a shield as good already `0x166`, bombs or arrows full `0x16E`, hearts full the error sound only. In the potion shop, touching a pot with no bottle at all shows `0x4F`.
+
+- **The bag of powder** (`0xE9`, subtype 1, `MagicShopAssistant_SpawnPowder`): 16 pixels left of the shopkeeper and 72 below the pots. It is there once the witch has been given the mushroom and Link has left the area and come back, until he takes it. A takes it at once, free (`Sprite_BagOfPowder`), with message `0x56`.
+- **Checked for others, 2026-12-19:** every place the game takes rupees. The digits drawn match what is charged for all ten priced items. The bottle seller, King Zora, the smiths, Kiki, the storyteller, the archery and digging games and the chest games give their price in a message, and the fortune teller names his afterwards. Both shops' drawing tables (`kShopKeeper_ItemWithPrice_Dmd`, `kBombShopEntity_Dmd`) are byte for byte in the US ROM (`$9E:F3B6`, `$9E:E296`).
+
+Wording: `docs/SPEECH_RULES.md`, "Shops". Code: `src/access/shops.c`.
+
 ## Save menu (Select), game over, spawn select
 
 These are text-based; see `docs/TEXT_SYSTEM.md` §8. Summary:

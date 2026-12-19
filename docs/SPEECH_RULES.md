@@ -192,6 +192,20 @@ Decided by the owner on 2026-12-19 and built the same day (`kScreen_FluteMap`, `
 - **Flying** says nothing. The describe key repeats the map and the number.
 - `Verbosity` 2 adds the keys when the map opens.
 
+## Shops
+
+Decided by the owner on 2026-12-19 and built the same day (`src/access/shops.c`). A shop sets its items out in a row between Link and the shopkeeper, each with its price in digits under it, and no names (`docs/UI_SCREENS.md`, "Shops"). A sighted player sees the whole row at once. A beside an item buys it at once, with no question, and no message of the ordinary shops ever says a price, so the player needs to know which item they are beside and what it costs.
+
+- **The list, once per visit**, left to right as the items sit on screen: "Red potion, 150 rupees. Heart, 10 rupees. 10 bombs, 50 rupees." The owner chose "rupees" for each over bare numbers, where "heart 10, 10 bombs 50" runs one item's price into the next one's count, and over "heart for 10". It queues behind the shopkeeper's greeting, which he gives by himself as Link comes near, and is said when that message closes. The shopkeepers in the potion shop and the bomb shop don't speak first, so there it is said as Link walks in.
+- **Each item as Link reaches it:** "Heart, 10 rupees." It is said where A would buy the item, up to about a tile away, and it interrupts, because A spends the money at once. It is said once, then again if Link steps away and comes back.
+- **Names** follow the picture and the rules already set: potions by colour, as drawn ("Red potion", "Green potion", "Blue potion"), not the item menu's "Life Medicine" and so on, which would say what each one does before the player has paid or asked (owner, 2026-12-19). The message after buying one makes the link. The shopkeeper in the potion shop says "Red Potion", and what red, green and blue do, when asked (message `0x4E`). "Heart", "10 bombs" and "10 arrows" are as in "Pickups" (the 10 is drawn on the picture), "Blue Shield" and "Red Shield" as in the item menu, and "Bee" as in the game's messages.
+- **The bomb shop draws no prices**, and that is said: "Bombs, no price shown.", and once the red one is for sale "Red bomb, bombs, no prices shown." (owner, 2026-12-19). A sighted player can see that the price is missing, which is a reason to talk to the shopkeeper, who gives it (messages `0x117`, `0x118`). "Super Bomb" is his name for the red one, so the mod leaves it to him.
+- **Nothing is added** when an item is bought or refused, because the shopkeeper's message covers it. A bought item leaves the row, as on screen, and is back on the next visit. A heart with full hearts only plays the error sound, as for a sighted player.
+- **The bag of powder** in the potion shop, free and with no price drawn, is "Bag, no price shown." when Link reaches it, and ends the list as "Bag beside the shopkeeper, no price shown." (owner, 2026-12-19). It is named as drawn; the message when Link takes it names the powder (`0x56`). The place is said because the list otherwise goes by order, and the bag isn't in the row: it is about four and a half tiles nearer the door, so its place in the order would send the player along the pots to look for it. Every other shop item is in its shop's row.
+- **With no bottle, the potion shop's pots** answer Link's touch with message `0x4F` and put him back a step, so the pot is named after that message closes.
+- **Hearing the list again** means leaving and coming back for now. It may go on End when the owner revisits that key (navigation milestone).
+- **Not in a shop row, so not covered:** the chest games, the fortune tellers, the bottle seller, King Zora and other people who ask for rupees say the price in their messages.
+
 ## Never
 
 - Never put information only on screen. Diagnostics go to the console window, the speech log (`access_speech.log`) or speech.

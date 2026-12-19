@@ -24,6 +24,7 @@ These use `GameTest.psm1` and stop at the first step that doesn't match. Each wr
 - **`countdown_check.ps1`**: the spoken countdowns. Replays chapter 7 (the digging game) and chapter 12 (the super bomb) in fast-forward with the normal build and checks that the numbers were said in order. About a minute.
 - **`floor_label_check.ps1`**: the dungeon floor labels, "1F", "B1". Replays a chapter (`-Chapter`, default 1), slows to normal speed for one label and saves a picture of it, then lists every label spoken. About 2 minutes.
 - **`flute_map_check.ps1`**: the flute map. Loads a chapter that ends in the Dark World with the flute, uses the Magic Mirror to reach the Light World, plays the flute, checks all eight numbers both ways, End and a HUD key, then flies to number 4. Saves a picture at each number. About a minute and a half.
+- **`shop_check.ps1`**: shops. Replays chapters 2, 6 and 12 to the potion shop, the Kakariko shop, a Dark World shop and the bomb shop (`-Runs potion,kakariko,dark,bombs`), checks the list in each, then takes control: each item along the row, the bag of powder, stepping away and back, buying the bombs, and the list again on a second visit. Saves a picture of each shop. About two minutes.
 - **`item_menu_sweep.ps1`**: walks the item menu of each chapter given (`-Chapters 3,10,12`), checking row and column on every item, bottle changes without them, and "Do, A button". `-Shots` saves a picture at each step.
 
 ## Older scripts (record what was said; no pass or fail)
@@ -62,6 +63,7 @@ A diagnostic build is a copy of the game's sources, outside the repo, with extra
 - **`decode_hud.py`**: prints the item menu's text tables from `src/hud.c` as letters (item names only).
 - **`receipt_names.py`**: for each picture-only piece of gear, which name words its receipt message uses. It prints only words from its own list.
 - **`itemswitch_up.c`**: a stand-alone copy of the item-cursor code from `src/hud.c`, which shows when Up from an unassigned button never ends. Build it with any C compiler. No game code is linked.
+- **`shops_harness.c`**: links the mod's own `src/access/shops.c` with stand-ins for game memory and speech, and walks Link through all seven shops, including those no replay reaches. Its header has the build command. 49 checks.
 
 ## Test settings (`configs\`)
 
