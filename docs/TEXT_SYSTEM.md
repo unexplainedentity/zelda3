@@ -187,6 +187,7 @@ The variant messages contain only the option lines, with `>` (alphabet 68) at th
 | Game over | `messaging_module = 2` → `RenderText_PostDeathSaveOptions` (`:2125`) draws message 3 at once (3 lines = 3 options). Cursor is `subsubmodule_index` 0–2 in `GameOver_SaveAndOrContinue` (`:747`), not a text choice. 0 = save and continue, 1 = save and quit, 2 = continue without saving (`Death_Func15`, `:777`). | `src/messaging.c` |
 | Spawn select (after loading a save) | messages `0x184`/`0x185`, choice → `kLocationMenuStartPos` | `src/messaging.c` `Module1B_SpawnSelect` (`:382`) |
 | Attract story | `RenderText` with the joypad cleared; pages auto-advance | `src/attract.c` |
+| Ending captions and credits | Not messages: tile numbers in `kEnding0_Data` (captions) and `kEnding_Credits_Text`, drawn through `kEnding_MapData`. Letters run A to Z from `0x00`, `0x1A`, `0x38`, `0x5D` (top half) and `0x83` (bottom half); `0x9F` is a space. The places they name: `PLACE_NAMES.md` | `src/ending.c:2568` `Credits_AddEndingSequenceText`, `:2517` `Credits_AddNextAttribution` |
 
 ## Open questions
 

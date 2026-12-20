@@ -272,7 +272,9 @@ The pendant items agree with this table: receiving item `0x37` sets pendant bit 
 | 10 | Tower of Hera | pendant `0x01` | `0x5B` (the third pendant) |
 | 11 | Thieves' Town | crystal `0x20` | `0x135` |
 | 12 | Turtle Rock | crystal `0x08` | `0x138` |
-| 13 | Ganon's Tower (inferred; not in the 13-entry table) | – | – |
+| 13 | Ganon's Tower (not in the 13-entry table; confirmed by the credits' table and a replay, 2026-12-19) | – | – |
+
+The index changes between 0 and 1 as Link walks between the castle and the sewers, with no new entrance (`src/dungeon.c:2083`). The Sanctuary counts as 0. The names the game itself gives these dungeons, and the "LEVEL" numbers on their maps, are in `PLACE_NAMES.md` section 2.
 
 ### 5.3 Coordinate conventions
 
@@ -339,7 +341,7 @@ The low-health beep plays while `link_health_current < kMaxHealthForLevel[link_h
 | `link_keys_earned_per_dungeon` | `$7EF37C` | – | u8 per dungeon (`index >> 1`): current small keys stored while outside | `src/variables.h:1114` `link_keys_earned_per_dungeon`; `src/dungeon.c:7901` `SaveDungeonKeys` |
 | `sram_progress_indicator` | `$7EF3C5` | – | Story stage. Code compares with 2 (rain stops, `src/overworld.c:729` `OverworldOverlay_HandleRain`) and 3 (`src/messaging.c:777` `Death_Func15`). Usual meaning (inferred): 0 start, 1 sword from uncle, 2 Zelda rescued, 3 Agahnim defeated. 3 is set on leaving Agahnim's room, and the item menu switches from pendants to crystals then. | `src/variables.h:1115` `sram_progress_indicator`; `src/dungeon.c:2504` `PrepareDungeonExitFromBossFight` |
 | `sram_progress_flags`, `sram_progress_indicator_3` | `$7EF3C6`, `$7EF3C9` | – | Further story bit flags (not traced) | `src/variables.h:1116` `sram_progress_flags`; `src/variables.h:1119` `sram_progress_indicator_3` |
-| `savegame_map_icons_indicator` | `$7EF3C7` | – | World-map marker stage; 3 shows pendant markers, 7 crystal markers | `src/variables.h:1117` `savegame_map_icons_indicator`; `src/messaging.c:1513` `OverworldMap_CheckForPendant`; `src/messaging.c:1517` `OverworldMap_CheckForCrystal` |
+| `savegame_map_icons_indicator` | `$7EF3C7` | – | World-map marker stage, 0 to 8; 3 shows pendant markers, 7 crystal markers. What starts each stage and what it marks: `PLACE_NAMES.md` section 4 | `src/variables.h:1117` `savegame_map_icons_indicator`; `src/messaging.c:1513` `OverworldMap_CheckForPendant`; `src/messaging.c:1517` `OverworldMap_CheckForCrystal` |
 | `which_starting_point` | `$7EF3C8` | – | Respawn point index into `kStartingPoint_*` | `src/variables.h:1118` `which_starting_point`; `src/dungeon.c:8292` `Dungeon_LoadEntrance` |
 | `follower_indicator` | `$7EF3CC` | – | Current follower. Set by code: 1 `Zelda_InCell`, 2/3/4 old-man states (`SpritePrep_OldMan_bounce`; transitions in `kTagalong_Tab4`/`kTagalong_Tab5`, `src/tagalong.c:14`), 5 `Uncle_AtHouse`, 6 blind maiden, 7 `Smithy_Frog`, 9 `Sprite_39_Locksmith`, 10 `Kiki_LyingInwait`, 12 `Sprite_B4_PurpleChest`, 13 super bomb (`Sprite_BombShop_SuperBomb`), 14 `Ancilla22_ItemReceipt`; 0 none | `src/variables.h:1121` `follower_indicator`; `src/sprite_main.c:6304` `Zelda_InCell`, `:10917`, `:5712`, `:7399`, `:10041`, `:10623`, `:1507`, `:24221`, `:24295`; `src/ancilla.c:3393` `Ancilla22_ItemReceipt` |
 | `follower_dropped` | `$7EF3D3` | – | Follower left behind (super bomb, purple chest) | `src/variables.h:1126` `follower_dropped` |

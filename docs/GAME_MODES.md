@@ -158,7 +158,7 @@ Practical rule: when `main_module_index == 0x0E`, the underlying gameplay mode i
 
 ### 4.4 Dungeon map (`submodule_index == 3`)
 
-`Module0E_03_DungeonMap` dispatches `kDungMapSubmodules[overworld_map_state]` (`src/messaging.c:1521-1523`; table `src/messaging.c:91`, entries `:92-100`): 0 `DungMap_Backup`, 1 `Module0E_03_01_DrawMap`, 2 `DungMap_LightenUpMap`, 3 `DungeonMap_HandleInputAndSprites` (map is up and interactive), 4 `DungMap_4`, 5 `DungMap_FadeMapToBlack`, 6 `DungeonMap_RecoverGFX`, 7 `ToggleStarTilesAndAdvance`, 8 `DungMap_RestoreOld`. State 1 itself dispatches `kDungMapInit[dungmap_init_state]` (`src/messaging.c:1525-1527`; table `src/messaging.c:71`, entries `:72-76`): `Module0E_03_01_00_PrepMapGraphics`, `Module0E_03_01_01_DrawLEVEL`, `Module0E_03_01_02_DrawFloorsBackdrop`, `Module0E_03_01_03_DrawRooms`, `DungeonMap_DrawRoomMarkers`.
+`Module0E_03_DungeonMap` dispatches `kDungMapSubmodules[overworld_map_state]` (`src/messaging.c:1521-1523`; table `src/messaging.c:91`, entries `:92-100`): 0 `DungMap_Backup`, 1 `Module0E_03_01_DrawMap`, 2 `DungMap_LightenUpMap`, 3 `DungeonMap_HandleInputAndSprites` (map is up and interactive), 4 `DungMap_4`, 5 `DungMap_FadeMapToBlack`, 6 `DungeonMap_RecoverGFX`, 7 `ToggleStarTilesAndAdvance`, 8 `DungMap_RestoreOld`. State 1 itself dispatches `kDungMapInit[dungmap_init_state]` (`src/messaging.c:1525-1527`; table `src/messaging.c:71`, entries `:72-76`): `Module0E_03_01_00_PrepMapGraphics`, `Module0E_03_01_01_DrawLEVEL`, `Module0E_03_01_02_DrawFloorsBackdrop`, `Module0E_03_01_03_DrawRooms`, `DungeonMap_DrawRoomMarkers`. `DrawLEVEL` draws the Dark World dungeons' "LEVEL" heading (`PLACE_NAMES.md` section 3).
 
 ### 4.5 Overworld map (`submodule_index == 7`) and flute menu (`submodule_index == 10`)
 
