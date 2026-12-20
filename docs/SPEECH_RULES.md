@@ -270,10 +270,22 @@ Decided by the owner on 2026-12-19 and built the same day (`kScreen_FluteMap`, `
 | 8 | "8, lake." | Just below the lake, in the corner |
 
 - **A direction only where the picture alone isn't enough** (2, 4 and 5), and by compass, with the top of the map as north: "below the mountain" could sound like the foot of a cliff.
-- **Opening:** "Map. 1, mountain." once the map takes input. "Map" is the mod's word; the game shows no title. The cursor always starts on 1.
+- **Opening:** "Map. You: castle. 1, mountain." once the map takes input ("You" since 2026-12-20, below). "Map" is the mod's word; the game shows no title. The cursor always starts on 1.
 - **Moving** says the new number and interrupts. No "1 of 8", because the numbers already give the place.
-- **Flying** says nothing. The describe key repeats the map and the number.
+- **Flying** says nothing. The describe key repeats the map, the number and then where Link is: "Map. 2, house south of the mountain. You: castle."
 - `Verbosity` 2 adds the keys when the map opens.
+
+**Where Link is.** Decided by the owner on 2026-12-20 and built the same day (`src/access/map_place.c`). Link's face blinks on the map at his own position, about twice as wide as a number, and nothing gives that in words. The mod says what the picture shows there, once as the map opens and again on the describe key. The owner chose this over a direction from Link on every number, which never says where he is and would put two directions in the lines of 2 and 4. The same words are meant for the world map, whose Light World picture is the same one; the Dark World's picture needs its own.
+
+- **The rule:** the place follows where Link really is, and the words say how that place is drawn. No place names, as with the numbers, and a compass direction only where the picture alone isn't enough. Each phrase names the landmark his face is on or beside, not the ground underfoot: "lake" is said on its shore too.
+- **The 42 places,** roughly from north to south:
+  - North: "forest", "south end of the forest", "house between the forest and the mountain", "grass between the forest and the mountain", "mountain, west side", "mountain, by the tower", "mountain, east side", "water, northeast".
+  - Below the mountain: "house north of the village", "pond southwest of the mountain", "pink building north of the castle", "graves", "river northeast of the castle", "house south of the mountain", "grass north of the brown cliffs".
+  - Middle: "village", "trees between the village and the castle", "house west of the castle", "castle", "wooden bridge east of the castle", "rough ground southeast of the castle", "brown cliffs east of the castle", "white building, far east", "grass south of the brown cliffs".
+  - South of the castle: "south end of the village", "ring of trees southwest of the castle", "trees south of the castle", "house south of the castle", "stone bridge southeast of the castle", "grass north of the lake", "grass, far east".
+  - Bottom: "desert", "desert, by the stone buildings", "grass south of the ring of trees", "grass between cliffs, east of the desert", "swamp", "grass between the swamp and the lake", "house west of the lake", "lake", "large island in the lake", "small island in the lake", "lake, east side".
+- **"Graves" is the one exception** (the owner, 2026-12-20). The map draws them as ten tiny pink and white marks in rows, which look more like flowers. But a gravestone is on the normal screen at nearly every spot that says it (99.7%), so a sighted player has almost always just seen them. Don't use the word for a place the player isn't at.
+- **Numbers 1 and 8** stay "mountain" and "lake"; after flying there, "You" adds the side: "mountain, west side", "lake, east side".
 
 ## Shops
 

@@ -56,6 +56,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `src/access/digging.c`: the Dark World digging game, each treasure and its side, and digs that fail.
 - `src/access/credits.c`: the ending, its captions, the scrolling credits, "Quest History" and "The End".
 - `src/access/dungeon_map.c`: the dungeon map, its rooms read from the game's tiles and the cursor over them.
+- `src/access/map_place.c`: the words for where Link is on the Light World's map.
 - `src/access/speech.c`: the Prism wrapper.
 - `src/access/text_decode.c`: dialogue alphabet to UTF-8, pages, choices, names.
 - `docs/`: all documentation.

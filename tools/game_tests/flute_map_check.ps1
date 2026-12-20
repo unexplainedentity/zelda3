@@ -1,10 +1,12 @@
 # Flute map (written 2026-12-19): loads a reference chapter that ends in the Dark World with the
 # flute, steps out of the doorway, uses the Magic Mirror to reach the Light World, plays the flute
-# and checks every number on the map (docs/SPEECH_RULES.md, "Flute map"): the opening line, Right
+# and checks the map (docs/SPEECH_RULES.md, "Flute map"): the opening line with where Link is, Right
 # through all eight and round to 1, Left and Up to 8, Down to 1, D, and a HUD key ("Status not
-# shown."). Then it flies to number 4 and checks that Link is outdoors there. The mirror sends Link
+# shown."). Then it flies to number 4, checks that Link is outdoors there, and plays the flute again:
+# "You" must now be the house south of the castle. The mirror sends Link
 # back if the Light World spot is blocked, so it tries each chapter in -Chapters until one works.
-# Saves a picture of the map at each number (<OutDir>\map_N.png) and one after landing.
+# Saves a picture of the map at each number (<OutDir>\map_N.png), one after landing and one of the
+# map opened there.
 param([Parameter(Mandatory)][string]$OutDir, [Parameter(Mandatory)][string]$Backup,
       [string]$Chapters = '7,10,9,11', [string]$Config = 'tools\game_tests\configs\zelda3.items.ini')
 $ErrorActionPreference = 'Stop'
@@ -44,7 +46,9 @@ try {
   $m = Get-LogCount
   Send-Key $Keys.Y
   $hit = Wait-Log '^Map\. ' $m 20000
-  if ($hit -notmatch '^Map\. 1, mountain\.$') { throw "opening line: '$hit'" }
+  if ($hit -notmatch '^Map\. You: ([a-z, ]+)\. 1, mountain\.$') { throw "opening line: '$hit'" }
+  $you = $Matches[1]
+  if ($c -eq 7 -and $you -ne 'swamp') { throw "chapter 7 ends by the swamp, not '$you'" }
   Write-TestOk "map opens | $hit"
   Start-Sleep -Milliseconds 500
   Save-GameShot $game (Join-Path $OutDir 'map_1.png')
@@ -57,7 +61,7 @@ try {
   [void](Invoke-Step 'Down wraps to 1' $Keys.Down (Get-SpotPattern 1))
   [void](Invoke-Step 'Up wraps to 8' $Keys.Up (Get-SpotPattern 8))
   [void](Invoke-Step 'H on the map' $Keys.HudLife '^Status not shown\.$')
-  [void](Invoke-Step 'D on the map' $Keys.Describe '^Map\. 8, lake\.$')
+  [void](Invoke-Step 'D on the map' $Keys.Describe "^Map\. 8, lake\. You: $you\.$")
   foreach ($n in 7..4) { [void](Invoke-Step "Left to $n" $Keys.Left (Get-SpotPattern $n)) }
   $m = Get-LogCount
   Send-Key $Keys.A                        # fly
@@ -67,6 +71,13 @@ try {
   if ($extra.Count) { Write-TestNote "spoken while flying: $($extra.Count) line(s)" }
   [void](Invoke-Step 'D after landing' $Keys.Describe '^Outdoors\.$')
   Save-GameShot $game (Join-Path $OutDir 'landed_4.png')
+  $m = Get-LogCount
+  Send-Key $Keys.Y                        # the flute again, from the landing spot
+  $hit = Wait-Log '^Map\. ' $m 20000
+  if ($hit -notmatch '^Map\. You: house south of the castle\. 1, mountain\.$') { throw "opening line at 4: '$hit'" }
+  Write-TestOk "map opens again at 4 | $hit"
+  Start-Sleep -Milliseconds 500
+  Save-GameShot $game (Join-Path $OutDir 'map_from_4.png')
 } catch {
   Write-TestStop "$_"
   if ($game) { Save-GameShot $game (Join-Path $OutDir 'stopped.png') }

@@ -14,6 +14,7 @@
 #include "digging.h"
 #include "credits.h"
 #include "dungeon_map.h"
+#include "map_place.h"
 #include "speech.h"
 #include "status.h"
 #include "text_decode.h"
@@ -468,14 +469,28 @@ static void Naming_Tick(bool entered) {
 // ---------------------------------------------------------------------------
 // Per-frame tracking
 
-static void SpeakScreen(int screen, int cursor, bool with_intro) {
+// The flute map's blinking picture of Link's face, where he stood as it opened
+// (FluteMenu_HandleSelection): "You: castle." (owner, 2026-12-20; docs/SPEECH_RULES.md, "Flute map").
+static void AddFluteMapYou(StrBuf *sb) {
+  Sb_Printf(sb, " You: %s.", MapPlace_LightWorld(link_x_coord_spexit, link_y_coord_spexit));
+}
+
+// kSpeak_Item: the item under the cursor. kSpeak_Entered: the screen just appeared, so what it is
+// comes first. kSpeak_Describe: the same, for the describe key.
+enum { kSpeak_Item, kSpeak_Entered, kSpeak_Describe };
+
+static void SpeakScreen(int screen, int cursor, int how) {
   StrBuf sb;
   Sb_Init(&sb, s_say, sizeof(s_say));
-  if (with_intro) {
+  if (how != kSpeak_Item) {
     DescribeScreenIntro(&sb, screen);
+    if (screen == kScreen_FluteMap && how == kSpeak_Entered)
+      AddFluteMapYou(&sb);
     if (sb.len) Sb_Add(&sb, " ");
   }
   DescribeItem(&sb, screen, cursor);
+  if (screen == kScreen_FluteMap && how == kSpeak_Describe)
+    AddFluteMapYou(&sb);  // after the number, which is what the player has moved to
   while (sb.len > 0 && s_say[sb.len - 1] == ' ')
     s_say[--sb.len] = 0;
   if (sb.len)
@@ -533,7 +548,7 @@ static void Tick(void) {
   } else if (screen == kScreen_DungeonMap) {
     DungeonMap_Tick(entered);
   } else if (screen != kScreen_None && (entered || cursor != s_ui.cursor)) {
-    SpeakScreen(screen, cursor, entered);
+    SpeakScreen(screen, cursor, entered ? kSpeak_Entered : kSpeak_Item);
   } else if (screen == kScreen_FileSelect && cursor >= 3 && ConfirmPressed() && !AnySlotUsed()) {
     Speech_Say("There are no saved players yet.", kSpeech_Interrupt);
   }
@@ -677,7 +692,7 @@ static void DescribeWhereAmI(void) {
     return;
   }
   if (screen != kScreen_None) {
-    SpeakScreen(screen, cursor, true);
+    SpeakScreen(screen, cursor, kSpeak_Describe);
     return;
   }
   // A message box on screen: the text box (module 14, submodule 2), the Select menu
