@@ -12,6 +12,7 @@
 #include "shops.h"
 #include "archery.h"
 #include "digging.h"
+#include "credits.h"
 #include "dungeon_map.h"
 #include "speech.h"
 #include "status.h"
@@ -158,9 +159,11 @@ static void DescribeSlot(StrBuf *sb, int k) {
   AddSlotName(sb, k);
   Sb_Add(sb, ", ");
   Status_AddHearts(sb, s[kSrmOffs_Health]);
-  uint16 deaths = Read16(s + kSrmOffs_DiedCounter);
-  if (deaths != 0xFFFF)
-    Sb_Printf(sb, deaths == 1 ? ", %d death" : ", %d deaths", deaths);
+  // "Total games played" from the ending: game overs, and saves and quits too. Drawn only once the
+  // game is finished, at most 999 (SelectFile_Func6_DrawOams2).
+  uint16 games = Read16(s + kSrmOffs_DiedCounter);
+  if (games != 0xFFFF)
+    Sb_Printf(sb, games == 1 ? ", %d game played" : ", %d games played", games > 999 ? 999 : games);
 }
 
 static bool ConfirmPressed(void) {  // A/X/B/Y/Start this frame, as the file-select screens test it
@@ -202,6 +205,15 @@ static int s_choice_row = -1;         // box row of the highlighted option after
 static DecodedMessage s_gameover;     // message 3, the game-over options
 static bool s_have_gameover;
 static char s_say[2048];
+
+// Two scenes show messages from their own module instead of the text module (14): they set
+// main_module_index back straight after Main_ShowTextMessage and call RenderText themselves.
+// After Agahnim (0x35, 0x36): KillAghanim_Func5 to Func8, src/misc.c. The Triforce room (0x173):
+// Module19_TriforceRoom, src/ending.c.
+static bool SceneMessageOpen(void) {
+  return main_module_index == 0x15 ? submodule_index >= 6 && submodule_index <= 8 :
+         main_module_index == 0x19 && subsubmodule_index >= 7 && subsubmodule_index <= 9;
+}
 
 static int CurrentScreen(int *cursor) {
   uint8 m = main_module_index, sm = submodule_index;
@@ -501,6 +513,7 @@ static void Tick(void) {
   Shops_Tick();
   Archery_Tick();
   Digging_Tick();
+  Credits_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
 
@@ -529,7 +542,7 @@ static void Tick(void) {
 
   // A message box closed: forget it so Describe doesn't repeat stale text.
   if (s_msg_active && main_module_index != 14 && main_module_index != 20 && main_module_index != 0x12 &&
-      main_module_index != 0x1B)
+      main_module_index != 0x1B && !SceneMessageOpen())
     s_msg_active = false;
 }
 
@@ -668,13 +681,16 @@ static void DescribeWhereAmI(void) {
     return;
   }
   // A message box on screen: the text box (module 14, submodule 2), the Select menu
-  // (submodule 11, Module0E_0B_SaveMenu) or spawn select (module 27, Module1B_SpawnSelect).
+  // (submodule 11, Module0E_0B_SaveMenu), spawn select (module 27, Module1B_SpawnSelect) or a
+  // scene that shows its own messages.
   uint8 mod = main_module_index, sub = submodule_index;
-  if (s_msg_active && ((mod == 14 && (sub == 2 || sub == 11)) || mod == 0x1B)) {
+  if (s_msg_active && ((mod == 14 && (sub == 2 || sub == 11)) || mod == 0x1B || SceneMessageOpen())) {
     SpeakPage(s_msg_page, kSpeech_Interrupt);
     ItemPicker_Describe();  // the pond's item picker: the highlighted item after the question
     return;
   }
+  if (Credits_Describe())
+    return;
   StrBuf sb;
   Sb_Init(&sb, s_say, sizeof(s_say));
   uint8 m = main_module_index;

@@ -65,7 +65,7 @@ Treat these keys as taken: we may enable them for testing (`docs/TESTING.md`).
 | Key | Controller | Command (ini name) | What it does |
 |---|---|---|---|
 | Home | Hold left trigger + A | `AccRepeat` | Repeat the last thing spoken |
-| D | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors. In the item menu: the item and its place in the grid, then equipment, progress and abilities. On the dungeon map: the cursor's room in full. |
+| D | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors. In the item menu: the item and its place in the grid, then equipment, progress and abilities. On the dungeon map: the cursor's room in full. In the ending: everything on screen, top to bottom. |
 | Left Ctrl | Hold left trigger + B | `AccStopSpeech` | Stop speech |
 | H | Hold right trigger + D-pad up | `AccLife` | Hearts and magic, with the time left first while a countdown runs |
 | R | Hold right trigger + D-pad down | `AccRupees` | Rupees |

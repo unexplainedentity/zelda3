@@ -34,7 +34,7 @@ Agreed with the owner on 2026-12-20, after the dungeon map's skull and big chest
 
 - **Cursor moves interrupt.** Moving through a menu, a choice or the naming grid stops whatever is being spoken and says the new item. The player is waiting for that answer.
 - **A new dialogue page interrupts** the previous page. The player pressed a button to get it.
-- **Self-advancing text queues, and follows the screen.** Text that advances on its own, which is the attract story (module `0x14`), is spoken one *part* at a time, each part when it starts printing on screen. Parts queue, so they don't cut each other off. By default a part is the text between two timed `[Wait]` pauses, about a sentence (`StorySplit = pause`, chosen by the owner). Players can choose `picture`, each picture's text as the picture fades in, or `line`, each line as it is typed (`docs/TEXT_SYSTEM.md`, "Pages"; see "Decided" below).
+- **Self-advancing text queues, and follows the screen.** Text that advances on its own is spoken as it appears, and queues, so no line cuts another off. This is the ending ("The ending", below) and the attract story (module `0x14`), which is spoken one *part* at a time, each part when it starts printing on screen. By default a part is the text between two timed `[Wait]` pauses, about a sentence (`StorySplit = pause`, chosen by the owner). Players can choose `picture`, each picture's text as the picture fades in, or `line`, each line as it is typed (`docs/TEXT_SYSTEM.md`, "Pages"; see "Decided" below).
 - **Status messages queue** behind whatever is speaking, unless the rule above applies.
 - **The first item of a new screen** is spoken after the screen's name, in one utterance, for example "File select. Slot 1, empty".
 
@@ -314,6 +314,18 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/digging.c
 - **No count of holes,** because the game doesn't show one.
 - **Not covered:** where undug ground, the fence and the gate are. The time starts with Link still outside the gate. This waits for the navigation milestone's sounds (owner).
 
+## The ending
+
+Decided by the owner on 2026-12-20, one part at a time, and built the same day (`src/access/credits.c`). What the screen shows: `docs/UI_SCREENS.md`, "The ending". Everything is said once and queues ("Self-advancing text", above). Nothing in the ending reads the buttons.
+
+- **Scene captions:** each of the sixteen is said as its picture starts to fade in, as drawn, from top to bottom: "The return of the king. Hyrule Castle." Place first was turned down. The last scene's three lines are one sentence: "And the Master Sword sleeps again... Forever!" Describing the pictures waits for the audio description milestone.
+- **Credits:** each heading and each name as it scrolls wholly into view: "Director.", then about 3 seconds later "Takashi Tezuka." A heading with all its names at once was turned down: it could only be said after the last name appeared, behind the screen. There is no setting like `StorySplit`: that splits one long message, while each line here is already a whole heading or name.
+- **"Quest History":** line by line in the same way, with the column headings said once, as drawn: "Quest History." "Location, Games." "Castle of Hyrule, 0." "Level 2, Swamp Palace, 1." "Total games played, 1." The owner found this more natural than "games" on every row. The zeros drawn in front of the numbers are left out. The mod doesn't explain what "Games" counts, because the screen doesn't.
+- **"The End."** as it starts to fade in, and nothing more: the screen doesn't say that the game has been saved, or that only a reset goes on from there.
+- **The describe key** says everything on screen, from top to bottom: the caption in the scenes, every line wholly on screen in the credits, and at the very end "Total games played, 1. The End." Only the newest name with its heading was turned down: the describe key gives what a sighted player would see by looking up. Lines that arrive meanwhile wait for it. Before the first heading, for about 6 seconds, there is no text, and it says "Please wait."
+- **File select** then shows the same total for that player, as a small number with no label at the bottom of Link's picture. The mod says "3 games played", the ending's own words (the owner, 2026-12-20). It said "3 deaths" before, but the number also counts saves and quits.
+- **Capitals:** the screen draws everything in capitals. The mod writes names and places with capitals on each word and other lines like sentences, so that no screen reader spells them out. Marks are as drawn: "Venus. Queen of faeries." has a full stop. "THIEVES'TOWN" gets the space it lacks.
+
 ## Never
 
 - Never put information only on screen. Diagnostics go to the console window, the speech log (`access_speech.log`) or speech.
@@ -338,5 +350,4 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/digging.c
 
 ## Open questions
 
-- **The ending's text, next after the dungeon map (the owner, 2026-12-20). Found 2026-12-19:** the fifteen scene captions, the credits and the "Quest History" list are drawn as tiles, not messages, so the mod doesn't speak them yet (`docs/TEXT_SYSTEM.md`, section 8). The wording is still to be designed with the owner.
 - **Future fix, noted 2026-12-09: dialogue during replays.** A replay advances pages faster than speech can read them, so most pages are cut off by the next one ("A new dialogue page interrupts", above; `docs/TESTING.md`, "Replays"). One option is to queue pages instead of interrupting while a replay runs. The mod can't yet tell that a replay is running, because the replay state is private to `src/zelda_rtl.c` (`state_recorder`). So this needs a small upstream accessor, listed in `docs/UPSTREAM_PATCHES.md`.

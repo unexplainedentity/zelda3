@@ -33,7 +33,7 @@ Joypad bits used below (`src/zelda_rtl.h`, see `docs/INPUT.md`): `filtered_joypa
 | Movement | Vertical list. Up/Down (and Select) move it and wrap 4↔0 (`:329-339`). |
 | Confirm | A/B/X/Y/Start (`:340-362`). Empty slot → module 4 (naming). Used slot → `CopySaveToWRAM()` (load game). Copy/Erase → module 2/3, but only if some slot is used; otherwise error sound `0x3C`. |
 | Slot used? | `WORD(sram + k*0x500 + 0x3E5) == 0x55AA` (`:318`). `selectfile_arr1[k]` (`$BF`, `uint16[3]`, `src/variables.h:1273`) mirrors it: cleared on entry (`:232`), set for each used slot (`:319`) and cleared by an erase (`SelectFile_Func16`, `:133`). The mod reads sram for the slot itself, and `selectfile_arr1` for which slots the copy and erase cursors stop on, as those screens do. |
-| Slot details | Name: 6 `uint16` codes at `sram + k*0x500 + kSrmOffs_Name` (`0x3D9`). Hearts: `sram[kSrmOffs_Health] >> 3` (`0x36C`, units of 1/8 heart). Deaths: `WORD(sram[kSrmOffs_DiedCounter])` (`0x405`), `0xFFFF` = not shown (`SelectFile_Func6_DrawOams2`, `:63`). Offsets in `src/load_gfx.h:4-12`. |
+| Slot details | Name: 6 `uint16` codes at `sram + k*0x500 + kSrmOffs_Name` (`0x3D9`). Hearts: `sram[kSrmOffs_Health] >> 3` (`0x36C`, units of 1/8 heart). Games played, once the game is finished ("The ending", below): `WORD(sram[kSrmOffs_DiedCounter])` (`0x405`), `0xFFFF` = not shown (`SelectFile_Func6_DrawOams2`, `:63`). Offsets in `src/load_gfx.h:4-12`. |
 
 **Mod:** speak when the screen appears and whenever `selectfile_R16` changes: "Slot 1, <name>, <n> hearts" or "Slot 2, empty", "Copy player", "Erase player", each with its place, "1 of 5" (`docs/SPEECH_RULES.md`, "Choices"). The copy and erase lists count the slots their cursor stops on, plus Cancel. Speak names through `Text_FilterPlayerNameCharacters` (see `docs/TEXT_SYSTEM.md` §4).
 
@@ -233,6 +233,19 @@ Dark World area `0x68`, west of the archery house. From the code, from running t
 - **A dig that fails,** on a hole, a flower, a stone or the ground outside the field, shows small stars and plays a clink.
 
 Wording: `docs/SPEECH_RULES.md`, "Digging game". Code: `src/access/digging.c`.
+
+## The ending
+
+Module `0x1A`, `Module1A_Credits` (`src/ending.c:1279`), after the Triforce room (module `0x19`). From the code, from running it with no window (`tools/game_tests/ending_text.c`), and from pictures of the game, 2026-12-20. Times are for normal play: a replay of the chapter 13 reference save runs the credits at half speed, because it keeps the older timing of the turning triangles (`kBugFix_PolyRenderer`, `ZeldaRunFrame`, `src/zelda_rtl.c`).
+
+- **No buttons work** in any of it. The game is saved as the credits start (`EndSequence_32`).
+- **Sixteen scenes,** about 3 minutes 25 seconds in all, 10 to 22 seconds each (submodules `0x00` to `0x1F`: even loads a scene, odd plays it). Each has a caption near the bottom, centred, which fades in and out with the picture (`Credits_AddEndingSequenceText`): what happens, in small yellow letters, and below it the place, in larger white ones. The last scene has three lines: yellow, green, then white.
+- **The credits,** about 3 minutes 40 seconds (submodule `0x22`). Text scrolls up over a landscape with three turning golden triangles, one pixel every 4 frames, so a line is on screen for about 15 seconds and up to seven show at once. There are 17 headings, in small green, yellow or red letters (no meaning found in the colours), and 37 names, in larger white ones. Names under one heading are about 2 seconds apart, the first name about 3 seconds after its heading, and the next heading about 5 seconds after the last name.
+- **"Quest History"** is the end of the same scroll: the title, the column headings "Location" and "Games" in red, thirteen dungeons about 2 seconds apart, and "Total games played", which stops mid-screen. Each number has three digits with leading zeros, at most 999.
+- **What "Games" counts:** every game over and every save and quit since the last dungeon on the list was finished (`Death_Func15`, `src/messaging.c`; `SavePalaceDeaths`, `src/dungeon.c`). With `MiscBugFixes` on, only game overs saved afterwards count. The total is also the number file select then shows for the player (`death_var2`, `SelectFile_Func6_DrawOams2`).
+- **"The End"** fades in at the lower right, in gold handwriting drawn with sprites (`Credits_HangForever`), about 5 seconds after the total stops, once the landscape has gone black. The music ends a few seconds later. Both lines stay until the game is reset or closed.
+
+Wording: `docs/SPEECH_RULES.md`, "The ending". Code: `src/access/credits.c`.
 
 ## Save menu (Select), game over, spawn select
 

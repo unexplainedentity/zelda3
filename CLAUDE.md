@@ -54,6 +54,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `src/access/shops.c`: shops, the items for sale and their prices.
 - `src/access/archery.c`: the Dark World archery game, what each shot hit and the shots left.
 - `src/access/digging.c`: the Dark World digging game, each treasure and its side, and digs that fail.
+- `src/access/credits.c`: the ending, its captions, the scrolling credits, "Quest History" and "The End".
 - `src/access/dungeon_map.c`: the dungeon map, its rooms read from the game's tiles and the cursor over them.
 - `src/access/speech.c`: the Prism wrapper.
 - `src/access/text_decode.c`: dialogue alphabet to UTF-8, pages, choices, names.
