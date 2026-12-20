@@ -42,6 +42,14 @@ enum {
 
 uint32 Text_DecodeCmd(uint8 a, const uint8 *src);
 
+// ACCESS: the dungeon map's tables, read by the accessibility mod (src/access/dungeon_map.c).
+extern const int8 kDungMap_Tab0[14];      // LEVEL heading: (number - 1) * 2, -1 = MAP
+extern const uint16 kDungMap_Tab5[14];    // floors: low digit below ground, next digit above
+extern const uint16 kDungMap_Tab23[744];  // tilemap words, four quarters a square
+extern const uint16 kDungMap_Tab25[14];   // the boss's room
+extern const int16 kDungMap_Tab28[14];    // the boss's floor, as a byte; negative = no boss
+extern const int16 kDungMap_Tab37[14];    // where the skull is in its square: x << 8 | y
+
 const uint8 *GetDungmapFloorLayout();
 uint8 GetOtherDungmapInfo(int count);
 void DungMap_4();

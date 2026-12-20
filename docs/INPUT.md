@@ -54,13 +54,15 @@ Notes:
 
 Principles:
 
-- Keyboard: the game uses the arrows, Enter, Right Shift and letters on the left of the keyboard. The mod uses the navigation cluster above the arrows (Home, End, Page Up, Page Down, Delete) so the right hand never leaves the arrows, then free letters.
+- Keyboard: the game uses the arrows, Enter, Right Shift and letters on the left of the keyboard. The mod uses the navigation cluster above the arrows (Home, End, Page Up, Page Down, Delete) so the right hand never leaves the arrows, and free letters that stand for what they do (D describe, H hearts, M map).
 - **Never use Insert or Caps Lock**: they are the screen reader's modifier keys.
 - Left Ctrl stops speech, matching screen reader convention.
 - Controller: hold **L2** (unbound in the game) and press a button. L2 alone does nothing.
 - Every mod control is a `kKeys_Acc*` command, so it can be rebound in `[KeyMap]` / `[GamepadMap]` like any other.
 
 The current mod keys, and the keys still free, are listed in `docs/KEYS.md`.
+
+**Keys the mod keeps from the game.** On the dungeon map the directions move the mod's cursor, and L and R change floors. `Access_FilterInput` (`src/access/access.c`), called in `main()` just before `ZeldaRunFrame`, takes those buttons out of the frame's input, and puts in Up or Down when the game's view has to scroll. It only changes which buttons the game is told are held, as rebinding a key does, so it writes no game memory, and a recording made with the mod holds what the game was given. Nothing else is changed, and nothing at all with the mod off.
 
 ## 6. Adding a mod command
 
@@ -75,5 +77,5 @@ Mod commands run inside `HandleCommand_Locked`, which holds `g_audio_mutex`; the
 
 ## Open questions
 
-- Laptop keyboards without Home/End: users can rebind in the ini; consider alternative defaults after testing.
+- Laptop keyboards without Home, Page Up or Page Down: users can rebind in the ini; consider alternative defaults after testing.
 - Whether chords should repeat while held (currently: no, press only).

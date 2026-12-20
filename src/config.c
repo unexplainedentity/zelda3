@@ -43,7 +43,9 @@ static const uint16 kDefaultKbdControls[kKeys_Total] = {
   // VolumeUp, VolumeDown
   N, N,
   // ACCESS: AccRepeat, AccStopSpeech, AccDescribe, AccLife, AccRupees, AccItem, AccAmmo (docs/INPUT.md)
-  _(SDLK_HOME), _(SDLK_LCTRL), _(SDLK_END), _(SDLK_h), _(SDLK_r), _(SDLK_i), _(SDLK_b),
+  _(SDLK_HOME), _(SDLK_LCTRL), _(SDLK_d), _(SDLK_h), _(SDLK_r), _(SDLK_i), _(SDLK_b),
+  // ACCESS: AccMapOverview, AccFloorUp, AccFloorDown
+  _(SDLK_m), _(SDLK_PAGEUP), _(SDLK_PAGEDOWN),
 };
 #undef _
 #undef A
@@ -66,6 +68,7 @@ static const KeyNameId kKeyNameId[] = {
   S(Pause), S(PauseDimmed), S(Turbo), S(ReplayTurbo), S(WindowBigger), S(WindowSmaller), S(VolumeUp), S(VolumeDown), S(DisplayPerf), S(ToggleRenderer),
   S(AccRepeat), S(AccStopSpeech), S(AccDescribe),  // ACCESS
   S(AccLife), S(AccRupees), S(AccItem), S(AccAmmo),  // ACCESS
+  S(AccMapOverview), S(AccFloorUp), S(AccFloorDown),  // ACCESS
 };
 #undef S
 #undef M

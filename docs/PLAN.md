@@ -54,6 +54,8 @@ This could take a substantial amount of work, based on what kinds of handling we
 
 This will happened once the game is in a solid state of playability. There will probably not be much work to handle, since I expect cutscenes to be fairly minimal for the era.
 
+Added 2026-12-20. Scenery belongs to this milestone too, as it is mostly there for immersion. The first example is the picture behind the dungeon map's list of floors (`SPEECH_RULES.md`, "Dungeon map").
+
 ### 5) Any leftovers, code we can make more efficient, etc.
 
 ### 6) Translations (potential).

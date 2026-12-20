@@ -1,7 +1,7 @@
 # Item-menu sweep (first used 2026-12-09 as item_menu_all.ps1): for each reference chapter given,
-# load it (LoadRef), open the item menu, press End, then walk Right through every owned item, and
+# load it (LoadRef), open the item menu, press D, then walk Right through every owned item, and
 # Down through every bottle on the first bottle met. Checks that each item is said with its row and
-# column, that a bottle change is said without them, and that End includes "Do, A button".
+# column, that a bottle change is said without them, and that D includes "Do, A button".
 # With -Shots, saves a picture of the menu at each step (<OutDir>\chNN_*.png).
 # Chapter 13 loads into the credits, so it has no menu.
 param([Parameter(Mandatory)][string]$OutDir, [Parameter(Mandatory)][string]$Backup,
@@ -26,7 +26,7 @@ try {
     Start-Sleep -Seconds 2
     $open = Invoke-Step "$tag Start" $Keys.Start "^Items\. .+$($item -replace '\$$', '')\.$" 5000
     Shot "${tag}_open"
-    [void](Invoke-Step "$tag End" $Keys.End "^Items\. .+, row \d, column \d\. .*Do, A button: .+\.$" 3000)
+    [void](Invoke-Step "$tag D" $Keys.Describe "^Items\. .+, row \d, column \d\. .*Do, A button: .+\.$" 3000)
     $first = $open -replace '^Items\. ', '' -replace '\. Up and down change bottle\.?$', '' -replace '\.$', ''
     $bottles = $false
     for ($i = 1; $i -le 21; $i++) {

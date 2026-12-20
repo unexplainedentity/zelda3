@@ -1,7 +1,7 @@
 # Flute map (written 2026-12-19): loads a reference chapter that ends in the Dark World with the
 # flute, steps out of the doorway, uses the Magic Mirror to reach the Light World, plays the flute
 # and checks every number on the map (docs/SPEECH_RULES.md, "Flute map"): the opening line, Right
-# through all eight and round to 1, Left and Up to 8, Down to 1, End, and a HUD key ("Status not
+# through all eight and round to 1, Left and Up to 8, Down to 1, D, and a HUD key ("Status not
 # shown."). Then it flies to number 4 and checks that Link is outdoors there. The mirror sends Link
 # back if the Light World spot is blocked, so it tries each chapter in -Chapters until one works.
 # Saves a picture of the map at each number (<OutDir>\map_N.png) and one after landing.
@@ -35,7 +35,7 @@ try {
     Send-Key $Keys.Down 900               # out of the doorway, where the mirror is refused
     Send-Key $Keys.Y                      # the mirror
     Start-Sleep -Seconds 11
-    $where = Invoke-Step "chapter $c, after the mirror" $Keys.End '^Outdoors' 3000
+    $where = Invoke-Step "chapter $c, after the mirror" $Keys.Describe '^Outdoors' 3000
     if ($where -eq 'Outdoors.') { $inLight = $true; break }
     Write-TestNote "chapter ${c}: still in the Dark World, trying the next chapter"
   }
@@ -57,7 +57,7 @@ try {
   [void](Invoke-Step 'Down wraps to 1' $Keys.Down (Get-SpotPattern 1))
   [void](Invoke-Step 'Up wraps to 8' $Keys.Up (Get-SpotPattern 8))
   [void](Invoke-Step 'H on the map' $Keys.HudLife '^Status not shown\.$')
-  [void](Invoke-Step 'End on the map' $Keys.End '^Map\. 8, lake\.$')
+  [void](Invoke-Step 'D on the map' $Keys.Describe '^Map\. 8, lake\.$')
   foreach ($n in 7..4) { [void](Invoke-Step "Left to $n" $Keys.Left (Get-SpotPattern $n)) }
   $m = Get-LogCount
   Send-Key $Keys.A                        # fly
@@ -65,7 +65,7 @@ try {
   Start-Sleep -Seconds 6                  # the bird sets Link down
   $extra = @(Get-SpokenSince $m)
   if ($extra.Count) { Write-TestNote "spoken while flying: $($extra.Count) line(s)" }
-  [void](Invoke-Step 'End after landing' $Keys.End '^Outdoors\.$')
+  [void](Invoke-Step 'D after landing' $Keys.Describe '^Outdoors\.$')
   Save-GameShot $game (Join-Path $OutDir 'landed_4.png')
 } catch {
   Write-TestStop "$_"

@@ -48,7 +48,7 @@ try {
   [void](Invoke-Step 'Down' $Keys.Down ', 3 of 3$')
   [void](Invoke-Step 'Down (wraps)' $Keys.Down ', 1 of 3$')
   [void](Invoke-Step 'Up (wraps)' $Keys.Up ', 3 of 3$')
-  [void](Invoke-Step 'End re-reads the screen' $Keys.End '^Game over\. .+, 3 of 3$')
+  [void](Invoke-Step 'D re-reads the screen' $Keys.Describe '^Game over\. .+, 3 of 3$')
 } catch {
   Write-TestStop "$_"
 } finally {

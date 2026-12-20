@@ -15,6 +15,21 @@ Code that speaks goes through `Speech_Say()` in `src/access/speech.c`; nothing c
 
 **Names by colour, digit or state are fine** (the owner, 2026-12-10): "If a sighted player gets to know something by its colour over time but has references to the name from messages directly delivered to them in game, this should be fine for us too." So the item menu keeps "Sword 2" rather than "Master Sword", "Blue Boomerang" and "Red Boomerang" rather than "Boomerang" and "Magical Boomerang", and "Empty" for an empty bottle rather than the menu's "Bottle". The Red Shield needs nothing beyond the menu's "Red Shield" when it is received.
 
+## Naming pictures and symbols
+
+Agreed with the owner on 2026-12-20, after the dungeon map's skull and big chest mark. Every label used before then already fits.
+
+1. **If a picture shows the thing itself, name what is drawn.** "Red potion", "Blue Shield", "Heart".
+2. **If a picture is a sign for something else, name what it means,** but only if a first-time sighted player could work that out. The skull on the dungeon map is "Boss".
+3. **To decide that, look for evidence in this order:**
+   - what the game's messages say;
+   - when the symbol appears, such as straight after Link gets an item;
+   - what the player has already seen, such as the room it marks.
+
+   The manual can confirm a meaning, but isn't enough by itself. Knowledge from outside the game, such as fan sites or names in the code, doesn't count.
+4. **If the evidence isn't clear, say what is drawn** and show the owner the evidence. The owner decides. "Half magic" is an example.
+5. **If saying the meaning could spoil something, offer what is drawn as a setting,** as `MapMarks` does ("Dungeon map", below).
+
 ## Interrupting and queueing
 
 - **Cursor moves interrupt.** Moving through a menu, a choice or the naming grid stops whatever is being spoken and says the new item. The player is waiting for that answer.
@@ -75,7 +90,7 @@ How the game behaves: the name has 6 slots. A heart marks the slot the next char
 - **Typing** says the key, then the slot it was typed into: "capital L, slot 1." (Changed 2026-12-07 at the owner's request; at first it said the slot the heart moved to, which made the player think they were in the next slot.)
 - **Typing over a different character** names what was replaced: "space over k, slot 4."
 - **Cursor left / right** says the slot the heart moved to and what is in it: "Slot 4, k." or "Slot 6, blank."
-- **End key** spells the whole name, then says where the next character will go and the key under the cursor: "Name: L, i, blank, k. Next slot 5. Cursor on capital L." Blanks before the last character are said as "blank"; trailing blanks are dropped; an empty name is "blank".
+- **The describe key (D)** spells the whole name, then says where the next character will go and the key under the cursor: "Name: L, i, blank, k. Next slot 5. Cursor on capital L." Blanks before the last character are said as "blank"; trailing blanks are dropped; an empty name is "blank".
 - Inside a name, characters are bare ("L", "k") and symbols are words ("dash").
 - The mod remembers which key was typed into each slot. This is how it tells capital I from lowercase l, which the game stores identically.
 
@@ -90,7 +105,7 @@ Added 2026-12-09, awaiting the owner's review. The menu Start opens in play (`do
 - **With `ItemSwitchLR` on** (`[Features]`, off by default), the button is named first: "X button, Hookshot, row 1, column 3" (the flashing circle marks that button's item), and an empty one is "Not assigned", with no row or column. Moving an item with Y held says "Moved to row 2, column 3". This is always the Y item's new place, even with L or R also held, because the game moves the Y item then. In the bottle box, holding X, L or R says that button's item, because the selected-item box then shows it ("X button, Not assigned"), and releasing it says the Y bottle again. Up and Down there still change the Y bottle, and say it ("Magic Medicine, bottle 4 of 4"), as the ring on the bottles moves. Left or Right there with the button held change the Y item and close the box, but the screen still shows the held button's item, so that is said again ("X button, Not assigned"); the new Y item is said when the button is released, as the screen then shows it.
 - **Closing** says nothing (owner, 2026-12-10): the game's closing sound is something a player learns quickly; revisit if players ask for it. The menu with no items closes on Start, Select, B, Y or any direction, and that close plays no sound (`Hud_ChooseNextMode`, `src/hud.c:539`); the owner chose "No items" when it opens and nothing when it closes (2026-12-10).
 - `Verbosity` 2 adds the keys when the menu opens: Left and Right (or the directions), Start, Select once the game can be saved, and with `ItemSwitchLR` on, holding X, L, R or Y. With no items: "Start, Select, B, Y or a direction closes it."
-- **The describe key** is temporary: the owner will streamline it (2026-12-10), most likely when End is revisited in the navigation milestone (2026-12-19). For now it reads the whole menu, most important first:
+- **The describe key** is temporary: the owner will streamline it (2026-12-10), most likely when it is revisited in the navigation milestone (2026-12-19). For now it reads the whole menu, most important first:
   1. the item, with its row and column in the 4-by-5 grid;
   2. sword, shield and mail;
   3. boots, gloves, flippers and the Moon Pearl, if any, in the order the menu draws them;
@@ -147,7 +162,7 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/status.c`
 - **The item** uses the item menu's names and counts. A bottle is named alone, "Life Medicine in a bottle", because the box shows one bottle. An empty box is "No item."
 - **The counts** are digits, said even at zero, because they are always drawn. With the silver bow the arrows' picture turns silver: "25 silver arrows". The key counter is drawn only in dungeons, so keys are said only there, "0 keys" included. With `[Features] ShowMaxItemsInYellow = 1` (off by default) a counter at its maximum is drawn in yellow, said with "full": "50 bombs full".
 - **Where the display isn't drawn** (the world map, the dungeon map, the flute's map, and the title, file select, the attract story, spawn select and the ending), each key says "Status not shown."
-- **The describe key** (End) no longer says health in play, because H does: just "Indoors." or "Outdoors, dark world." What it says in play is provisional: the owner will most likely revisit End in the navigation milestone (2026-12-19).
+- **The describe key** no longer says health in play, because H does: just "Indoors." or "Outdoors, dark world." What it says in play is provisional: the owner will most likely revisit it in the navigation milestone (2026-12-19).
 - **Home** (repeat) is provisional too: the owner will revisit what it repeats in the navigation milestone (2026-12-19). For now it repeats the last thing spoken, whatever that was.
 
 ## Countdowns
@@ -169,7 +184,75 @@ Decided by the owner on 2026-12-19 and built the same day (`Floor_Tick`, `src/ac
 - **Each time it appears:** on stairs, after a fall to the floor below or in from outside, and when Link is put back after a pit or deep water. Then the floor is the same as before, which tells the player that Link was put back rather than dropped a floor.
 - **Nothing on walking in** through an entrance, because the game shows no label then.
 - **It queues**, since it stays true.
-- **Hearing it later:** nothing reads the floor once it has gone. The plan is to add it to End when the owner revisits End (navigation milestone), and to use the same labels for the dungeon map.
+- **Hearing it later:** nothing reads the floor once it has gone. The plan is to add it to the describe key when the owner revisits that (navigation milestone). The dungeon map uses the same labels.
+
+## Dungeon map
+
+Designed with the owner and built on 2026-12-20 (`src/access/dungeon_map.c`). What the screen shows is in `docs/UI_SCREENS.md`, "Maps and flute"; how the rooms are read from it, floor by floor, is in `docs/DUNGEON_MAP_DATA.md`.
+
+**Decided on 2026-12-20: a room cursor and its wording.** The player moves over the map one drawn room at a time and hears each. Three levels of detail, **Standard** by default, with a setting of their own (today's `Verbosity` covers only hints). The examples are an unexplored wide room and the Eastern Palace's big chest room, with Link in it:
+
+| Level | Examples |
+|---|---|
+| Full | "Row 2, column 3. Wide room, south half. Not explored. Openings: south, in the middle. North, by the east wall." / "Row 3, column 3. Large room. Explored. You are here, northwest. Big chest. Openings: north, in the middle. South, in the middle. West, two: in the middle, and by the north wall. East, the same." |
+| Standard | "Row 2, column 3. Wide, south half, not explored. Openings: south. North, by the east wall." / "Row 3, column 3. Large. You, northwest. Big chest. Openings: north, south. West, middle and by the north wall. East, the same." |
+| Brief | "Row 2. Not explored. South, north." / "Row 3. You. Big chest. North, south, west, east." |
+
+- **Standard leaves nothing out,** because silence has a meaning: without "not explored" a room is explored, and an opening with no position is in the middle of its wall. Brief leaves out the size, Link's place in the room, and the number and places of the openings. When the cursor moves inside one square, Brief says where in it, as nothing else would show the move: "Northeast. Stairs. South."
+- **Standard and Brief say only the row or column that changed.**
+- **Sizes** go by what is drawn, not by the parts of the square it touches: small, wide, tall, large and L-shaped ("L-shaped, no southwest corner.", two rooms). Then the place in the square: a corner ("Small, northeast."), a side ("Small, north side."), a half ("Wide, south half.") or "in the middle" ("Tall, in the middle.", the Sanctuary). "North side", not "north", which would sound like an opening.
+- **Thin lines are "passages",** with the size before the word: "Small passage, northeast." The owner chose this over "Passage, northeast.", which could sound like a passage leading northeast. One that goes across or down the square is "Long passage, south half.", because "wide" and "tall" sound broad. One in Misery Mire B1 does both: "Large passage."
+- **Two rooms that would sound the same** are numbered from the west: "Small passage, northeast, 1 of 2." This happens once, in Swamp Palace B1.
+- **No wall between two rooms:** "South, no wall.", after the openings, because an opening sounds like a doorway. This happens in Hyrule Castle B1 and Desert Palace B1.
+- **"By the east wall", not "east end":** "north, east end" sounds like "northeast". **"Openings", not "exits" or "doors":** "exits" could mean the way out of the dungeon, and the map draws gaps, not doors.
+- **Stairs, entrances and the boss** go where "Big chest" is. Nothing is said of marks the map hides in unexplored rooms.
+
+**Decided on 2026-12-20: the cursor is built now,** with the rest of the dungeon map, not in the navigation milestone.
+
+**Decided on 2026-12-20: the heading is spoken as drawn, and no dungeon names.** "Level 5" in the eight dungeons whose map says so, "Map" everywhere else. Names come to the player as they do to a sighted one, from signs and messages (`docs/PLACE_NAMES.md`, sections 2 and 3). The owner may revisit "Map" case by case, where nothing but a visual cue tells a player which place it is.
+
+**Decided on 2026-12-20: positions are spoken in words by default, with two other settings.** The owner wanted something less based on numbers. Only the position changes with the setting, here and in the overview; the rest of each line stays the same. The table of detail levels above shows the rows and columns setting.
+
+| Setting | Moving up from the big chest room | The boss, in the overview |
+|---|---|---|
+| Words (default) | "Upper. Wide, south half. Stairs. ..." | "Boss, top, far left." |
+| Rows and columns | "Row 2. Wide, south half. Stairs. ..." | "Boss, row 1, column 1." |
+| Distance from Link | "1 north of you. Wide, south half. Stairs. ..." | "Boss, 2 north, 2 west." |
+
+- **The words:** rows are top, upper, middle, lower and bottom; columns are far left, left, center, right and far right. Row first: "Upper, center." The exact middle is always just "Center."
+- **Left and right are for the floor, compass words for inside a room,** so "Lower, right. Small, northeast." can't be misheard as one position.
+- The setting goes in `zelda3.ini`, and later in the mod menu (`docs/ARCHITECTURE.md`, "Mod menu").
+
+**Decided on 2026-12-20: the opening line, the keys and how the cursor moves.** The owner may come back to these once navigation is built.
+
+- **Opening line:** the heading and floor, then the cursor's normal line for Link's room: "Map. 1F. Center. Large. You, northwest. Big chest. Openings: ..." Link's place in the room leaves out a direction the room is too thin for. The boss is left to the overview.
+- **Keys, only while the map is open:** arrows, D-pad or left stick move the cursor; Page Up and Page Down, or the right and left bumpers, go up and down a floor; M, or left trigger + X, speaks the overview; the describe key, or left trigger + Y, reads the cursor's room in full with its floor and whole position. S, or Y on a controller, closes the map as before. Up and Down no longer change floors by themselves, so the mod keeps them from the game and scrolls the view with the floor keys. Off the map, M and left trigger + X stay free.
+- **Overview:** the floors, Link's floor and place, then on the two floors shown: unexplored rooms (a count when there are more than four), stairs, every entrance, the big chest and the boss. Positions follow the setting above.
+- **The describe key moved from End to D, everywhere** (the owner, 2026-12-20). It fits the other letter keys, and leaves the right hand on the arrows. End becomes free.
+- **Crossing a gap:** the cursor moves, and says "No opening." first. With no room in line, it goes to the nearest room that way and says its whole position. With none that way at all, it stays and says "No rooms west." At an opening to a room the map doesn't show, it stays and says "Not shown."
+- **A second press after "Not shown."** goes past it to the next room that way: "Beyond. Center. Small, southwest. ..." With none, it says "No rooms north." "Beyond" is there because a quick double press cuts off "Not shown.", and the room would then sound directly connected. Another arrow, a floor key or closing the map cancels it; M and D don't, and there is no time limit. A sighted player sees every drawn room at once, whether or not the rooms join.
+- **The opposite arrow goes back** through the opening just used, also where a room has several that way.
+- **Changing floors:** it stays on the same square, or goes to the nearest room if nothing is drawn there. Past the last floor: "No floor above."
+- **Why gaps are crossed** (checked on 2026-12-20 on the 58 floors with rooms, all explored): following openings only, 12 floors have rooms the cursor can't reach; going only to the next room in line, 2 floors do; these rules reach every room.
+
+**Left for the audio description milestone (the owner, 2026-12-20):** the scenery behind the list of floors, which is earth, water or a mountain.
+
+**Decided on 2026-12-20: the marks are named by meaning,** "Big chest", "Stairs", "Entrance" and "Boss" (the skull), not by what they look like. The skull shows only with the compass, and the message for finding it (`0x5F`) says what the compass points out. The chest, stairs and entrance marks show only in explored rooms.
+
+- **A setting names them as drawn instead** (the owner, 2026-12-20): with `MapMarks = drawn`, "Skull", "Red mark", "Yellow mark" and "Yellow arrow", for players who want to work them out for themselves. `meaning` stays the default. It changes the cursor, the overview and the describe key alike; "You", "Not explored" and the rest of each line stay the same.
+
+**Four special cases** (decided 2026-12-20):
+
+- A floor with nothing drawn on it yet: "2F. No rooms shown."
+- The skull shows with the compass even where no room is drawn: the cursor can stop there, "Top, far left. Boss. No room shown." The overview always gives the boss's floor, as the list does, even when that floor isn't one of the two shown.
+- The red brackets, on Link's square on other floors: "Above you." or "Below you.", where "You" goes.
+- Several stairs in one room, as in 11 rooms: "2 stairs." In the overview, several in one square: "Stairs: center; middle, right, 2 of them."
+
+- **Marks that mislead are kept** (the owner, 2026-12-20), because a sighted player sees the same ones: four "Stairs" in Skull Woods B1 where Link lands from holes, and "Big chest" in Hyrule Castle B1 on an ordinary chest (`docs/DUNGEON_MAP_DATA.md`, section 3).
+
+Unexplored rooms must be worked out by quarter, not by square. One drawn room is never partly explored (`docs/DUNGEON_MAP_DATA.md`, section 3).
+
+**Not built:** the map has no spoken instructions for `Verbosity = 2` yet.
 
 ## Flute map
 
@@ -203,7 +286,7 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/shops.c`)
 - **Nothing is added** when an item is bought or refused, because the shopkeeper's message covers it. A bought item leaves the row, as on screen, and is back on the next visit. A heart with full hearts only plays the error sound, as for a sighted player.
 - **The bag of powder** in the potion shop, free and with no price drawn, is "Bag, no price shown." when Link reaches it, and ends the list as "Bag beside the shopkeeper, no price shown." (owner, 2026-12-19). It is named as drawn; the message when Link takes it names the powder (`0x56`). The place is said because the list otherwise goes by order, and the bag isn't in the row: it is about four and a half tiles nearer the door, so its place in the order would send the player along the pots to look for it. Every other shop item is in its shop's row.
 - **With no bottle, the potion shop's pots** answer Link's touch with message `0x4F` and put him back a step, so the pot is named after that message closes.
-- **Hearing the list again** means leaving and coming back for now. It may go on End when the owner revisits that key (navigation milestone).
+- **Hearing the list again** means leaving and coming back for now. It may go on the describe key when the owner revisits it (navigation milestone).
 - **Not in a shop row, so not covered:** the chest games, the fortune tellers, the bottle seller, King Zora and other people who ask for rupees say the price in their messages.
 
 ## Archery game
@@ -255,4 +338,5 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/digging.c
 
 ## Open questions
 
+- **The ending's text, next after the dungeon map (the owner, 2026-12-20). Found 2026-12-19:** the fifteen scene captions, the credits and the "Quest History" list are drawn as tiles, not messages, so the mod doesn't speak them yet (`docs/TEXT_SYSTEM.md`, section 8). The wording is still to be designed with the owner.
 - **Future fix, noted 2026-12-09: dialogue during replays.** A replay advances pages faster than speech can read them, so most pages are cut off by the next one ("A new dialogue page interrupts", above; `docs/TESTING.md`, "Replays"). One option is to queue pages instead of interrupting while a replay runs. The mod can't yet tell that a replay is running, because the replay state is private to `src/zelda_rtl.c` (`state_recorder`). So this needs a small upstream accessor, listed in `docs/UPSTREAM_PATCHES.md`.

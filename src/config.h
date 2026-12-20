@@ -42,6 +42,9 @@ enum {
   kKeys_AccRupees,
   kKeys_AccItem,
   kKeys_AccAmmo,
+  kKeys_AccMapOverview,
+  kKeys_AccFloorUp,
+  kKeys_AccFloorDown,
   kKeys_Total,
 };
 

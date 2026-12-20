@@ -1,5 +1,5 @@
 # HUD keys (first used 2026-12-19): for each reference chapter given, load it (LoadRef), press H, R,
-# I and B in play and check the form of what each says, then End, which says only where Link is. On
+# I and B in play and check the form of what each says, then D, which says only where Link is. On
 # the first chapter that starts outdoors it also checks H over the item menu (the display stays on
 # screen) and with the world map open ("Status not shown."), then again in play once the map is
 # closed. Chapter 13 loads into the credits: "Status not shown." With -Shots, it saves a picture
@@ -40,7 +40,7 @@ try {
     [void](Invoke-Step "$tag I" $Keys.HudItem $item)
     [void](Invoke-Step "$tag B" $Keys.HudAmmo $ammo)
     Shot "${tag}_hud"
-    $where = Invoke-Step "$tag End" $Keys.End '^(Indoors|Outdoors)(, dark world)?\.$' 2500
+    $where = Invoke-Step "$tag D" $Keys.Describe '^(Indoors|Outdoors)(, dark world)?\.$' 2500
     if ($outdoorsDone -or $where -notmatch '^Outdoors') { continue }
     $outdoorsDone = $true
     [void](Invoke-Step "$tag Start" $Keys.Start '^(Items\. |No items\.)' 5000)

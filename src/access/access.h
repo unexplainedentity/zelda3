@@ -17,6 +17,9 @@ typedef struct AccessConfig {
   int story_split;          // kTextSplit_* (text_decode.h): how the attract story is split
   bool write_guard;         // check every mod call for game-memory writes (write_guard.c)
   bool log_keys;            // note each key message the game window gets (win_hook.c)
+  int map_detail;           // kMapDetail_* (dungeon_map.h): how much the dungeon map says of a room
+  int map_position;         // kMapPosition_*: places on it in words, rows and columns, or from Link
+  int map_marks;            // kMapMarks_*: its symbols by what they mean, or as drawn
 } AccessConfig;
 
 extern AccessConfig g_access_config;
@@ -39,8 +42,15 @@ enum {
   kAccessCmd_Rupees,
   kAccessCmd_Item,
   kAccessCmd_Ammo,
+  kAccessCmd_MapOverview,
+  kAccessCmd_FloorUp,
+  kAccessCmd_FloorDown,
 };
 void Access_Command(int cmd);
+
+// Called before each game frame with the buttons held; returns the ones the game should get.
+// Changes them only while the dungeon map is open (dungeon_map.c).
+int Access_FilterInput(int inputs);
 
 // Hooks inside game code (read-only).
 // End of Text_LoadCharacterBuffer(); state_at_entry is text_render_state on entry.

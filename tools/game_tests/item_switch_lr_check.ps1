@@ -32,7 +32,7 @@ try {
   Send-KeyDown $Keys.Y; Start-Sleep -Milliseconds 300
   try { [void](Invoke-Step 'Y held, Right moves the Y item' $Keys.Right '^Moved to row \d, column \d$') }
   finally { Send-KeyUp $Keys.Y }
-  [void](Invoke-Step 'End reads the item at its new place' $Keys.End "^Items\. Y button, .+$place\. ")
+  [void](Invoke-Step 'D reads the item at its new place' $Keys.Describe "^Items\. Y button, .+$place\. ")
   Send-Key $Keys.Start; Start-Sleep -Seconds 2
 } catch {
   Write-TestStop "$_"

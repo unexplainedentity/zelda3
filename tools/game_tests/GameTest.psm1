@@ -37,13 +37,14 @@ $Keys = @{
   Up = 0x26; Down = 0x28; Left = 0x25; Right = 0x27
   A = 0x58; B = 0x5A; X = 0x53; Y = 0x41; L = 0x43; R = 0x56      # SNES buttons: x, z, s, a, c, v
   Start = 0x0D; Select = 0xA1                                       # Enter, Right Shift
-  End = 0x23; Home = 0x24                                           # mod: describe, repeat
+  Describe = 0x44; Home = 0x24                                      # mod: D describe (End until 2026-12-20), repeat
   HudLife = 0x48; HudRupees = 0x52; HudItem = 0x49; HudAmmo = 0x42  # mod: H, R, I, B (the HUD keys)
+  MapOverview = 0x4D; FloorUp = 0x21; FloorDown = 0x22              # mod, on the dungeon map: M, Page Up, Page Down
   ReplayTurbo = 0x54; StopReplay = 0x4C                             # T, L
   Ch1 = 0x31; Ch2 = 0x32; Ch3 = 0x33; Ch4 = 0x34; Ch5 = 0x35; Ch6 = 0x36; Ch7 = 0x37
   Ch8 = 0x38; Ch9 = 0x39; Ch10 = 0x30; Ch11 = 0xBD; Ch12 = 0xBB; Ch13 = 0x08   # LoadRef / ReplayRef keys
 }
-$script:Extended = @{0x25 = 1; 0x26 = 1; 0x27 = 1; 0x28 = 1; 0x23 = 1; 0x24 = 1}
+$script:Extended = @{0x25 = 1; 0x26 = 1; 0x27 = 1; 0x28 = 1; 0x23 = 1; 0x24 = 1; 0x21 = 1; 0x22 = 1}
 
 function Get-RepoRoot { $script:Repo }
 
@@ -62,7 +63,7 @@ function Write-TestNote([string]$Text) {
 }
 
 # Keys: scan codes are needed (the game ignores .NET SendKeys), the extended flag for arrows,
-# End and Home, and about 150 ms of hold, because the game reads buttons once per frame.
+# Home, Page Up and Page Down, and about 150 ms of hold, because the game reads buttons once per frame.
 function Send-KeyDown([int]$Vk) {
   $f = if ($script:Extended.ContainsKey($Vk)) { 1 } else { 0 }
   [ZgtNative]::keybd_event([byte]$Vk, [byte][ZgtNative]::MapVirtualKey($Vk, 0), $f, [UIntPtr]::Zero)

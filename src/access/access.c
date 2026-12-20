@@ -12,6 +12,7 @@
 #include "shops.h"
 #include "archery.h"
 #include "digging.h"
+#include "dungeon_map.h"
 #include "speech.h"
 #include "status.h"
 #include "text_decode.h"
@@ -38,6 +39,9 @@ AccessConfig g_access_config = {
   .story_split = kTextSplit_Pause,
   .write_guard = false,
   .log_keys = false,
+  .map_detail = kMapDetail_Standard,
+  .map_position = kMapPosition_Words,
+  .map_marks = kMapMarks_Meaning,
 };
 
 // ---------------------------------------------------------------------------
@@ -79,6 +83,26 @@ bool AccessConfig_Handle(const char *key, char *value) {
     if (!_stricmp(value, "both")) c->speech_output = kSpeechOutput_Both;
     else if (!_stricmp(value, "speech")) c->speech_output = kSpeechOutput_Speech;
     else if (!_stricmp(value, "braille")) c->speech_output = kSpeechOutput_Braille;
+    else return false;
+    return true;
+  }
+  if (!_stricmp(key, "MapDetail")) {
+    if (!_stricmp(value, "full")) c->map_detail = kMapDetail_Full;
+    else if (!_stricmp(value, "standard")) c->map_detail = kMapDetail_Standard;
+    else if (!_stricmp(value, "brief")) c->map_detail = kMapDetail_Brief;
+    else return false;
+    return true;
+  }
+  if (!_stricmp(key, "MapPosition")) {
+    if (!_stricmp(value, "words")) c->map_position = kMapPosition_Words;
+    else if (!_stricmp(value, "grid")) c->map_position = kMapPosition_Grid;
+    else if (!_stricmp(value, "distance")) c->map_position = kMapPosition_Distance;
+    else return false;
+    return true;
+  }
+  if (!_stricmp(key, "MapMarks")) {
+    if (!_stricmp(value, "meaning")) c->map_marks = kMapMarks_Meaning;
+    else if (!_stricmp(value, "drawn")) c->map_marks = kMapMarks_Drawn;
     else return false;
     return true;
   }
@@ -159,6 +183,7 @@ enum {
   kScreen_GameOver,
   kScreen_ItemMenu,
   kScreen_FluteMap,
+  kScreen_DungeonMap,
 };
 
 static struct {
@@ -198,6 +223,7 @@ static int CurrentScreen(int *cursor) {
     return sm == 3 ? kScreen_Naming : kScreen_None;  // NameFile_DoTheNaming
   case 0x0E:
     if (sm == 1) return kScreen_ItemMenu;            // Hud_Module_Run (screens_items.c)
+    if (DungeonMap_IsOpen()) return kScreen_DungeonMap;  // dungeon_map.c
     if (sm == 10 && overworld_map_state == 5) {      // FluteMenu_HandleSelection
       *cursor = birdtravel_var1[0] & 7;
       return kScreen_FluteMap;
@@ -374,7 +400,7 @@ static void Naming_Enter(StrBuf *sb) {
   Sb_Add(sb, NamingCellWord());
 }
 
-// End key on the naming screen: "Name: L, i, n. Next slot 4. Cursor on capital L."
+// The describe key on the naming screen: "Name: L, i, n. Next slot 4. Cursor on capital L."
 static void Naming_Describe(StrBuf *sb) {
   Sb_Add(sb, "Name: ");
   AddSpelledName(sb);
@@ -491,6 +517,8 @@ static void Tick(void) {
     Naming_Tick(entered);
   } else if (screen == kScreen_ItemMenu) {
     ItemMenu_Tick(entered);
+  } else if (screen == kScreen_DungeonMap) {
+    DungeonMap_Tick(entered);
   } else if (screen != kScreen_None && (entered || cursor != s_ui.cursor)) {
     SpeakScreen(screen, cursor, entered);
   } else if (screen == kScreen_FileSelect && cursor >= 3 && ConfirmPressed() && !AnySlotUsed()) {
@@ -631,6 +659,10 @@ static void DescribeWhereAmI(void) {
     ItemMenu_Describe();
     return;
   }
+  if (screen == kScreen_DungeonMap) {
+    DungeonMap_Describe();
+    return;
+  }
   if (screen != kScreen_None) {
     SpeakScreen(screen, cursor, true);
     return;
@@ -669,8 +701,15 @@ void Access_Command(int cmd) {
   case kAccessCmd_Rupees: Status_SayRupees(); break;
   case kAccessCmd_Item: Status_SayItem(); break;
   case kAccessCmd_Ammo: Status_SayAmmo(); break;
+  case kAccessCmd_MapOverview: DungeonMap_Overview(); break;
+  case kAccessCmd_FloorUp: DungeonMap_ChangeFloor(1); break;
+  case kAccessCmd_FloorDown: DungeonMap_ChangeFloor(-1); break;
   }
   WriteGuard_End("Access_Command");
+}
+
+int Access_FilterInput(int inputs) {
+  return g_access_config.enabled ? DungeonMap_FilterInput(inputs) : inputs;
 }
 
 // ---------------------------------------------------------------------------

@@ -71,8 +71,8 @@ try {
   if (-not $opened) { throw 'menu did not open' }
   Start-Sleep -Milliseconds 800
   Shot $h 'open'; Note ("open | " + ((MenuLines $mark) -join ' / '))
-  $m = (Get-Content $log -Encoding UTF8).Count; Press 0x23; Start-Sleep -Seconds 3
-  Note ("End | " + ((MenuLines $m) -join ' / '))
+  $m = (Get-Content $log -Encoding UTF8).Count; Press 0x44; Start-Sleep -Seconds 3
+  Note ("D | " + ((MenuLines $m) -join ' / '))
   $m = (Get-Content $log -Encoding UTF8).Count; Press 0x28; Start-Sleep -Milliseconds 2200
   Shot $h 'bottle1'; Note ("Down | " + ((MenuLines $m) -join ' / '))
   foreach ($b in 2..4) {

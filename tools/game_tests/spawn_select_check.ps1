@@ -47,7 +47,7 @@ try {
   Start-Sleep -Seconds 3
   Save-GameShot $game (Join-Path $OutDir 'spawn_select.png')
   [void](Invoke-Step 'Down' $Keys.Down ", 2 of $n`$")
-  [void](Invoke-Step 'End re-reads it with the option the cursor is on' $Keys.End ", 2 of $n`$")
+  [void](Invoke-Step 'D re-reads it with the option the cursor is on' $Keys.Describe ", 2 of $n`$")
   [void](Invoke-Step 'Up' $Keys.Up ", 1 of $n`$")
   $m = Get-LogCount
   Send-Key $Keys.A                          # start at the first place offered

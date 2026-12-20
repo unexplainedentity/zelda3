@@ -54,7 +54,7 @@ try {
   }
   if (-not $opened) { throw 'the empty item menu did not open' }
   Write-TestOk "Start, no items | $opened"
-  [void](Invoke-Step 'End, empty menu' $Keys.End '^Items\. No items\. .*Do, A button: ' 3000)
+  [void](Invoke-Step 'D, empty menu' $Keys.Describe '^Items\. No items\. .*Do, A button: ' 3000)
   Send-Key $Keys.Start; Start-Sleep -Seconds 2
 
   # Chapter 3: items with row and column, a bottle change without them, "Do, A button".
@@ -70,13 +70,13 @@ try {
     }
     if (($said -replace '\. Up and down change bottle$', '') -eq $first) { break }
   }
-  [void](Invoke-Step 'End, describe' $Keys.End '^Items\. .+, row \d, column \d\. .*Do, A button: .+\.$' 3000)
+  [void](Invoke-Step 'D, describe' $Keys.Describe '^Items\. .+, row \d, column \d\. .*Do, A button: .+\.$' 3000)
   Send-Key $Keys.Start; Start-Sleep -Seconds 2
 
   # Select menu: a dialogue choice.
   [void](Invoke-Step 'Select opens the save menu' $Keys.Select ', 1 of 2$' 4000)
   [void](Invoke-Step 'Down' $Keys.Down ', 2 of 2$')
-  [void](Invoke-Step 'End reads the option the cursor is on' $Keys.End ', 2 of 2$')
+  [void](Invoke-Step 'D reads the option the cursor is on' $Keys.Describe ', 2 of 2$')
   [void](Invoke-Step 'Up' $Keys.Up ', 1 of 2$')
   Send-Key $Keys.A; Start-Sleep -Seconds 2   # the first option continues
 } catch {

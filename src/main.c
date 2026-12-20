@@ -464,6 +464,7 @@ int main(int argc, char** argv) {
     if (g_input1_state & 0xf0)
       g_gamepad_buttons = 0;
     inputs |= g_gamepad_buttons;
+    inputs = Access_FilterInput(inputs);  // ACCESS: the dungeon map's cursor takes the directions, L and R
 
     SDL_LockMutex(g_audio_mutex);
     bool is_replay = ZeldaRunFrame(inputs);
@@ -664,6 +665,9 @@ static void HandleCommand_Locked(uint32 j, bool pressed) {
     case kKeys_AccRupees: Access_Command(kAccessCmd_Rupees); break;
     case kKeys_AccItem: Access_Command(kAccessCmd_Item); break;
     case kKeys_AccAmmo: Access_Command(kAccessCmd_Ammo); break;
+    case kKeys_AccMapOverview: Access_Command(kAccessCmd_MapOverview); break;
+    case kKeys_AccFloorUp: Access_Command(kAccessCmd_FloorUp); break;
+    case kKeys_AccFloorDown: Access_Command(kAccessCmd_FloorDown); break;
     default: assert(0);
     }
   }

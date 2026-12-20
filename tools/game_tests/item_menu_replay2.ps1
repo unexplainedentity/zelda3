@@ -1,6 +1,6 @@
 # Replays a reference chapter (ReplayRef, Ctrl+key), watches access_speech.log, and when the
 # Count-th line matching Pattern appears (then, if given, a line matching Then), stops the replay
-# with L and opens the item menu: pictures and End readings go to OutDir (shots.txt).
+# with L and opens the item menu: pictures and D readings go to OutDir (shots.txt).
 # Never prints log text other than the mod's own item-menu lines.
 param([string]$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path, [string]$OutDir, [string]$Tag, [string]$ChapterKey, [string]$Pattern,
       [int]$Count = 1, [string]$Then = '', [string]$WalkTo = '', [int]$TimeoutSec = 900, [string]$Config = 'tools\game_tests\configs\zelda3.itemsreplay2.ini', [string]$Exe = '', [string]$SlowAt = '')
@@ -112,13 +112,13 @@ if ($phase -ne 2) { Note "$Tag trigger not seen within $TimeoutSec s" } else {
   }
   if ($opened) {
     Shot $h "${Tag}_open"; Note "${Tag}_open | $(MenuLine)"
-    Press 0x23; Start-Sleep -Milliseconds 700
+    Press 0x44; Start-Sleep -Milliseconds 700
     Note "${Tag}_end | $(MenuLine)"
     if ($WalkTo) {
       for ($i = 0; $i -lt 22; $i++) {
         Press 0x27; Start-Sleep -Milliseconds 1100
         $s = LastSpoken
-        if ($s -match $WalkTo) { Start-Sleep -Milliseconds 600; Shot $h "${Tag}_walk"; Note "${Tag}_walk | $s"; Press 0x23; Start-Sleep -Milliseconds 700; Note "${Tag}_walkend | $(MenuLine)"; break }
+        if ($s -match $WalkTo) { Start-Sleep -Milliseconds 600; Shot $h "${Tag}_walk"; Note "${Tag}_walk | $s"; Press 0x44; Start-Sleep -Milliseconds 700; Note "${Tag}_walkend | $(MenuLine)"; break }
       }
     }
     Press 0x0D; Start-Sleep -Milliseconds 1500

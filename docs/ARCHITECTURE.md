@@ -20,6 +20,7 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/shops.c`, `shops.h` | Shops: `Shops_Tick`, called by `Access_Tick`, says the items for sale once per visit and each item as Link comes within reach of A, from the shop sprites (`docs/SPEECH_RULES.md`, "Shops"). |
 | `src/access/archery.c`, `archery.h` | The Dark World archery game: `Archery_Tick`, called by `Access_Tick`, says what each arrow hit, from the arrow's own slot as it lands, and `Archery_ShotsLeft` gives `Status_SayAmmo` the shots left (`docs/SPEECH_RULES.md`, "Archery game"). |
 | `src/access/digging.c`, `digging.h` | The Dark World digging game: `Digging_Tick`, called by `Access_Tick`, says each treasure and its side as it flies out, and digs that fail (`docs/SPEECH_RULES.md`, "Digging game"). |
+| `src/access/dungeon_map.c`, `dungeon_map.h` | The dungeon map (X in a dungeon): puts each floor together from the game's tables as the game draws it, reads the rooms and openings from the tiles in video memory, and moves a cursor over them. `DungeonMap_Tick`, called by `Access_Tick` while the map is open, the commands for the overview, the floors and the describe key, and `DungeonMap_FilterInput`, which keeps the directions, L and R from the game while the map is open (`docs/SPEECH_RULES.md`, "Dungeon map"). |
 | `src/access/screens_*.c` | One file per screen family. `screens_items.c` is the first; the others (file select, naming, dialogue) move out of `access.c` when it grows too large. |
 | `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |
 | `CMakeLists.txt` | Build; globs `src/access/*.c`. |
@@ -32,6 +33,7 @@ Upstream files are changed as little as possible. Every change is marked `// ACC
 |---|---|---|
 | Start-up, after the window and gamepads exist | `main()` in `src/main.c`, before the main loop | `Access_Init()` |
 | Every game frame, after the frame ran, outside `g_audio_mutex` | `main()` in `src/main.c`, after `ZeldaRunFrame` | `Access_Tick()` |
+| Every game frame, just before it runs | `main()` in `src/main.c`, before `ZeldaRunFrame` | `Access_FilterInput(inputs)` (`docs/INPUT.md` section 5) |
 | Every loop pass while paused | the `g_paused` branch in `main()` | `Access_Tick()` (sees no state change; handles speech housekeeping) |
 | Shutdown | end of `main()` | `Access_Shutdown()` |
 | A message was expanded | end of `Text_LoadCharacterBuffer()` in `src/messaging.c` | `Access_OnMessageLoaded(state_at_entry)` |
@@ -132,6 +134,9 @@ The write guard checks hard rule 1 while the game runs. It is the only check tha
 | `SpeechVoice` | part of a voice name, e.g. `Zira` | (voice default) | Windows voices only. The same name works for OneCore and SAPI, whose names differ ("Microsoft Zira" and "Microsoft Zira Desktop - English (United States)"). `--access-speech-info` lists them. |
 | `LogSpeech` | 0/1 | 0 | Write `access_speech.log` |
 | `Verbosity` | 0–2 | 1 | 0 = no hints, 1 = short hints on new screens, 2 = full instructions |
+| `MapDetail` | standard, full, brief | standard | How much the dungeon map says about a room (`docs/SPEECH_RULES.md`, "Dungeon map"). The describe key always reads it in full |
+| `MapPosition` | words, grid, distance | words | How it says a place on the floor: "Upper, center", "Row 2, column 3" or "1 north of you" |
+| `MapMarks` | meaning, drawn | meaning | How it names the map's symbols: "Boss", "Big chest", "Stairs" and "Entrance", or "Skull", "Red mark", "Yellow mark" and "Yellow arrow" |
 | `StorySplit` | pause, picture, line | pause | How the attract story is read, each part as it starts printing: by timed pause (about a sentence), by picture, or by line (`docs/SPEECH_RULES.md`, "Self-advancing text"). `pause` was chosen by the owner on 2026-12-09. |
 | `WriteGuard` | 0/1 | 0 | Check every mod call for writes to game state (see "Write guard"). `zelda3.ini` sets 1 during development, like `LogSpeech`. |
 | `LogKeys` | 0/1 | 0 | Note each key press and release the game window gets (see "Alt+F4, Alt and the key log"). In the console, and in `access_speech.log` with `LogSpeech = 1`. |
@@ -151,6 +156,11 @@ Ideas the owner may add (2026-12-19), to be decided when the menu is designed:
 - **Automatic announcements on or off.** It came up over the archery game, where the mod doesn't say by itself that the shots have run out (`docs/SPEECH_RULES.md`, "Archery game"). Which lines it would cover is still open.
 - **Shorter misses in the archery game:** "Hand.", "Curtain." and so on instead of "Missed, hand." and "Missed, curtain.", which stay the default.
 - **An audio glossary** (planned by the owner once there are sounds): a list of every sound the mod makes, where the player can hear each one and what it means at any time. Where it opens from is still open; the mod menu is one place (inferred).
+
+Ideas the owner may look into (2026-12-20), when the menu is designed:
+
+- **Presets:** ready-made sets of settings, next to changing each setting directly. Which presets, and what each sets, is open.
+- **A prompt when a player starts a new save,** telling them about the mod menu, so that they can choose how much the mod gives away before it spoils anything. `MapMarks` is the first setting of this kind. Where the prompt appears and what it says is open.
 
 ## Player builds and logging (planned, cleanup milestone)
 

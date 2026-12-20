@@ -51,7 +51,7 @@ function Shot([IntPtr]$h, [string]$name) {
   $bmp.Save((Join-Path $OutDir "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
   $g.Dispose(); $bmp.Dispose()
 }
-$UP=0x26; $DOWN=0x28; $LEFT=0x25; $RIGHT=0x27; $ENTER=0x0D; $END=0x23
+$UP=0x26; $DOWN=0x28; $LEFT=0x25; $RIGHT=0x27; $ENTER=0x0D; $DESCRIBE=0x44
 $KX=0x53
 
 $si = New-Object System.Diagnostics.ProcessStartInfo; $si.FileName = $Exe; $si.Arguments = "--config $Config"
@@ -77,7 +77,7 @@ if (-not $onBottle) { Note 'bottle not reached' } else {
   Mark; Down $KX; Wait 900; Shot $h 'bx_2_xheld'; Note "X held in the bottle box | $(SpokenSince)"
   Mark; Press $DOWN; Wait 1000; Shot $h 'bx_3_xheld_down'; Note "X+Down in the bottle box | $(SpokenSince)"
   Mark; Up $KX; Wait 900; Shot $h 'bx_4_released'; Note "X released | $(SpokenSince)"
-  Mark; Press $END; Wait 900; Note "End | $(SpokenSince)"
+  Mark; Press $DESCRIBE; Wait 900; Note "D | $(SpokenSince)"
   Mark; Down $KX; Wait 900; Shot $h 'n_1_xheld'; Note "X held again in the bottle box | $(SpokenSince)"
   Mark; Press $LEFT; Wait 1800; Shot $h 'n_2_xleft'; Note "X+Left (leaves the bottle box) | $(SpokenSince)"
   for ($u = 1; $u -le 4; $u++) {

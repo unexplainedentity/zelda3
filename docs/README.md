@@ -35,6 +35,8 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 | [UI_SCREENS.md](UI_SCREENS.md) | Title, file select, naming keyboard, menus: state machines and cursors |
 | [AUDIO.md](AUDIO.md) | The game's audio path and the mod's audio design |
 | [NAVIGATION_DATA.md](NAVIGATION_DATA.md) | Tile types, collision, sprites, doors, entrances, chests: groundwork for navigation |
+| [PLACE_NAMES.md](PLACE_NAMES.md) | What every dungeon, area, house and cave is called, by whom, and when a player first sees the name; the dungeon map's heading and the world map's marks |
+| [DUNGEON_MAP_DATA.md](DUNGEON_MAP_DATA.md) | Every floor of the fourteen dungeon maps, the maps against the real dungeons, and the rules by which the mod reads rooms from the picture |
 
 ## Keeping the docs current
 
@@ -45,7 +47,7 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 - **After merging upstream,** re-check the citations you touched and update the commit hash at the top of each doc you re-verified.
 - **No game text.** Never paste game dialogue into docs. Use message ids.
 
-## Status (2026-12-19)
+## Status (2026-12-20)
 
 - **Done:**
   - Build.
@@ -63,5 +65,6 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 - **Built on 2026-12-19, as decided by the owner; passed the scripted game tests, awaiting the owner's test in play and on a controller:** the HUD keys (H hearts and magic, R rupees, I the Y item, B bombs, arrows and keys; right trigger + D-pad on a controller) the spoken countdowns for the super bomb and the digging game, and the dungeon floor label, "1F", "B1" (`SPEECH_RULES.md`, "HUD keys", "Countdowns" and "Floor label"). Also the flute map, each number with what the map shows there (`SPEECH_RULES.md`, "Flute map"), and shops: the items and prices once per visit, then each item as Link reaches it (`SPEECH_RULES.md`, "Shops").
 - **Built on 2026-12-19, as decided by the owner; passed the scripted game tests, awaiting the owner's test in play:** the Dark World archery game: what each shot hit, "4 rupees.", "Missed, hand.", "Missed, curtain." and so on, and the shots left on the B key (`SPEECH_RULES.md`, "Archery game"). Sounds for aiming wait for the navigation milestone.
 - **Built on 2026-12-19, as decided by the owner; passed the scripted game tests, awaiting the owner's test in play:** the Dark World digging game: each treasure and its side as it flies out, "Red rupee, right.", and digs that fail, "Already dug.", "Can't dig here." (`SPEECH_RULES.md`, "Digging game").
-- **Next for the owner:** hearing the HUD keys and countdowns in play, and streamlining the item menu's describe key. End as a whole, and what Home repeats, will most likely be revisited in the navigation milestone (the owner, 2026-12-19). Still to decide for the text milestone: the dungeon map's floor labels.
+- **Built on 2026-12-20, as decided by the owner; checked on every floor outside the game and by a scripted game test, awaiting the owner's test in play and on a controller:** the dungeon map, a cursor over its rooms with an overview on M, floors on Page Up and Page Down, and settings for detail, for how places are said and for how the map's symbols are named (`SPEECH_RULES.md`, "Dungeon map"). The describe key moved from End to D. A full check of the map data the same day found rooms read wrongly, now corrected (`DUNGEON_MAP_DATA.md`).
+- **Next for the owner:** hearing the HUD keys and countdowns in play, and streamlining the item menu's describe key. The describe key as a whole, and what Home repeats, will most likely be revisited in the navigation milestone (the owner, 2026-12-19). Next for the text milestone: the ending's captions, credits and "Quest History" (`SPEECH_RULES.md`, "Open questions").
 - **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description. A mod menu for all the mod's settings once the game can be completed (`ARCHITECTURE.md`, "Mod menu"). Then cleanup, which includes player builds without a console window and a diagnostic log for bug reports (planned: `ARCHITECTURE.md`, "Player builds and logging"). Translations are a potential milestone after the main project, subject to demand (`PLAN.md`, goal 6).

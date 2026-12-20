@@ -65,12 +65,23 @@ Treat these keys as taken: we may enable them for testing (`docs/TESTING.md`).
 | Key | Controller | Command (ini name) | What it does |
 |---|---|---|---|
 | Home | Hold left trigger + A | `AccRepeat` | Repeat the last thing spoken |
-| End | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors. In the item menu: the item and its place in the grid, then equipment, progress and abilities. |
+| D | Hold left trigger + Y | `AccDescribe` | Where am I: the current screen and item, the dialogue page, or in play, indoors or outdoors. In the item menu: the item and its place in the grid, then equipment, progress and abilities. On the dungeon map: the cursor's room in full. |
 | Left Ctrl | Hold left trigger + B | `AccStopSpeech` | Stop speech |
 | H | Hold right trigger + D-pad up | `AccLife` | Hearts and magic, with the time left first while a countdown runs |
 | R | Hold right trigger + D-pad down | `AccRupees` | Rupees |
 | I | Hold right trigger + D-pad left | `AccItem` | The item on the Y button |
 | B | Hold right trigger + D-pad right | `AccAmmo` | Bombs and arrows, and keys in dungeons. In the Dark World archery game, the shots left first |
+
+**Only while the dungeon map is open** (S, or Y on a controller, opens and closes it; `docs/SPEECH_RULES.md`, "Dungeon map"):
+
+| Key | Controller | Command (ini name) | What it does |
+|---|---|---|---|
+| Arrow keys | D-pad or left stick | (the game's own buttons) | Move the cursor from room to room. After "Not shown.", the same arrow again goes past it to the next room that way. Up and Down don't change floors, as they do without the mod |
+| Page Up, or V | Right bumper | `AccFloorUp` | A floor up |
+| Page Down, or C | Left bumper | `AccFloorDown` | A floor down |
+| M | Hold left trigger + X | `AccMapOverview` | Overview: the floors, and what is on the two shown |
+
+C, V and the bumpers are the game's L and R buttons, which do nothing on the map without the mod. Off the map, M, Page Up, Page Down and left trigger + X do nothing and can be given other jobs there.
 
 The triggers do nothing in the game, so they are the mod's modifiers on a controller (owner, 2026-12-19): the **left trigger** for speech and "where am I", the **right trigger** for the top-of-screen display (`docs/SPEECH_RULES.md`, "HUD keys"), and **both together** kept for later, such as navigation.
 
@@ -91,9 +102,9 @@ These belong to NVDA, or to Windows, while the game has focus. Don't bind them f
 
 ## Free keys (not bound by anything above)
 
-Page Up, Page Down, Delete, F11, F12, Space, Right Ctrl, the letters D E G J M N Q U Y, and the punctuation keys `;` `'` `[` `]` `\` `/` `,` `.` and the backquote.
+End, Delete, F11, F12, Space, Right Ctrl, the letters E G J N Q U Y, and the punctuation keys `;` `'` `[` `]` `\` `/` `,` `.` and the backquote. M, Page Up and Page Down are free everywhere but on the dungeon map.
 
-On a controller: hold the left trigger with any button other than A, B and Y; hold the right trigger with any button other than the D-pad; hold both triggers with any button; either trigger alone; both stick clicks; Guide.
+On a controller: hold the left trigger with any button other than A, B and Y (and X on the dungeon map); hold the right trigger with any button other than the D-pad; hold both triggers with any button; either trigger alone; both stick clicks; Guide.
 
 ## Change log
 
@@ -103,3 +114,4 @@ On a controller: hold the left trigger with any button other than A, B and Y; ho
 | 2026-12-09 | End in the item menu reads the item, equipment, progress and abilities. No binding changed. |
 | 2026-12-09 | Ctrl and Alt with Narrator noted. Under Narrator, Alt+F4 now closes the game and Alt+Enter switches fullscreen (mod hook and filter); no binding changed. |
 | 2026-12-19 | The HUD keys, decided by the owner: H (`AccLife`), R (`AccRupees`), I (`AccItem`) and B (`AccAmmo`), with the right trigger + D-pad up, down, left and right. The renderer switch moved from R to Shift+R to free R. End no longer says health in play; the owner will most likely revisit End, and what Home repeats, in the navigation milestone. (The same day a single status key, Delete and left trigger + X, was tried and removed before any release.) |
+| 2026-12-20 | `AccDescribe` moved from End to D, everywhere; End is free (the owner: End was a placeholder). The dungeon map, only while it is open: M (`AccMapOverview`, left trigger + X), Page Up and Page Down (`AccFloorUp`, `AccFloorDown`, and the game's L and R), and the arrows for the cursor. |
