@@ -69,8 +69,8 @@ Treat these keys as taken: we may enable them for testing (`docs/TESTING.md`).
 | Left Ctrl | Hold left trigger + B | `AccStopSpeech` | Stop speech |
 | H | Hold right trigger + D-pad up | `AccLife` | Hearts and magic, with the time left first while a countdown runs |
 | R | Hold right trigger + D-pad down | `AccRupees` | Rupees |
-| I | Hold right trigger + D-pad left | `AccItem` | The item on the Y button |
-| B | Hold right trigger + D-pad right | `AccAmmo` | Bombs and arrows, and keys in dungeons. In the Dark World archery game, the shots left first |
+| I | Hold right trigger + D-pad right | `AccItem` | The item on the Y button |
+| B | Hold right trigger + D-pad left | `AccAmmo` | Bombs and arrows, and keys in dungeons. In the Dark World archery game, the shots left first |
 
 **Only while the dungeon map is open** (S, or Y on a controller, opens and closes it; `docs/SPEECH_RULES.md`, "Dungeon map"):
 
@@ -115,3 +115,4 @@ On a controller: hold the left trigger with any button other than A, B and Y (an
 | 2026-12-09 | Ctrl and Alt with Narrator noted. Under Narrator, Alt+F4 now closes the game and Alt+Enter switches fullscreen (mod hook and filter); no binding changed. |
 | 2026-12-19 | The HUD keys, decided by the owner: H (`AccLife`), R (`AccRupees`), I (`AccItem`) and B (`AccAmmo`), with the right trigger + D-pad up, down, left and right. The renderer switch moved from R to Shift+R to free R. End no longer says health in play; the owner will most likely revisit End, and what Home repeats, in the navigation milestone. (The same day a single status key, Delete and left trigger + X, was tried and removed before any release.) |
 | 2026-12-20 | `AccDescribe` moved from End to D, everywhere; End is free (the owner: End was a placeholder). The dungeon map, only while it is open: M (`AccMapOverview`, left trigger + X), Page Up and Page Down (`AccFloorUp`, `AccFloorDown`, and the game's L and R), and the arrows for the cursor. |
+| 2026-12-29 | On a controller, right trigger + D-pad left is now `AccAmmo` (bombs, arrows and keys) and right is `AccItem` (the Y item), swapped by the owner after trying them, as the more natural way round. The keyboard keys are the same. |
