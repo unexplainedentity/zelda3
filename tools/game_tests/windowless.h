@@ -11,11 +11,12 @@
 #include "src/sprite.h"
 
 static char s_said[8192];
+static int s_lines;                // how many lines have been said
 bool Speech_Init(const SpeechSettings *s) { return true; }
 const char *Speech_StartupProblem(void) { return NULL; }
 void Speech_Shutdown(void) {}
 void Speech_Poll(void) {}
-void Speech_Say(const char *t, int f) { size_t n = strlen(s_said); snprintf(s_said + n, sizeof(s_said) - n, "%s%s", n ? " " : "", t); }
+void Speech_Say(const char *t, int f) { s_lines++; size_t n = strlen(s_said); snprintf(s_said + n, sizeof(s_said) - n, "%s%s", n ? " " : "", t); }
 void Speech_LogNote(const char *t) {}
 void Speech_RepeatLast(void) {}
 void Speech_Stop(void) {}
