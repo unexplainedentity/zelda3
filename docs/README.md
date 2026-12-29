@@ -36,6 +36,7 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 | [AUDIO.md](AUDIO.md) | The game's audio path and the mod's audio design |
 | [NAVIGATION_DATA.md](NAVIGATION_DATA.md) | Tile types, collision, sprites, doors, entrances, chests: groundwork for navigation |
 | [PLACE_NAMES.md](PLACE_NAMES.md) | What every dungeon, area, house and cave is called, by whom, and when a player first sees the name; the dungeon map's heading and the world map's marks |
+| [NAVIGATION_SOUNDS.md](NAVIGATION_SOUNDS.md) | The navigation milestone's sounds: what the owner decided, what the mod can tell apart, the list of sounds and the order of work |
 | [DUNGEON_MAP_DATA.md](DUNGEON_MAP_DATA.md) | Every floor of the fourteen dungeon maps, the maps against the real dungeons, and the rules by which the mod reads rooms from the picture |
 
 ## Keeping the docs current
@@ -69,5 +70,6 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 - **Built on 2026-12-20, as decided by the owner; checked against the game's own screen with no window and by a scripted game test, which the owner heard:** the ending: the scene captions, the credits, "Quest History" and "The End", and everything on screen on the describe key (`SPEECH_RULES.md`, "The ending"). File select says "3 games played" for a finished player, not "3 deaths". The same day, a fix: the messages after Agahnim and in the Triforce room were spoken only up to their first page (`TEXT_SYSTEM.md`, section 8); the owner has now heard every page (2026-12-29).
 - **Built on 2026-12-20, as decided by the owner; checked in all 42 places with the game's own code and no window and by scripted game tests, tried by the owner on a controller (2026-12-29), in two places:** where Link is on the flute map, "Map. You: castle. 1, mountain.", one of 42 places named by what the map's picture shows (`SPEECH_RULES.md`, "Flute map"). The same words are meant for the world map.
 - **The text milestone's tests by ear are finished (2026-12-29).**
-- **Next for the owner:** planning pathfinding (`PLAN.md`, goal 2), and streamlining the item menu's describe key. The describe key as a whole, and what Home repeats, will most likely be revisited in the navigation milestone (the owner, 2026-12-19).
+- **The navigation milestone began on 2026-12-30,** on the `navtest` branch: designed, nothing built yet (`NAVIGATION_SOUNDS.md`).
+- **Next for the owner:** streamlining the item menu's describe key. The describe key as a whole, and what Home repeats, will most likely be revisited in the navigation milestone (the owner, 2026-12-19).
 - **Later milestones:** navigation and pathfinding audio, combat, cutscene audio description. A mod menu for all the mod's settings once the game can be completed (`ARCHITECTURE.md`, "Mod menu"). Then cleanup, which includes player builds without a console window and a diagnostic log for bug reports (planned: `ARCHITECTURE.md`, "Player builds and logging"). Translations are a potential milestone after the main project, subject to demand (`PLAN.md`, goal 6).
