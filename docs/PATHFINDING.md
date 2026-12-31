@@ -285,6 +285,15 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
 
 **What the mod already has for it:** `NavScan_CanSee` tells whether a place is on screen and lit, and `Artwork_TooDark` whether there is no light at all. The save states F5 (with the lamp) and F10 (without) are the same room.
 
+**Torch messages** (the owner's idea, the same day; their words in `PLAN.md`): "1 torch lit", "2 torches lit", "all torches lit", probably with a direction, "top left torch lit", so that the player knows to look at the pathfinder again. What it has to fit, from the code:
+
+- **Torches go out again,** by the code after about 13 seconds each (`Dungeon_LightTorch`, `src/misc.c`: 192 steps of 4 frames; in room `0x00` 128, about 9 seconds). So a torch going out may need a message too.
+- **One lit torch already shows the whole room,** dimly; the third makes it fully bright, and more change nothing.
+- **"All torches lit" and "the room is fully bright" are the same in only 4 of the 12 rooms,** those with 3 torches. Five rooms have 1 or 2, and never get fully bright. Three have 4 or 5, and are bright before all are lit.
+- **Directions:** by ninths of the whole room, two torches share a name in 6 of the 12 rooms. By ninths of the screen-sized quarter they stand in, in 2 rooms (`0x0B`, `0xC0`).
+- **15 rooms that aren't dark have such torches too,** some of them puzzles where lighting them opens the way.
+- **To read it from:** `dung_num_lit_torches` counts them only in dark rooms; each torch's own bit is `0x8000` in `dung_object_tilemap_pos`, and its time left is in `dung_torch_timers`.
+
 **To settle with the owner, one at a time:**
 
 1. **By the lamp:** should the list hold what the lamp has shown so far, and keep it? A sighted player remembers what the light has passed over.
@@ -293,6 +302,10 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
 4. **Torches that aren't lit:** they are what a player looks for in a dark room, but can be seen only by the lamp.
 5. **The beacon:** it leads round pits and walls that nobody can see. Should it do so in the dark too?
 6. **Leaving and coming back:** is what was seen kept?
+7. **"All torches lit":** when all are burning, or when the room is fully bright?
+8. **Directions:** within the screen or within the whole room, and what tells two apart that share one?
+9. **Going out:** should that be said, for each or only for the last?
+10. **Torches in rooms that aren't dark:** the same messages?
 
 ## Questions for the owner, one at a time
 

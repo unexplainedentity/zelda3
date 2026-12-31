@@ -142,6 +142,10 @@ Added 2027-01-01, after the names for bumps were made to fit dark rooms, in the 
 
 > I would like the pathfinder to reflect the darkness, but obviously still have enough information for a player to get to where they need to go.
 
+Added the same day, for the same session:
+
+> Next session we'll look at the pathfinder, as well as a notification system for when torches are lit vs not so the player knows to check the pathfinder. It would say something like, "1 torch lit", "2 torches lit", as the player scans around the room. "all torches lit" for when the entire room is lit up. I will probably use directions for each torch. I.E, "top left torch lit". "center torch lit", etc.
+
 ### 3) Combat.
 
 This could take a substantial amount of work, based on what kinds of handling we will need to implement for a per-item use case. We may need to consider this ongoing.
