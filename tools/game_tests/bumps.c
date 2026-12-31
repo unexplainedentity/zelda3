@@ -3,6 +3,9 @@
 //   chapter1 .. chapter13   Replays a chapter: every bump has to have something solid beside Link on the side he walks
 //               to, a tile, a person or the like, and whenever he pushes against a solid tile for a while there has to be one.
 //               Checks that the mod changes no game memory.
+//   names1 .. names13  Replays a chapter and counts the names said indoors, without their numbers. "Obstacle" has to be rare.
+//   house       At F1: Link is put beside each piece of furniture in his house and walks into it; then the same in the dark.
+//   dark        At F5 and F10, the dark room with the lamp and without it: left to the wall, then up into the railing.
 //   touch       At F1 to F3: what is said of what he walks into, and when it is said again. Needs the same save states.
 //   wall        At F1, Link's house: when it sounds as he walks into the wall, goes on, taps, slides along it, swings the sword
 //               and arrives by the beacon. Needs the save states in saves\.
@@ -120,6 +123,35 @@ static int Wall(void) {
   return s_bad != 0;
 }
 
+static uint8 Ahead(int aside) {  // the solid thing or floor before him, or a little to one side of that
+  int d = link_direction_facing >> 1, dx = d == 2 ? -11 : d == 3 ? 11 : aside, dy = d == 0 ? -11 : d == 1 ? 11 : aside;
+  return NavScan_Tile(NavScan_LinkX() + dx, NavScan_LinkY() + dy, link_is_on_lower_level);
+}
+static int Names(int chapter) {
+  static struct { char s[40]; int n; } said[100];
+  int kinds = 0, all = 0, obstacles = 0;
+  g_access_config.touch_speech = true;
+  SaveLoadSlot(kSaveLoad_Replay, 256 + chapter - 1);
+  for (int f = 0; f < 400000 && ZeldaRunFrame(0); f++) {
+    s_said[0] = 0;
+    Bump_Tick();
+    if (!s_said[0] || !player_is_indoors) continue;
+    char w[40]; snprintf(w, sizeof(w), "%s", s_said);
+    w[strcspn(w, ".0123456789")] = 0;
+    for (int n = (int)strlen(w); n && w[n - 1] == ' ';) w[--n] = 0;
+    int i = 0; while (i < kinds && strcmp(said[i].s, w)) i++;
+    if (i == kinds && kinds < countof(said)) strcpy(said[kinds++].s, w);
+    if (i < countof(said)) said[i].n++;
+    all++, obstacles += !strcmp(w, "Obstacle");
+    if (!strcmp(w, "Obstacle")) printf("  obstacle: chapter %d frame %d place %03X at %d,%d facing %d set %d tile kinds %02X %02X %02X %s\n", chapter, f, NavScan_Place().id, link_x_coord & 511, link_y_coord & 511, link_direction_facing, aux_tile_theme_index,
+      Ahead(0), Ahead(-6), Ahead(6), strstr(Why(), "sprites"));
+  }
+  printf("chapter %d: %d names indoors, %d of them Obstacle:", chapter, all, obstacles);
+  for (int i = 0; i < kinds; i++) printf(" %s %d,", said[i].s, said[i].n);
+  printf("\n");
+  return obstacles * 10 > all;
+}
+
 static const char *Push(int buttons, int frames) { s_said[0] = 0; Run(buttons, frames); Run(0, 2); return s_said; }
 static void Says(const char *said, const char *right, const char *what) {
   char s[200]; snprintf(s, sizeof(s), "%s: \"%s\"", what, said);
@@ -174,6 +206,41 @@ static int Touch(void) {
   return s_bad != 0;
 }
 
+// Where the furniture stands, in tiles of the room: left, top, right, bottom; and the way he walks into it.
+static int House(void) {
+  static const struct { const char *name; int x0, y0, x1, y1, way; } kThings[] = {{"Bed", 39, 43, 43, 48, kLeft}, {"Table", 39, 54, 43, 57, kLeft}, {"Table", 51, 48, 57, 52, kRight},
+    {"Stool", 53, 46, 55, 48, kRight}, {"Shelf", 45, 40, 51, 44, kUp}, {"Fireplace", 53, 40, 57, 44, kUp},
+    {"Pot 3", 37, 48, 39, 50, kUp}, {"Chest", 56, 55, 58, 57, kUp}};
+  g_access_config.touch_speech = true;
+  for (int dark = 0; dark < 2; dark++)
+    for (int i = 0; i < countof(kThings); i++) {
+      Load(0); Run(0, 20);
+      int cx = (kThings[i].x0 + kThings[i].x1) * 4, cy = (kThings[i].y0 + kThings[i].y1) * 4;
+      if (kThings[i].way == kUp) cy = kThings[i].y1 * 8 + 11; else if (kThings[i].way == kDown) cy = kThings[i].y0 * 8 - 11;
+      else if (kThings[i].way == kLeft) cx = kThings[i].x1 * 8 + 11; else cx = kThings[i].x0 * 8 - 11;
+      link_x_coord = (link_x_coord & ~511) + cx - 8, link_y_coord = (link_y_coord & ~511) + cy - 16;
+      if (dark) dung_want_lights_out = 1, dung_num_lit_torches = 0, hdr_dungeon_dark_with_lantern = 0;
+      char right[40]; snprintf(right, sizeof(right), "%s.", dark ? "Obstacle" : kThings[i].name);
+      Says(Push(kThings[i].way, 20), right, dark ? "in the dark" : "into it");
+    }
+  printf("%d checks passed, %d failed\n", s_ok, s_bad);
+  return s_bad != 0;
+}
+
+static int Dark(void) {
+  g_access_config.touch_speech = true;
+  for (int lamp = 1; lamp >= 0; lamp--) {
+    Load(lamp ? 4 : 9); Run(0, 20);
+    Expect(dung_want_lights_out && !dung_num_lit_torches && (link_item_torch != 0) == lamp && hdr_dungeon_dark_with_lantern == lamp, lamp ? "F5: dark, with the lamp" : "F10: dark, without the lamp");
+    s_said[0] = 0; for (int f = 0; f < 200 && !s_said[0]; f++) Run(kLeft, 1);
+    Says(s_said, lamp ? "Wall." : "Obstacle.", "left"); Run(0, 50);
+    s_said[0] = 0; for (int f = 0; f < 200 && !s_said[0]; f++) Run(kUp, 1);
+    Says(s_said, lamp ? "Railing." : "Obstacle.", "then up");
+  }
+  printf("%d checks passed, %d failed\n", s_ok, s_bad);
+  return s_bad != 0;
+}
+
 int main(int argc, char **argv) {
   const char *mode = argc > 1 ? argv[1] : "";
   StartGame();
@@ -181,5 +248,8 @@ int main(int argc, char **argv) {
   if (!strncmp(mode, "chapter", 7)) return Chapter(atoi(mode + 7));
   if (!strcmp(mode, "wall")) return g_access_config.touch_speech = false, Wall();
   if (!strcmp(mode, "touch")) return Touch();
-  return printf("modes: chapter1 to chapter13, wall, touch\n"), 1;
+  if (!strcmp(mode, "house")) return House();
+  if (!strcmp(mode, "dark")) return Dark();
+  if (!strncmp(mode, "names", 5)) return Names(atoi(mode + 5));
+  return printf("modes: chapter1 to chapter13, names1 to names13, house, dark, wall, touch\n"), 1;
 }

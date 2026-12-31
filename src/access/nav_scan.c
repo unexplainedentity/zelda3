@@ -79,6 +79,7 @@ bool NavScan_CanSee(int x, int y) { return InView(x, y) && Lit(x, y); }
 // and red rupees, bombs, crystal switches and flames use the others, and stay bright (checked against the
 // game's picture, and decided by the owner, 2026-12-30).
 static bool Shines(int k) { return !(sprite_oam_flags[k] & 8); }
+bool NavScan_Shines(const NavThing *t) { return t->moves && t->key && t->key <= 16 && Shines(t->key - 1); }
 
 // ---------------------------------------------------------------------------
 // Tiles
@@ -430,7 +431,7 @@ int NavScan_InTheWay(NavThing *out, int max) {
     uint8 type = sprite_type[k], cue = SpriteCue(k);
     bool screen = IsScreen(k, &w, &h);
     if (!screen) w = h = type == 0xBA ? 32 : 16;
-    if (!screen && cue != kCue_Person && cue != kCue_Chest && cue != kCue_Sign && type != 0x1C && type != 0x1E && type != 0xBA &&
+    if (!screen && cue != kCue_Person && cue != kCue_Chest && cue != kCue_Sign && type != 0x1C && type != 0x1E && type != 0x21 && type != 0xBA &&
         !(cue == kCue_Item && (type == 0xB5 || type == 0xBB || type == 0xE9))) continue;
     NavThing t = {cue, k + 1, Sprite_GetX(k) + w / 2, Sprite_GetY(k) + h / 2, w / 2, h / 2};
     t.moves = true, t.floor = sprite_floor[k] != 0;

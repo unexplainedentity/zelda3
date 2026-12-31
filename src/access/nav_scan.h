@@ -34,6 +34,8 @@ float NavScan_Distance(const NavThing *t);
 
 // Whether a place in the world is on screen and, in a dark room, lit by the lamp.
 bool NavScan_CanSee(int x, int y);
+// Whether it can be seen in the dark without any light, as crystal switches can.
+bool NavScan_Shines(const NavThing *t);
 
 // Fills out with everything in view of the kinds in cue_bank.h, enemies among them, and returns how many there are. In a dark room with
 // no torch lit, only what the lamp lights is in view, and the few sprites that are drawn bright anyway (the owner,

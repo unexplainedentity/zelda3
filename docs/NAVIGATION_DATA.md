@@ -669,6 +669,27 @@ Generated from `kSpriteActiveRoutines` (`src/sprite_main.c:465` `kSpriteActiveRo
 | `0xF1` | `Sprite_ED_SomariaPlatform` | `SpritePrep_DoNothingA` |
 | `0xF2` | `Sprite_F2_MedallionTablet` | `SpritePrep_MedallionTable` |
 
+## Labels in the source
+
+Checked 2027-01-01, at the owner's question whether the game has labels of its own for the pathfinder to use. **The game has none.** Everything is a number to it. The labels below were written by people who took the game apart. They are in the source and the extraction tools, and not in the ROM, `zelda3_assets.dat` or the built game (four of them searched for in all three).
+
+| What | Where | Looks like | Use |
+|---|---|---|---|
+| The things a room is built from | `type0_names`, `type2_names` (`assets/tables.py:4`, `:382`), and comments in `LoadType1ObjectSubtype1` to `3` (`src/dungeon.c:507`, `:1365`, `:1611`) | `121-Barrel`, `128-Bed`, `FDC-Bookshelf`, `13E-Church Pew`, `22-Horz: Rail Thin [L-R]`, `DD-Table / Rock [4-way]`, `FEC-???` | The best clue for "Obstacle" indoors |
+| People, enemies and items | Function names (the appendix), and `kSpriteNames` (`assets/tables.py:860`) | `Sprite_0D_Buzzblob`, but `0D:Cucumber` in the other list | Which is which; the two lists often disagree |
+| Doors, room tags, effects | `kTagNames`, `kEffectNames` (`assets/tables.py:459`, `:471`) | `Light torches to open` | Puzzles; they tell more than a player sees |
+| Areas, entrances, dungeons | `PLACE_NAMES.md`, "Where names come from" and section 8 | `Lost Woods NW` | Some are wrong |
+| Outdoor scenery: trees, fences, cliffs, houses | Nowhere | Only numbers, such as those in `kMap16ToMap8` | None |
+
+**What the room labels are worth:**
+
+- **They are used as they are in the extracted rooms** (`assets/dungeon/dungeon-*.yaml`, local): 328 different ones, 15,251 times. Most are walls, ceilings, floors and edges.
+- **One label can be several pictures.** The room's tile set decides how a number is drawn: `DD-Table / Rock` is used with 7 tile sets, `38-Statue` with 9, `FEB-Throne/Decor: Object` with 8. Others belong to one, so they should look the same everywhere: `121-Barrel`, `128-Bed`, `4F-Shelf` and `FDC-Bookshelf` are used only with set 3, the inside of houses.
+- **Some say nothing:** "???", "N/A", "Decoration".
+- **All that Link can walk into have been checked against pictures** since (2027-01-01): `ARTWORK_NAMES.md`.
+- **While the game runs,** it keeps only the tiles a thing was drawn with, not its number. The number is still in the room's data (`kDungeonRoom`, `RoomDraw_DrawAllObjects`, `src/dungeon.c:2665`), so a tool can draw each room with the game's own code and note which thing drew each tile. That is what `tools/artwork/` does, and the mod has only the finished table (`src/access/artwork.c`).
+- **Never spoken as they are.** The mod's words are its own (`LEGAL.md`, "Other people's work"; `SPEECH_RULES.md`, "Guiding principle").
+
 ## Open questions
 
 1. Which of the ledge attributes `0x2A` and `0x2B` faces east and which west, and the exact hop direction of `0x2C`–`0x2F`, are not decoded; test in game before announcing ledge directions.

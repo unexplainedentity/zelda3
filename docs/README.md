@@ -38,6 +38,7 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 | [PLACE_NAMES.md](PLACE_NAMES.md) | What every dungeon, area, house and cave is called, by whom, and when a player first sees the name; the dungeon map's heading and the world map's marks |
 | [PATHFINDING.md](PATHFINDING.md) | The owner's new plan for navigation (2026-12-30): a list of things to go to, a beacon that leads there, and alerts for hidden things. What is decided, the open questions, and what every hidden way in outdoors looks like before and after |
 | [NAVIGATION_SOUNDS.md](NAVIGATION_SOUNDS.md) | The navigation milestone's sounds: what the owner decided, what the mod can tell apart, the list of sounds and the order of work. Since 2026-12-30 no longer the main way to get around |
+| [ARTWORK_NAMES.md](ARTWORK_NAMES.md) | What the artwork in rooms shows, checked in the code and in pictures, with the names for what Link bumps into |
 | [DUNGEON_MAP_DATA.md](DUNGEON_MAP_DATA.md) | Every floor of the fourteen dungeon maps, the maps against the real dungeons, and the rules by which the mod reads rooms from the picture |
 
 ## Keeping the docs current

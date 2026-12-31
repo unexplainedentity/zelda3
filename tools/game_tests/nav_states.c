@@ -1,8 +1,11 @@
 // Makes the save states F1 to F5 for trying the pathfinder and the bump by ear in the real game: Link's house, outside it,
 // the village, a dungeon room and a dark room, each taken from a chapter replay at a moment where Link can stand unhurt.
 // Written 2026-12-30. Build and run it with windowless.ps1 -Program nav_states -Mode saves; saves1 to saves5 make one of them.
+// Mode nolamp makes F10 from the F5 that is in saves\: the same dark room without the lamp, set as the game sets it when Link
+// comes in without one (compared by picture and registers, 2027-01-01).
 #include "windowless.h"
 #include "src/access/nav_scan.h"
+#include "src/hud.h"
 
 static void ModTick(void) {}
 enum { kGameFrame = 48000 / 60 };  // samples of sound a frame
@@ -95,9 +98,22 @@ static int Saves(int only) {  // -1: all four
   return bad;
 }
 
+static int NoLamp(void) {
+  static int16 unheard[kGameFrame * 2];
+  Load(4);
+  link_item_torch = 0, hdr_dungeon_dark_with_lantern = 0, TS_copy = 0;
+  Hud_SearchForEquippedItem(); Hud_UpdateEquippedItem(); Hud_Rebuild();
+  for (int i = 0; i < 10; i++) Run(0, 1), ZeldaRenderAudio(unheard, kGameFrame, 2);
+  bool ok = player_is_indoors && dung_want_lights_out && !dung_num_lit_torches && Free();
+  if (ok) SaveLoadSlot(kSaveLoad_Save, 9);
+  printf("F10, the dark room without the lamp: %s (room %03X)\n", ok ? "made" : "NOT MADE", dungeon_room_index);
+  return !ok;
+}
+
 int main(int argc, char **argv) {
   const char *mode = argc > 1 ? argv[1] : "";
   StartGame();
+  if (!strcmp(mode, "nolamp")) return NoLamp();
   if (!strncmp(mode, "saves", 5)) return Saves(mode[5] ? mode[5] - '1' : -1);
-  return printf("modes: saves, saves1 to saves5\n"), 1;
+  return printf("modes: saves, saves1 to saves5, nolamp\n"), 1;
 }

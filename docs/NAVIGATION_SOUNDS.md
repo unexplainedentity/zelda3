@@ -86,16 +86,22 @@ So a wall bump that differs from an object bump is possible, with a list written
 
 **Built 2026-12-31, first version** (`src/access/touch.c`), after the owner's design of 2026-12-30: with the first bump, the name of what Link walked into, "Pot 3.", "Person 2.", "Bushes 6.", "Wall."
 
-- **With every bump,** also while he goes on pushing, and whatever it is (the owner, 2026-12-31: "it just feels more consistent"). In the first version it was once until he had been a square away. A name longer than eight letters comes with every second bump while he pushes, as it would cut itself off.
-- **The names and numbers are those of the pathfinder's list.** Things to pick up and goods in a shop aren't named here.
-- **"Wall"** is named too: the owner found it confusing to leave it out. It is said only where it is sure: indoors, by the tile's value, whether the solid ground goes on to the edge of the room, and whether it is a house, where shelves and barrels stand along the walls.
-- **"Obstacle"** (draft) is for all the rest until there is a list by the drawn tile: everything solid outdoors but bushes, rocks, signs, doors and gravestones (trees, cliffs, fences, houses, statues), and tables, shelves, barrels, blocks, railings and statues indoors. In the chapters that is 555 of 1,513 names, 251 of them outdoors.
-- **Nothing is given away:** a block that can be pushed is an "Obstacle" like those that can't, and a wall to be bombed is a "Wall".
+- **With every bump,** also while he goes on pushing, and whatever it is (the owner, 2026-12-31: "it just feels more consistent"). In the first version it was once until he had been a square away. A name longer than eight letters comes with every second bump while he pushes, as it would cut itself off; a different thing is always named at once (corrected 2027-01-01).
+- **The names and numbers are those of the pathfinder's list.** Things to pick up and goods in a shop aren't named here; a shop's goods get the bump alone.
+- **What it is by the way it is drawn** (indoors, 2027-01-01; `src/access/artwork.c`): "Table.", "Railing.", "Turtle statue.", 58 words in all, agreed with the owner, who wants the detail with every bump (`ARTWORK_NAMES.md`).
+- **"Wall"** is named too: the owner found it confusing to leave it out. Indoors the drawn tile tells it. Where it doesn't, "Wall" is said only if the tile's value, the solid ground going on to the edge of the room, and the kind of room make it sure.
+- **"Obstacle"** (draft) is for all the rest: outdoors everything solid but bushes, rocks, signs, doors and gravestones (trees, cliffs, fences, houses, statues); indoors what `ARTWORK_NAMES.md` lists at its end, 1 of 1,321 names in the chapters.
+- **In a dark room with neither the lamp nor a lit torch** everything is an "Obstacle", walls too, as the screen is black (the owner, 2027-01-01). Only what glows by itself keeps its name.
+- **Nothing is given away:** a block that can be pushed is a "Block" like those that can't, a statue likewise, and a wall to be bombed is a "Wall".
 - **While the beacon leads** they are said too, since 2026-12-31, for the owner to judge whether that disturbs. The direction comes a second and a half after the first name, however long he goes on pushing, and has that long before the next name may cut in; one name waits behind it. P says it at once. When he arrives, he hears only that, until he lets go and pushes again.
 - **`TouchSpeech = 0`** in `zelda3.ini` leaves only the bump.
 - **Checked** by pictures of 155 things named in the chapters (2026-12-31), and `tools/game_tests/bumps.c`, mode `touch`.
 
-**Next:** the list by the drawn tile, so that "Obstacle" becomes "Tree", "Fence" or "Table". Outdoors the 13 chapters bump into 133 different ones, and in rooms about as many. By the owner's wish such words are made with the describeme skill and checked against the game's code. The footsteps and the screen viewer (`PLAN.md`) need the same list. The local survey with pictures is `tmp\navigation\b\touch.c`.
+**Next:** the same outdoors, so that "Obstacle" becomes "Tree" or "Fence". The 13 chapters bump into 133 different tiles there. By the owner's rule for image work (`CLAUDE.md`, "Anything about images"), in the order that the describeme skill's `references/game-artwork.md` gives. The source has no labels outdoors (`NAVIGATION_DATA.md`, "Labels in the source"). The footsteps and the screen viewer (`PLAN.md`) can use both lists.
+
+**How the indoor names were made:** `ARTWORK_NAMES.md`, and `tools/artwork/README.md`.
+
+**A mistake found on the way:** railings that touch a wall were called "Wall", at about 6,500 places along them, as the solid ground they belong to reaches the edge of the room. The drawn tile tells them apart.
 
 **Link stops dead** (checked 2026-12-31 by walking him into the wall of his house): from the first frame against it he doesn't move a pixel, while his legs go on walking on the spot, and after half a second he leans into it. The game makes no sound. So footsteps have to go by how far he moves, not by his legs, and they stop by themselves at a wall.
 
@@ -105,7 +111,7 @@ An idea of the owner's (2026-12-31): a different sound for each kind of ground. 
 
 - **Tall grass can be seen from far off:** darker, rougher patches, before Link gets there. Once he is in it, it covers his feet. Shallow water is a lighter patch in the same way. Seen in pictures from eight chapters.
 - **The game has sounds for both already,** while he walks in them: a rustle (2:1A) and a splash (2:1C; 2:1B in area `0x70`), `TileDetect_MainHandler`, `src/player.c`. For all other ground it has none.
-- **What the data tells apart** (`NAVIGATION_DATA.md`, section 2.1): tall grass, shallow and deep water, ice, stairs, spikes, conveyors, and soft ground that can be dug. Grass, sand, paving and wooden floors look different, but to the game they are all plain floor. A list by the drawn tile would be needed, the same one the screen viewer needs.
+- **What the data tells apart** (`NAVIGATION_DATA.md`, section 2.1): tall grass, shallow and deep water, ice, stairs, spikes, conveyors, and soft ground that can be dug. Grass, sand, paving and wooden floors look different, but to the game they are all plain floor. A list by the drawn tile would be needed, the same one the screen viewer needs, made under the same rule for image work.
 
 ## First list of sounds
 

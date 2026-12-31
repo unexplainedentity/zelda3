@@ -235,7 +235,7 @@ Designed with the owner and built on 2026-12-20 (`src/access/dungeon_map.c`). Wh
 - **Changing floors:** it stays on the same square, or goes to the nearest room if nothing is drawn there. Past the last floor: "No floor above."
 - **Why gaps are crossed** (checked on 2026-12-20 on the 58 floors with rooms, all explored): following openings only, 12 floors have rooms the cursor can't reach; going only to the next room in line, 2 floors do; these rules reach every room.
 
-**Left for the audio description milestone (the owner, 2026-12-20):** the scenery behind the list of floors, which is earth, water or a mountain.
+**Left for the audio description milestone (the owner, 2026-12-20):** the scenery behind the list of floors, which is earth, water or a mountain. It follows the rule for image work (`CLAUDE.md`, "Anything about images").
 
 **Decided on 2026-12-20: the marks are named by meaning,** "Big chest", "Stairs", "Entrance" and "Boss" (the skull), not by what they look like. The skull shows only with the compass, and the message for finding it (`0x5F`) says what the compass points out. The chest, stairs and entrance marks show only in explored rooms.
 
@@ -317,7 +317,7 @@ Built on 2026-12-30 with draft words, so that the owner could feel how it plays;
 
 ## What Link walks into (draft)
 
-Built 2026-12-31. "Pot 3.", "Wall.", and "Obstacle." for what the mod can't tell yet. "Wall" is the owner's wish; "Obstacle" is a draft. When, and why some things stay an obstacle: `NAVIGATION_SOUNDS.md`, "Touch speech". A name queues behind other speech, and interrupts only an older name.
+Built 2026-12-31. "Pot 3.", "Wall.", since 2027-01-01 "Table.", "Turtle statue." and 56 more for things in rooms, by the owner's choice with the detail every time (`ARTWORK_NAMES.md`), and "Obstacle." for what the mod can't tell yet. "Wall" is the owner's wish; "Obstacle" is a draft. When, and why some things stay an obstacle: `NAVIGATION_SOUNDS.md`, "Touch speech". A name queues behind other speech, and interrupts only an older name.
 
 ## Archery game
 

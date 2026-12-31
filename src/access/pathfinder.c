@@ -11,6 +11,7 @@
 #include <string.h>
 #include "pathfinder.h"
 #include "access.h"
+#include "artwork.h"
 #include "bump.h"
 #include "cues.h"
 #include "nav_scan.h"
@@ -199,6 +200,7 @@ bool Pathfinder_Beside(int dx, int dy, char *s, int cap) {
     if (IntMax(ahead, 0) + IntMax(aside, 0) < near) near = IntMax(ahead, 0) + IntMax(aside, 0), best = i;
   }
   if (best < 0) return false;
+  if (Artwork_TooDark() && !NavScan_Shines(&s_found[best])) return snprintf(s, cap, "Obstacle"), true;  // the screen is black (the owner, 2027-01-01)
   Entry e = {s_found[best], 0, Numbers_Of(s_place.id, quarters, &s_found[best])};
   e.many = e.num != 0;
   if (Numbers_ByClump(e.t.cue)) {

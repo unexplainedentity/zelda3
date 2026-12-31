@@ -218,7 +218,7 @@ Built on 2026-12-30 and taken out on 2026-12-31, "for now" in the owner's words.
 
 The owner chose 4, two beeps, by ear (2026-12-30). It is made by `tools/make_sounds.py`, exactly as heard. **The choices were** (local, `tmp\sounds\alert\`): 1 two bells rising, 2 one soft bell, 3 three quick notes, 4 two beeps, 5 two bells falling, 6 bubble and bell. `alert 0 all in order.wav` plays them in the order of the numbers. The closest to any effect of the game is 0.71.
 
-**The owner's idea of 2026-12-31** (in their words in `PLAN.md`, goal 2): a screen viewer, moved over with the arrow keys, that names the ground and plays a short, unexplained sound on spots that look suspicious; and, very rarely, a vague phrase with an alert sound of its own. Nothing where there is no clue to see. To settle when it is built:
+**The owner's idea of 2026-12-31** (in their words in `PLAN.md`, goal 2): a screen viewer, moved over with the arrow keys, that names the ground and plays a short, unexplained sound on spots that look suspicious; and, very rarely, a vague phrase with an alert sound of its own. Nothing where there is no clue to see. What counts as looking suspicious is image work, so it is settled with the describeme skill and the game's code together (`CLAUDE.md`, "Anything about images"); the table below was made from pictures and code before that rule, without the skill. To settle when it is built:
 
 - **Do they look different by what has to be done?** Outdoors, from the table below, mostly yes: cracks for a bomb, rocks and bushes to lift. But several of the rocks and bushes look like any other, and one house to be bombed has no crack. Dungeons and what hammers, dashes and pushing open are not checked yet.
 - **What is the 1 in 64 counted by:** each time Link comes to a screen with such a spot, or something else? And is "once a session" once in all, or once for each spot?
@@ -260,13 +260,39 @@ Checked 2026-12-30 with the game's own code: each of the 26 places in `kOverworl
 | `0x45`, `0868` | One large rock alone on bare ground | Stairs | Stairs |
 | `0x77`, `040C` | One large rock beside tall grass | Stairs | Stairs |
 
-**From the code only, not pictured:** the hammer pegs in areas `0x07` and `0x62`, the lumberjacks' tree, and the large grave in area `0x14` stay changed (`save_ow_event_info`, bit `0x20`). The other grave there with a way in under it has no such mark, so it should close again (`kMoveGravestone_Ctr`, `src/ancilla.c`). Cracked walls in dungeons are not checked yet.
+**From the code only, not pictured:** the hammer pegs in areas `0x07` and `0x62`, the lumberjacks' tree, and the large grave in area `0x14` stay changed (`save_ow_event_info`, bit `0x20`). The other grave there with a way in under it has no such mark, so it should close again (`kMoveGravestone_Ctr`, `src/ancilla.c`). Cracked walls in dungeons are only partly checked: most drawn cracks there open nothing (`ARTWORK_NAMES.md`, "Cracks").
 
 **What this means for the alerts:**
 
 - Where the change stays, the alert ends by itself: the crack is gone, and the hole or the stairs are an ordinary exit.
 - Where the bush or rock grows back, the mod has to decide whether to sound again (question 5, below).
 - Under the guiding principle (`SPEECH_RULES.md`), an alert says that something looks unusual, never that it hides something. Some rocks here look like any other rock.
+
+## Dark rooms
+
+The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`, goal 2): the list and the beacon should reflect the darkness, and still tell enough to get where one needs to go. **Nothing is built.** Now the list holds everything in the room, lit or not, and the beacon leads anywhere. Only the names for bumps know about the dark (`NAVIGATION_SOUNDS.md`, "Touch speech").
+
+**What a sighted player sees** (pictures and code, 2027-01-01):
+
+- **No lamp and no torch lit:** nothing, walls included. In room `0x99` every pixel under the status display was pure black, but for two enemies that glow. Link can't be seen either. What is left is trying which way he can go, and in a dungeon the map (X), which shows the room he is in and roughly where in it.
+- **With the lamp:** a cone in front of Link, about a seventh of the screen in that room, which turns with him. The rest is black.
+- **With torches lit:** the whole room, brighter with each of up to three (`kLitTorchesColorPlus`). The lamp and the fire rod light them, and they burn out.
+- **Torches to light** can't be seen without light either: checked at every one in the rooms with nothing burning, not a pixel of the room is drawn. A bump into them says "Obstacle" there. The lamp shows them as its cone passes over them, a white stand with no flame. 12 of the 26 dark rooms have some, 32 in all, and 14 have none. They stand mostly in corners, along walls or in pairs, about 10 squares from the nearest door as a middle value, at most 19 (measured and pictured with `tools/artwork/`, 2027-01-01).
+- **The game warns of it:** message `0x22` says that one can't see in the dark without a light, and message `0x51`, for the lamp, says what it is good for.
+- **What glows** keeps its colours in the dark: `NavScan_Shines`.
+
+**How often it comes up:** 26 of the 265 rooms are dark, Link's house among them only at the very start. In the 13 chapters Link spends about 540 seconds in dark rooms by the lamp, 320 with torches lit, and none without any light.
+
+**What the mod already has for it:** `NavScan_CanSee` tells whether a place is on screen and lit, and `Artwork_TooDark` whether there is no light at all. The save states F5 (with the lamp) and F10 (without) are the same room.
+
+**To settle with the owner, one at a time:**
+
+1. **By the lamp:** should the list hold what the lamp has shown so far, and keep it? A sighted player remembers what the light has passed over.
+2. **The safety net:** what stays in the list although it hasn't been lit, so that nobody gets stuck: the door he came in by, all doors, or nothing?
+3. **Without any light:** the same net alone, and what he has bumped into?
+4. **Torches that aren't lit:** they are what a player looks for in a dark room, but can be seen only by the lamp.
+5. **The beacon:** it leads round pits and walls that nobody can see. Should it do so in the dark too?
+6. **Leaving and coming back:** is what was seen kept?
 
 ## Questions for the owner, one at a time
 
@@ -278,7 +304,7 @@ Checked 2026-12-30 with the game's own code: each of the 26 places in `kOverworl
 
 ## Order of work
 
-1. Done 2026-12-31: the directions without commas and the bump sound are good (the owner). Saying what Link bumps into is built, and the owner is happy with it, the beacon and P after a stress test (2026-12-31). **Next:** the list by the drawn tile, so that "Obstacle" gets its name (`NAVIGATION_SOUNDS.md`, "Touch speech"). Then the log is read, and what doesn't feel right is changed.
+1. Done 2026-12-31: the directions without commas and the bump sound are good (the owner). Saying what Link bumps into is built, and the owner is happy with it, the beacon and P after a stress test (2026-12-31). Things in rooms have their names since 2027-01-01 (`ARTWORK_NAMES.md`). **Next:** the same outdoors, under the rule for image work. Then the log is read, and what doesn't feel right is changed.
 2. The questions above, one at a time.
 3. The alerts, then their descriptions.
 4. Text directions: built 2026-12-31, and since then the only kind.

@@ -27,6 +27,7 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/pathfinder.c`, `pathfinder.h`, `route.c`, `route.h` | The pathfinder: `Pathfinder_Tick`, called by `Access_Tick`, keeps the list and the beacon; `numbers.c` gives each thing in the list a number that stays its own; `route.c` finds the way, and `path_log.c` writes the beacon log (`docs/PATHFINDING.md`) |
 | `src/access/bump.c`, `bump.h` | The sound of walking into something solid: `Bump_Tick`, called by `Access_Tick` after `Pathfinder_Tick` (`docs/NAVIGATION_SOUNDS.md`, "Bumps") |
 | `src/access/touch.c`, `touch.h` | Says what he walked into; `Touch_Bumped` is called by `bump.c` |
+| `src/access/artwork.c`, `artwork.h`, `artwork_table.h` | What a room's background shows at a place, "Table" or "Railing": `Artwork_Name`, by the drawn tile. The table is made by `tools/artwork/` (`docs/ARTWORK_NAMES.md`) |
 | `src/access/cues.c`, `cues.h`, `cue_bank.c`, `cue_bank.h` | The mod's own sound device and mixer, and the sounds, made at start-up from the player's game data and the files in `sounds\` (`docs/AUDIO.md`, section 8). |
 | `src/access/screens_*.c` | One file per screen family. `screens_items.c` is the first; the others (file select, naming, dialogue) move out of `access.c` when it grows too large. |
 | `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |

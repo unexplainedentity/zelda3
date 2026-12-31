@@ -1,8 +1,8 @@
 // Accessibility mod: says what Link has walked into, with every bump, also while he goes on pushing (the owner,
-// 2026-12-31; at first only once until he had been a step away): "Pot 3.", "Person 2.", "Wall."
+// 2026-12-31; at first only once until he had been a step away): "Pot 3.", "Person 2.", "Turtle statue.", "Wall."
 //
-// The game knows many things only as solid. A wall is called one where that is sure; what can't be told apart from the
-// game's data yet is an "Obstacle", never something it isn't. A block that can be pushed and the walls that a bomb opens are
+// The game knows many things only as solid. Indoors artwork.c tells most of them by the way they are drawn. A wall is called
+// one where that is sure; what can't be told apart yet, as outdoors, is an "Obstacle", never something it isn't. A block that can be pushed and the walls that a bomb opens are
 // not given away: they are called what others that look like them are.
 //
 // This file only READS game memory.
@@ -11,6 +11,7 @@
 #include <string.h>
 #include "touch.h"
 #include "access.h"
+#include "artwork.h"
 #include "nav_scan.h"
 #include "pathfinder.h"
 #include "speech.h"
@@ -55,26 +56,51 @@ static const char *Solid(int x, int y) {
   uint8 a = NavScan_Tile(x, y, floor);
   if (!player_is_indoors) return a == 0x42 && overworld_screen_index == kGraveyard ? "Gravestone" : IsWallTile(a) && a != 4 || a == 0x27 || a == 0x42 || a == 0x46 ? "Obstacle" : NULL;
   if (a >= 0xF0) return "Wall";  // of the closed doors only those that look like wall are left here
-  if (a == 0x27 || a == 0x46 || a == 0x67 || a >= 0x6C && a <= 0x7F) return "Obstacle";
-  if (!IsWallTile(a)) return NULL;
+  bool thing = a == 0x27 || a == 0x46 || a == 0x67 || a >= 0x6C && a <= 0x7F;
+  if (a == 0x44) return "Spikes";
+  if (!thing && !IsWallTile(a)) return NULL;
+  const char *drawn = Artwork_Name(x, y, floor);
+  if (drawn) return drawn;
+  if (thing) return "Obstacle";
   if (a == 4 || a >= 0x10) return "Wall";
   return main_tile_theme_index != kHouse && ReachesEdge(x, y, floor) ? "Wall" : "Obstacle";
+}
+
+// Things that aren't part of the background. The statue that can be pushed is drawn exactly like those that can't. What stands
+// behind the thrones and in the Sanctuary covers a way out, and the names don't tell that. "" for goods in a shop, which
+// shops.c names, so that only the bump is heard.
+static const char *SpriteBeside(int held) {
+  NavThing t[16];
+  int n = NavScan_InTheWay(t, 16), dx = held & 2 ? -1 : held & 1, dy = held & 8 ? -1 : (held & 4) >> 2;
+  for (int i = 0; i < n; i++) {
+    uint8 type = sprite_type[t[i].key - 1];
+    const char *name = type == 0x1C ? "Knight statue" : type == 0x21 ? "Lever" : type == 0xEE ? "Ornament" : type == 0x73 && sprite_E[t[i].key - 1] == 2 ? "Golden panel" :
+                       type == 0xB5 || type == 0xBB || type == 0xE9 ? "" : NULL;
+    if (name && (!Artwork_TooDark() || NavScan_Shines(&t[i])) && abs((int16)(t[i].x - NavScan_LinkX() - dx * 8)) <= 12 + t[i].half_w && abs((int16)(t[i].y - NavScan_LinkY() - dy * 8)) <= 12 + t[i].half_h) return name;
+  }
+  return NULL;
 }
 
 static bool What(int held, char *s, int cap) {
   static const int8 kAlong[3] = {0, -6, 6};
   int d = held & 8 ? 0 : held & 4 ? 1 : held & 2 ? 2 : 3;
+  bool unknown = false;
   for (int i = 0; i < 2; i++) {
     int dx = d == 2 ? -1 : d == 3, dy = d == 0 ? -1 : d == 1;
     if (Pathfinder_Beside(dx, dy, s, cap)) return true;
     for (int k = 0; k < 3; k++) {
       const char *what = Solid(NavScan_LinkX() + dx * 11 + (dx ? 0 : kAlong[k]), NavScan_LinkY() + dy * 11 + (dy ? 0 : kAlong[k]));
+      // Without any light the screen is black, and a wall is as unseen as the rest (the owner, 2027-01-01).
+      if (what && (Artwork_TooDark() || !strcmp(what, "Obstacle"))) { unknown = true; continue; }
       if (what) { snprintf(s, cap, "%s", what); return true; }
     }
     if (!(held & 12) || !(held & 3)) break;  // aslant: the other side
     d = held & 2 ? 2 : 3;
   }
-  snprintf(s, cap, "Obstacle");  // furniture and the like that isn't made of tiles
+  const char *what = SpriteBeside(held);
+  if (!what && !unknown) what = SpriteBeside(0);  // or it touches him from another side
+  if (!what && !unknown && player_is_indoors && player_on_somaria_platform) what = "Edge";  // of the platform that carries him
+  snprintf(s, cap, "%s", what ? what : "Obstacle");
   return true;
 }
 
@@ -90,10 +116,13 @@ void Touch_Bumped(int held) {
   static uint32 last;
   static bool skipped;
   if (!g_access_config.touch_speech) return;
+  static char before[40];
   char s[40], line[48];
   What(held, s, sizeof(s));
-  bool pushing = s_clock - last <= 40;  // the bump goes on by itself every 36 frames
+  if (!s[0]) return;
+  bool pushing = s_clock - last <= 40 && !strcmp(s, before);  // the bump goes on by itself every 36 frames
   last = s_clock;
+  strcpy(before, s);
   skipped = pushing && !skipped && strlen(s) > kLongName;
   if (skipped) return;
   // Behind other speech one name waits its turn, and no more: the next would cut it off. An older name is of no more use.

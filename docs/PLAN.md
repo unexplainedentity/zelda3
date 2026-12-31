@@ -132,6 +132,16 @@ Added 2026-12-31, the owner's idea for a screen viewer and for hidden things, in
 >
 > This would not cover situations where there is no visual clue to do something what soever, as a blind and sighted player would be on equal footing then. I'll also need to see if this differs from rules like cracks in walls to bomb etc, especially in cases where it's essential for progression.
 
+Added 2027-01-01, a standing rule for all image work, in this milestone and later ones, in the owner's words. How it is done: `CLAUDE.md`, "Anything about images".
+
+> Do note that for anything image related, I will always have you using the methods in the describeme skill along with directly investigating the game's own code unless specifically stated otherwise to get the best thorough result.
+
+What it covers among the ideas above: the names of what Link bumps into, the kinds of ground for footsteps and the screen viewer, spots that look suspicious, descriptions of people, exits and rooms, and the review of the flute map's descriptions.
+
+Added 2027-01-01, after the names for bumps were made to fit dark rooms, in the owner's words. For a session of its own, after they have tested the indoor names. What was found, and the questions: `PATHFINDING.md`, "Dark rooms".
+
+> I would like the pathfinder to reflect the darkness, but obviously still have enough information for a player to get to where they need to go.
+
 ### 3) Combat.
 
 This could take a substantial amount of work, based on what kinds of handling we will need to implement for a per-item use case. We may need to consider this ongoing.
@@ -140,7 +150,7 @@ This could take a substantial amount of work, based on what kinds of handling we
 
 This will happened once the game is in a solid state of playability. There will probably not be much work to handle, since I expect cutscenes to be fairly minimal for the era.
 
-Added 2026-12-20. Scenery belongs to this milestone too, as it is mostly there for immersion. The first example is the picture behind the dungeon map's list of floors (`SPEECH_RULES.md`, "Dungeon map").
+Added 2026-12-20. Scenery belongs to this milestone too, as it is mostly there for immersion. The first example is the picture behind the dungeon map's list of floors (`SPEECH_RULES.md`, "Dungeon map"). The rule for image work applies here too (`CLAUDE.md`, "Anything about images").
 
 ### 5) Any leftovers, code we can make more efficient, etc.
 
