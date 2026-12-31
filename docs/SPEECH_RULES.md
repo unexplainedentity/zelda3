@@ -301,6 +301,24 @@ Decided by the owner on 2026-12-19 and built the same day (`src/access/shops.c`)
 - **Hearing the list again** means leaving and coming back for now. It may go on the describe key when the owner revisits it (navigation milestone).
 - **Not in a shop row, so not covered:** the chest games, the fortune tellers, the bottle seller, King Zora and other people who ask for rupees say the price in their messages.
 
+## Pathfinder (draft)
+
+Built on 2026-12-30 with draft words, so that the owner could feel how it plays; none of the wording is agreed yet. What it does: `PATHFINDING.md`, "What is built".
+
+- **Opening the list, or a new category:** the category, then its closest thing: "All. Pot 2, 3 west. 1 of 5."
+- **Moving:** the thing, where it is from Link in squares, and its place: "Door, 2 east, 7 south. 2 of 3." "Here" when he is on it. "Not accessible" when he can't walk to it now (the owner's words, 2026-12-31).
+- **Names:** Door, Stairs up, Stairs down, Way out (the edge of an area), Chest, Person, Pot, Bush or Bushes, Rock or Rocks, Rupee, Key, Heart, Magic jar, Bombs, Arrows, Item, Sign, Switch, Torch, Peg or Pegs, Warp tile. With its own number if there is or was more than one of its kind: "Pot 4" (agreed with the owner, 2026-12-31; how: `PATHFINDING.md`, "Numbers").
+- **It names things Link hasn't seen yet,** which goes beyond the guiding principle: the owner's choice (2026-12-31), to see how it plays. Hidden things are still never named.
+- **An empty list:** "Nothing here."
+- **The beacon:** "Beacon on. Chest. West 3 then south.", "Beacon off.", "Not accessible. Chest, 6 east, 4 south.", "Bush in the way.", "Pot 3 in the way.", and on arriving beside something to be faced, "Chest, north." If the way is lost for three seconds: "Not accessible. Beacon off." **Agreed with the owner (2026-12-30):** "No more pots.", rupees, bombs and so on, when the thing is gone and no other of its kind is left, with "Beacon off." after it when the beacon was on; and "Category empty." for a category with nothing left in it.
+- **The directions (draft, 2026-12-31):** "West 4 then north." (agreed with the owner, without commas: with one, "South, 3 then west" is heard as "3 then west"), "North 3.", "Slightly west." (the owner's word), "Jump south.", "New path. West 6." When each is said: `PATHFINDING.md`, "The beacon".
+- **P:** the direction again, or "No beacon active." (the owner's words, 2026-12-31).
+- Keys interrupt, and so do the beacon's directions, since an old one is of no use, unless something else has just spoken. What else the beacon says by itself queues.
+
+## What Link walks into (draft)
+
+Built 2026-12-31. "Pot 3.", "Wall.", and "Obstacle." for what the mod can't tell yet. "Wall" is the owner's wish; "Obstacle" is a draft. When, and why some things stay an obstacle: `NAVIGATION_SOUNDS.md`, "Touch speech". A name queues behind other speech, and interrupts only an older name.
+
 ## Archery game
 
 Decided by the owner on 2026-12-19. For 20 rupees the man in the Dark World archery game lends Link a bow and gives him five shots at a row of moving targets, with a row of moving hands in front (`docs/UI_SCREENS.md`, "Archery game"). His messages give the price and the number of shots. What each shot did, and the shots left, are only drawn.

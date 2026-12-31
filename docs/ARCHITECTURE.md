@@ -23,6 +23,11 @@ The port is C source, so the mod is compiled into the same `zelda3.exe`. It read
 | `src/access/credits.c`, `credits.h` | The ending: `Credits_Tick`, called by `Access_Tick`, says each scene's caption, each line of the credits as it scrolls in, and "The End", decoded from the game's tables; `Credits_Describe` gives the describe key everything on screen (`docs/SPEECH_RULES.md`, "The ending"). |
 | `src/access/dungeon_map.c`, `dungeon_map.h` | The dungeon map (X in a dungeon): puts each floor together from the game's tables as the game draws it, reads the rooms and openings from the tiles in video memory, and moves a cursor over them. `DungeonMap_Tick`, called by `Access_Tick` while the map is open, the commands for the overview, the floors and the describe key, and `DungeonMap_FilterInput`, which keeps the directions, L and R from the game while the map is open (`docs/SPEECH_RULES.md`, "Dungeon map"). |
 | `src/access/map_place.c`, `map_place.h` | The Light World's map: `MapPlace_LightWorld` gives the words for a position, from a 32 by 32 grid over the map picture. `access.c` says them for Link on the flute map (`docs/SPEECH_RULES.md`, "Flute map"). |
+| `src/access/nav_scan.c`, `nav_scan.h` | What is around Link: in view, and in the whole area or room (`docs/NAVIGATION_DATA.md`) |
+| `src/access/pathfinder.c`, `pathfinder.h`, `route.c`, `route.h` | The pathfinder: `Pathfinder_Tick`, called by `Access_Tick`, keeps the list and the beacon; `numbers.c` gives each thing in the list a number that stays its own; `route.c` finds the way, and `path_log.c` writes the beacon log (`docs/PATHFINDING.md`) |
+| `src/access/bump.c`, `bump.h` | The sound of walking into something solid: `Bump_Tick`, called by `Access_Tick` after `Pathfinder_Tick` (`docs/NAVIGATION_SOUNDS.md`, "Bumps") |
+| `src/access/touch.c`, `touch.h` | Says what he walked into; `Touch_Bumped` is called by `bump.c` |
+| `src/access/cues.c`, `cues.h`, `cue_bank.c`, `cue_bank.h` | The mod's own sound device and mixer, and the sounds, made at start-up from the player's game data and the files in `sounds\` (`docs/AUDIO.md`, section 8). |
 | `src/access/screens_*.c` | One file per screen family. `screens_items.c` is the first; the others (file select, naming, dialogue) move out of `access.c` when it grows too large. |
 | `[Accessibility]` ini section | Parsed by `AccessConfig_Handle` in `src/access/access.c`. A separate `access_config.c` is planned only if the settings grow. |
 | `CMakeLists.txt` | Build; globs `src/access/*.c`. |
@@ -139,15 +144,19 @@ The write guard checks hard rule 1 while the game runs. It is the only check tha
 | `MapDetail` | standard, full, brief | standard | How much the dungeon map says about a room (`docs/SPEECH_RULES.md`, "Dungeon map"). The describe key always reads it in full |
 | `MapPosition` | words, grid, distance | words | How it says a place on the floor: "Upper, center", "Row 2, column 3" or "1 north of you" |
 | `MapMarks` | meaning, drawn | meaning | How it names the map's symbols: "Boss", "Big chest", "Stairs" and "Entrance", or "Skull", "Red mark", "Yellow mark" and "Yellow arrow" |
+| `ArrivalVolume` | 0–100 | 50 | How loud the sound of arriving where the beacon leads is; 0 = off (`docs/PATHFINDING.md`) |
+| `BumpVolume` | 0–100 | 50 | How loud the bump is when Link walks into something solid; 0 = off (`docs/NAVIGATION_SOUNDS.md`, "Bumps") |
+| `TouchSpeech` | 0/1 | 1 | Say what Link walks into, with every bump (`docs/NAVIGATION_SOUNDS.md`, "Touch speech") |
 | `StorySplit` | pause, picture, line | pause | How the attract story is read, each part as it starts printing: by timed pause (about a sentence), by picture, or by line (`docs/SPEECH_RULES.md`, "Self-advancing text"). `pause` was chosen by the owner on 2026-12-09. |
 | `WriteGuard` | 0/1 | 0 | Check every mod call for writes to game state (see "Write guard"). `zelda3.ini` sets 1 during development, like `LogSpeech`. |
+| `LogBeacon` | 0/1 | 0 | Record how the pathfinder's beacon is followed, in `access_beacon.log` (`docs/PATHFINDING.md`, "The beacon log"). `zelda3.ini` sets 1 during development. Only with it on does the mod build text every few frames |
 | `LogKeys` | 0/1 | 0 | Note each key press and release the game window gets (see "Alt+F4, Alt and the key log"). In the console, and in `access_speech.log` with `LogSpeech = 1`. |
 
 Users can override settings in `zelda3.user.ini`, which upstream reads instead of `zelda3.ini` when present (`ParseConfigFile`, `src/config.c`).
 
-## Audio cues (milestone 2, planned)
+## Audio cues
 
-The mod will open its own SDL audio device (stereo) for cues, separate from the game's device, so cues work while the game is paused and never touch the game's audio state. See `docs/AUDIO.md`.
+The mod opens its own SDL audio device (stereo) for cues, separate from the game's device, so they never touch the game's audio state. SDL calls the mixer (`Cues_Mix`) on its own thread; the main thread starts sounds under SDL's lock for that device. Built 2026-12-30 for the navigation sounds. See `docs/AUDIO.md`, section 8, and `docs/NAVIGATION_SOUNDS.md`, "What is built".
 
 ## Mod menu (planned, once the game can be completed)
 

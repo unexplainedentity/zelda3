@@ -668,13 +668,19 @@ static void HandleCommand_Locked(uint32 j, bool pressed) {
     case kKeys_AccMapOverview: Access_Command(kAccessCmd_MapOverview); break;
     case kKeys_AccFloorUp: Access_Command(kAccessCmd_FloorUp); break;
     case kKeys_AccFloorDown: Access_Command(kAccessCmd_FloorDown); break;
+    case kKeys_AccPathNext: Access_Command(kAccessCmd_PathNext); break;
+    case kKeys_AccPathPrevious: Access_Command(kAccessCmd_PathPrevious); break;
+    case kKeys_AccPathNextCategory: Access_Command(kAccessCmd_PathNextCategory); break;
+    case kKeys_AccPathPreviousCategory: Access_Command(kAccessCmd_PathPreviousCategory); break;
+    case kKeys_AccPathToggle: Access_Command(kAccessCmd_PathToggle); break;
+    case kKeys_AccPathRepeat: Access_Command(kAccessCmd_PathRepeat); break;
     default: assert(0);
     }
   }
 }
 
 static void HandleInput(int keyCode, int keyMod, bool pressed) {
-  int j = FindCmdForSdlKey(keyCode, keyMod);
+  int j = Access_FindKeyCommand(keyCode, keyMod, pressed);  // ACCESS: was FindCmdForSdlKey(keyCode, keyMod)
   if (j != 0)
     HandleCommand(j, pressed);
 }

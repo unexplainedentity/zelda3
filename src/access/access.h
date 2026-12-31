@@ -20,6 +20,10 @@ typedef struct AccessConfig {
   int map_detail;           // kMapDetail_* (dungeon_map.h): how much the dungeon map says of a room
   int map_position;         // kMapPosition_*: places on it in words, rows and columns, or from Link
   int map_marks;            // kMapMarks_*: its symbols by what they mean, or as drawn
+  int arrival_volume;       // 0..100, the sound of arriving where the beacon leads
+  int bump_volume;          // 0..100, walking into something solid (bump.c); 0 = off
+  bool touch_speech;        // say what Link walks into (touch.c)
+  bool log_beacon;          // record how the beacon is followed (path_log.c)
 } AccessConfig;
 
 extern AccessConfig g_access_config;
@@ -45,8 +49,18 @@ enum {
   kAccessCmd_MapOverview,
   kAccessCmd_FloorUp,
   kAccessCmd_FloorDown,
+  kAccessCmd_PathNext,
+  kAccessCmd_PathPrevious,
+  kAccessCmd_PathNextCategory,
+  kAccessCmd_PathPreviousCategory,
+  kAccessCmd_PathToggle,
+  kAccessCmd_PathRepeat,
 };
 void Access_Command(int cmd);
+
+// The command (kKeys_*) of a key pressed or let go. A key let go goes to the command it was pressed for, and a
+// game button works while Shift is held for something else (docs/PATHFINDING.md, "Keys: what was checked").
+int Access_FindKeyCommand(int key, int mod, bool pressed);
 
 // Called before each game frame with the buttons held; returns the ones the game should get.
 // Changes them only while the dungeon map is open (dungeon_map.c).

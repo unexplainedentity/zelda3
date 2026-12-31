@@ -34,4 +34,5 @@ __pycache__
 
 # Accessibility fork
 /build/
+/access_beacon.log
 /access_speech.log

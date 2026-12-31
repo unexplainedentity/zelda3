@@ -9,6 +9,10 @@
 - **Game text** in code, docs, tests or issues beyond short UI labels and names of items, places and characters. Refer to messages by id (for example "message `0x186`"), not by content.
 - **Third-party binaries** other than what the build downloads itself (SDL2, Prism are fetched by CMake into `build/`).
 
+### The game's sounds in the mod
+
+Decided by the owner on 2026-12-30: if the mod uses the game's own sounds as cues, they are made while the game runs, from the player's own extracted data. No recording of them is ever committed or put in a release, not even a short or altered one. The sounds in `sounds/` are made from scratch by `tools/make_sounds.py` and may be shipped.
+
 ## Licenses
 
 | Component | License | Notes |
@@ -28,7 +32,7 @@ Never copy someone else's work into the mod without a license that allows it or 
 
 ## Distribution
 
-A release of the mod may include the exe, `prism.dll`, `SDL2.dll`, the license files above, `zelda3.ini` and the docs. Players supply their own ROM and run the asset extraction themselves, as with upstream.
+A release of the mod may include the exe, `prism.dll`, `SDL2.dll`, the license files above, `zelda3.ini`, the `sounds` folder and the docs. Players supply their own ROM and run the asset extraction themselves, as with upstream.
 
 ## Open items
 

@@ -45,6 +45,12 @@ enum {
   kKeys_AccMapOverview,
   kKeys_AccFloorUp,
   kKeys_AccFloorDown,
+  kKeys_AccPathNext,
+  kKeys_AccPathPrevious,
+  kKeys_AccPathNextCategory,
+  kKeys_AccPathPreviousCategory,
+  kKeys_AccPathToggle,
+  kKeys_AccPathRepeat,
   kKeys_Total,
 };
 

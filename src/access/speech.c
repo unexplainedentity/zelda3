@@ -407,9 +407,13 @@ void Speech_LogNote(const char *text) {
   WriteLog("# ", text);
 }
 
+static int g_say_count;
+int Speech_Count(void) { return g_say_count; }
+
 void Speech_Say(const char *utf8, int flags) {
   if (!utf8 || !utf8[0])
     return;
+  g_say_count++;
   bool interrupt = (flags & kSpeech_Interrupt) != 0;
   printf("[speech]%s %s\n", interrupt ? "" : " (queued)", utf8);
   fflush(stdout);

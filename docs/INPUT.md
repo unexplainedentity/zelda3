@@ -7,7 +7,7 @@ This document traces how key presses and gamepad buttons reach the game, lists e
 ## 1. Keyboard pipeline
 
 1. SDL `SDL_KEYDOWN` / `SDL_KEYUP` in the event loop of `main()` (`src/main.c:431-436`) call `HandleInput(keycode, mod, pressed)` (`src/main.c:652`).
-2. `FindCmdForSdlKey()` (`src/config.c:109`) folds Alt/Ctrl/Shift into the key (`kKeyMod_*`) and looks the result up in a hash table built from `[KeyMap]` (`KeyMapHash_Find`). Pressing a modifier key alone looks up the bare key.
+2. `Access_FindKeyCommand()` (`src/access/access.c`, the mod's; upstream called the next one directly) remembers which command each key was pressed for, so that letting it go reaches the same command whatever modifier is held then, and lets a game button work while Shift is held for something else. It calls `FindCmdForSdlKey()` (`src/config.c:109`), which folds Alt/Ctrl/Shift into the key (`kKeyMod_*`) and looks the result up in a hash table built from `[KeyMap]` (`KeyMapHash_Find`). Pressing a modifier key alone looks up the bare key.
 3. `HandleCommand(cmd, pressed)` (`src/main.c:565`):
    - Game buttons (`kKeys_Controls` … `+11`) set bits in `g_input1_state` through `kKbdRemap`.
    - `kKeys_Turbo` sets `g_turbo`.

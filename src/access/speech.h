@@ -32,6 +32,8 @@ void Speech_Shutdown(void);
 // Call once per main-loop pass: handles backend reselection after a screen reader starts or stops.
 void Speech_Poll(void);
 void Speech_Say(const char *utf8, int flags);
+// How many times Speech_Say has spoken, to tell whether something else has spoken since.
+int Speech_Count(void);
 // Writes a non-spoken note (screen and mode changes) to the console and, with
 // LogSpeech on, to access_speech.log as a line starting with "# ".
 void Speech_LogNote(const char *text);

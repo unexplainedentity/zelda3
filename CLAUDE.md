@@ -57,11 +57,17 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `src/access/credits.c`: the ending, its captions, the scrolling credits, "Quest History" and "The End".
 - `src/access/dungeon_map.c`: the dungeon map, its rooms read from the game's tiles and the cursor over them.
 - `src/access/map_place.c`: the words for where Link is on the Light World's map.
+- `src/access/nav_scan.c`: what is around Link, in view and in the whole area or room.
+- `src/access/bump.c`, `touch.c`: the sound of walking into something solid, and the name of it.
+- `src/access/pathfinder.c`, `numbers.c`, `route.c`, `path_log.c`: the list of things to go to, the beacon that leads there, the numbers of the things, finding the way, and the beacon's log.
+- `src/access/cues.c`, `cue_bank.c`: the mod's sound device and mixer, its sounds, and the names of the kinds of things.
 - `src/access/speech.c`: the Prism wrapper.
 - `src/access/text_decode.c`: dialogue alphabet to UTF-8, pages, choices, names.
 - `docs/`: all documentation.
 - `tools/compare_dialogue.py`: decoder check.
 - `tools/check_rom_tables.py`: ROM table check.
+- `tools/make_sounds.py`: makes the sounds in `sounds/` from scratch: the arrival sound, the bump and the alert.
+- `tools/beacon_log.py`: sums up `access_beacon.log`, how the beacon was followed in real play.
 - `tools/game_tests/`: scripted game tests, test-save makers, diagnostic-build tools and test settings files.
 - Upstream code is in `src/`, `snes/`, `assets/` (Python extraction tools) and `third_party/`.
 

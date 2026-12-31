@@ -204,7 +204,13 @@ static void OnHouse(void) {
   Chord("left trigger + Y", kLt, kBtnY, false); Expect(Starts("Outdoors"), "Outdoors");
   Chord("left trigger + A", kLt, kBtnA, false);
   Chord("left trigger + B", kLt, kBtnB, false);
-  Chord("left trigger + X", kLt, kBtnX, false); Expect(!*s_said, "nothing");
+  Chord("left trigger + down", kLt, kBtnDown, false); Expect(Starts("All. "), "the list opens");
+  Chord("left trigger + down", kLt, kBtnDown, false); Expect(strstr(s_said, " 2 of ") != NULL, "the second thing");
+  Chord("left trigger + up", kLt, kBtnUp, false); Expect(strstr(s_said, " 1 of ") != NULL, "the first again");
+  Chord("left trigger + right", kLt, kBtnRight, false); Expect(strstr(s_said, ". 1 of ") != NULL && !Starts("All. "), "the next category");
+  Chord("left trigger + left", kLt, kBtnLeft, false); Expect(Starts("All. "), "all again");
+  Chord("left trigger + X", kLt, kBtnX, false); Expect(Starts("Beacon on. "), "the beacon");
+  Chord("left trigger + X", kLt, kBtnX, false); Expect(!strcmp(s_said, "Beacon off."), "Beacon off.");
   // The item menu.
   Tap("Start", kBtnStart, 90); Expect(Starts("Items. "), "the item menu");
   Tap("right", kBtnRight, 10); Expect(strstr(s_said, "row ") != NULL, "an item with its row");
@@ -268,10 +274,11 @@ static int Check(void) {
   ParseConfigFile("zelda3.ini");
   static const struct { int mod, btn, cmd; } kWant[] = {
     {kGamepadBtn_L2, kGamepadBtn_A, kKeys_AccRepeat}, {kGamepadBtn_L2, kGamepadBtn_B, kKeys_AccStopSpeech},
-    {kGamepadBtn_L2, kGamepadBtn_Y, kKeys_AccDescribe}, {kGamepadBtn_L2, kGamepadBtn_X, kKeys_AccMapOverview},
+    {kGamepadBtn_L2, kGamepadBtn_Y, kKeys_AccDescribe}, {kGamepadBtn_L2, kGamepadBtn_X, kKeys_AccPathToggle},
     {kGamepadBtn_R2, kGamepadBtn_DpadUp, kKeys_AccLife}, {kGamepadBtn_R2, kGamepadBtn_DpadDown, kKeys_AccRupees},
     {kGamepadBtn_R2, kGamepadBtn_DpadLeft, kKeys_AccAmmo}, {kGamepadBtn_R2, kGamepadBtn_DpadRight, kKeys_AccItem},
   };
+  Expect(FindCmdForSdlKey(SDLK_e, KMOD_LCTRL) == kKeys_CheatWalkThroughWalls, "Ctrl+E is still the port's");
   for (int i = 0; i < countof(kWant); i++)
     Expect(FindCmdForGamepadButton(kWant[i].btn, 1 << kWant[i].mod | 1 << kWant[i].btn) == kWant[i].cmd &&
            FindCmdForGamepadButton(kWant[i].btn, 1 << kWant[i].btn) <= kKeys_Controls_Last, "the binding in zelda3.ini");

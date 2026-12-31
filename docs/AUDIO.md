@@ -158,7 +158,22 @@ IDs observed at UI-relevant call sites (meanings inferred from the calling code,
 | `sound_effect_ambient` | 5 | `src/dungeon.c:6409`, `src/messaging.c:613` | Silence/stop ambient (inferred: also used as the end-of-fade sound, `src/spc_player.c:933-939`) |
 | `music_control` | 0xF1 (241) | `src/messaging.c:612` (`Death_Func1`), `src/ending.c:654` (`FadeMusicAndResetSRAMMirror`) | Fade out music (command semantics in section 2.1) |
 
+**The other song banks leave the effect tables alone** (compared in SPC RAM, 2026-12-30): `LoadDungeonSongs` changes nothing below 0x2B00 and `LoadCreditsSongs` nothing below 0x2900.
+
+**Measured 2026-12-30** by playing each effect alone with no window, for the mod's own sounds (`NAVIGATION_SOUNDS.md`):
+
+- **Length:** the 126 effects of `sound_effect_1` and `sound_effect_2` last 0.41 seconds in the middle, and eight in ten are between 0.1 and 1.6 seconds. 60 are 0.35 seconds or shorter; 27 are longer than a second.
+- **Pitch or noise:** 50 have a clear pitch, 43 are mostly noise, 33 are in between. 17 of those with a clear pitch lie between 1,300 and 2,300 Hz, among them the rupee pickup and the menu cursor.
+- **Ambient:** ids 5, 6, 0x19 and 0x1A are silent; most of the others go on until stopped.
+- **Echo:** set by the song, not the effect. All 16 songs of the intro bank use a delay of 32 ms, with a feedback of 10 to 80 out of 128 and an echo volume of 0 to 120 out of 127.
+
+**A private copy of the driver works** (tested 2026-12-30): `SpcPlayer_Create`, `SpcPlayer_Initialize` and `SpcPlayer_Upload` with `kSoundBank_intro` make a second player that shares nothing with the game's. All 126 effects of ports 2 and 3 came out byte for byte as the game renders them, in 0.6 seconds. Clear its 64 KB of RAM first (`SpcPlayer_Create` does not), and reset it before each effect.
+
 ## 8. Mod audio design
+
+**Since 2026-12-31** the mod only reads three sounds of its own from `sounds\` and mixes them (`src/access/cue_bank.c`, `cues.c`). What is said below about remaking the game's effects is how it was done until then (`NAVIGATION_SOUNDS.md`, "Removed").
+
+Built on 2026-12-30 as designed here (`src/access/cues.c`, `src/access/cue_bank.c`), at 48,000 Hz, 32-bit float, 512 frames at a time.
 
 **Chosen approach.** The mod plays its accessibility cues through **its own SDL audio device**, opened by the mod (stereo, its own sample rate and buffer size, its own callback or queue), separate from the game's device opened at `src/main.c:363-377`. It is opened in `Access_Init` after `SDL_Init` (`src/main.c:330`) and after the game's device (`:377`), and closed in `Access_Shutdown` before `SDL_Quit` (`:513`).
 
@@ -195,7 +210,6 @@ Trade-offs compared with mixing cues into `AudioCallback`:
 
 - Whether SDL's WASAPI backend puts a second device from the same process in the same default audio session, so that `SetApplicationVolume` (`src/platform/win32/volume_control.c:35`) also scales mod cues. Needs a test on Windows.
 - Whether `GetSimpleAudioVolume` acting on the default endpoint (`src/platform/win32/volume_control.c:67`) still controls the game when the user has routed the app to a non-default device in Windows settings.
-- Whether `LoadDungeonSongs` / `LoadCreditsSongs` overwrite the SFX tables at SPC RAM 0x17C0-0x199A or only music data; not checked in the bank contents.
 - The inferred meanings in the SFX table (section 7) were not verified by listening.
 - Exact behaviour of dropped port states during turbo (section 4) was inferred from the ring code, not measured.
 - Whether SDL 2.32.10 (fetched by `CMakeLists.txt:28`) keeps `SDL_mutex` recursive on all backends.

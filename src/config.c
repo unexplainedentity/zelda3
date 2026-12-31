@@ -39,13 +39,15 @@ static const uint16 kDefaultKbdControls[kKeys_Total] = {
   // CheatLife, CheatKeys, CheatEquipment, CheatWalkThroughWalls
   _(SDLK_w), _(SDLK_o), S(SDLK_w), C(SDLK_e),
   // ClearKeyLog, StopReplay, Fullscreen, Reset, Pause, PauseDimmed, Turbo, ReplayTurbo, WindowBigger, WindowSmaller, DisplayPerf, ToggleRenderer
-  _(SDLK_k), _(SDLK_l), A(SDLK_RETURN), C(SDLK_r), S(SDLK_p), _(SDLK_p), _(SDLK_TAB), _(SDLK_t), N, N, _(SDLK_f), S(SDLK_r),  // ACCESS: ToggleRenderer was R, now AccRupees
+  _(SDLK_k), _(SDLK_l), A(SDLK_RETURN), C(SDLK_r), S(SDLK_p), C(SDLK_p), _(SDLK_TAB), _(SDLK_t), N, N, _(SDLK_f), S(SDLK_r),  // ACCESS: PauseDimmed was P, now AccPathRepeat; ToggleRenderer was R, now AccRupees
   // VolumeUp, VolumeDown
   N, N,
   // ACCESS: AccRepeat, AccStopSpeech, AccDescribe, AccLife, AccRupees, AccItem, AccAmmo (docs/INPUT.md)
   _(SDLK_HOME), _(SDLK_LCTRL), _(SDLK_d), _(SDLK_h), _(SDLK_r), _(SDLK_i), _(SDLK_b),
   // ACCESS: AccMapOverview, AccFloorUp, AccFloorDown
   _(SDLK_m), _(SDLK_PAGEUP), _(SDLK_PAGEDOWN),
+  // ACCESS: AccPathNext, AccPathPrevious, AccPathNextCategory, AccPathPreviousCategory, AccPathToggle, AccPathRepeat
+  _(SDLK_RIGHTBRACKET), _(SDLK_LEFTBRACKET), S(SDLK_RIGHTBRACKET), S(SDLK_LEFTBRACKET), _(SDLK_BACKSLASH), _(SDLK_p),
 };
 #undef _
 #undef A
@@ -69,6 +71,7 @@ static const KeyNameId kKeyNameId[] = {
   S(AccRepeat), S(AccStopSpeech), S(AccDescribe),  // ACCESS
   S(AccLife), S(AccRupees), S(AccItem), S(AccAmmo),  // ACCESS
   S(AccMapOverview), S(AccFloorUp), S(AccFloorDown),  // ACCESS
+  S(AccPathNext), S(AccPathPrevious), S(AccPathNextCategory), S(AccPathPreviousCategory), S(AccPathToggle), S(AccPathRepeat),  // ACCESS
 };
 #undef S
 #undef M

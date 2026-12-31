@@ -15,12 +15,18 @@
 #include "credits.h"
 #include "dungeon_map.h"
 #include "map_place.h"
+#include "path_log.h"
+#include "pathfinder.h"
+#include "bump.h"
+#include "cues.h"
 #include "speech.h"
 #include "status.h"
 #include "text_decode.h"
 #include "write_guard.h"
 #include "win_hook.h"
+#include <SDL.h>
 #include "../types.h"
+#include "../config.h"
 #include "../zelda_rtl.h"
 #include "../variables.h"
 #include "../features.h"
@@ -44,6 +50,9 @@ AccessConfig g_access_config = {
   .map_detail = kMapDetail_Standard,
   .map_position = kMapPosition_Words,
   .map_marks = kMapMarks_Meaning,
+  .arrival_volume = 50,
+  .bump_volume = 50,
+  .touch_speech = true,
 };
 
 // ---------------------------------------------------------------------------
@@ -71,6 +80,8 @@ bool AccessConfig_Handle(const char *key, char *value) {
   if (!_stricmp(key, "LogSpeech")) return ParseOnOff(value, &c->log_speech);
   if (!_stricmp(key, "WriteGuard")) return ParseOnOff(value, &c->write_guard);
   if (!_stricmp(key, "LogKeys")) return ParseOnOff(value, &c->log_keys);
+  if (!_stricmp(key, "TouchSpeech")) return ParseOnOff(value, &c->touch_speech);
+  if (!_stricmp(key, "LogBeacon")) return ParseOnOff(value, &c->log_beacon);
   if (!_stricmp(key, "SpeechRate")) return ParsePercent(value, &c->speech_rate);
   if (!_stricmp(key, "SpeechVolume")) return ParsePercent(value, &c->speech_volume);
   if (!_stricmp(key, "SpeechPitch")) return ParsePercent(value, &c->speech_pitch);
@@ -106,6 +117,12 @@ bool AccessConfig_Handle(const char *key, char *value) {
     if (!_stricmp(value, "meaning")) c->map_marks = kMapMarks_Meaning;
     else if (!_stricmp(value, "drawn")) c->map_marks = kMapMarks_Drawn;
     else return false;
+    return true;
+  }
+  if (!_stricmp(key, "ArrivalVolume") || !_stricmp(key, "BumpVolume")) {
+    int v;
+    if (!ParsePercent(value, &v) || v < 0) return false;
+    *(!_stricmp(key, "BumpVolume") ? &c->bump_volume : &c->arrival_volume) = v;
     return true;
   }
   if (!_stricmp(key, "SpeechVoice")) {
@@ -529,6 +546,8 @@ static void Tick(void) {
   Archery_Tick();
   Digging_Tick();
   Credits_Tick();
+  Pathfinder_Tick();
+  Bump_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
 
@@ -735,8 +754,43 @@ void Access_Command(int cmd) {
   case kAccessCmd_MapOverview: DungeonMap_Overview(); break;
   case kAccessCmd_FloorUp: DungeonMap_ChangeFloor(1); break;
   case kAccessCmd_FloorDown: DungeonMap_ChangeFloor(-1); break;
+  case kAccessCmd_PathNext: Pathfinder_Step(1); break;
+  case kAccessCmd_PathPrevious: Pathfinder_Step(-1); break;
+  case kAccessCmd_PathNextCategory: Pathfinder_Category(1); break;
+  case kAccessCmd_PathPreviousCategory: Pathfinder_Category(-1); break;
+  // One button on a controller for both: the overview does nothing off the dungeon map, this nothing on it.
+  case kAccessCmd_PathToggle: Pathfinder_Toggle(); DungeonMap_Overview(); break;
+  case kAccessCmd_PathRepeat: Pathfinder_Repeat(); break;
   }
   WriteGuard_End("Access_Command");
+}
+
+int Access_FindKeyCommand(int key, int mod, bool pressed) {
+  static struct { int key, cmd; } held[16];
+  int cmd = FindCmdForSdlKey(key, mod), at = -1, empty = 0;
+  if (!g_access_config.enabled)
+    return cmd;
+  for (int i = 0; i < countof(held); i++) {
+    if (held[i].cmd && held[i].key == key) at = i;
+    if (!held[i].cmd) empty = i;
+  }
+  if (!pressed) {
+    if (at < 0) return cmd;
+    cmd = held[at].cmd;
+    held[at].cmd = 0;
+    return cmd;
+  }
+  if (at >= 0 && held[at].cmd <= kKeys_Controls_Last)
+    return held[at].cmd;  // a game button repeating, whatever else has been pressed since
+  if (at >= 0 && held[at].cmd >= kKeys_AccPathNext && held[at].cmd <= kKeys_AccPathRepeat)
+    return 0;  // held down, these would run through the list 30 times a second (the owner's log, 2026-12-31)
+  if (!cmd && (mod & KMOD_SHIFT)) {
+    cmd = FindCmdForSdlKey(key, mod & ~KMOD_SHIFT);
+    if (cmd > kKeys_Controls_Last) cmd = 0;
+  }
+  if (at < 0) at = empty;
+  held[at].key = key, held[at].cmd = cmd;
+  return cmd;
 }
 
 int Access_FilterInput(int inputs) {
@@ -773,6 +827,11 @@ static void Init(void) {
   Speech_Say(s_say, kSpeech_Queue);
   if (WriteGuard_IsOn())
     Speech_LogNote("write guard on: game memory, save memory, video and DMA state are checked around every mod call");
+  Cues_Init();
+  Cues_SetVolume(kCue_Arrival, g_access_config.arrival_volume);
+  Cues_SetVolume(kCue_Bump, g_access_config.bump_volume);
+  PathLog_Open(g_access_config.log_beacon);
+  Cues_OpenDevice();
 }
 
 void Access_Init(void) {
@@ -791,6 +850,8 @@ void Access_Init(void) {
 void Access_Shutdown(void) {
   if (g_access_config.enabled) {
     WinHook_Shutdown();
+    Cues_Shutdown();
+    PathLog_Close();
     WriteGuard_Shutdown();  // logs its totals, so it goes before the speech log closes
     Speech_Shutdown();
   }
