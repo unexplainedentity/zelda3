@@ -1,6 +1,6 @@
 # Moving to another PC
 
-How the owner carries on with this project on another Windows PC. Written 2027-01-02 from what was on the owner's PC that day. The move itself has not been tried yet: correct this page after the first one.
+How the owner carries on with this project on another Windows PC. Written 2027-01-02 from what was on the owner's PC that day, and corrected the same day after the first move, to a new PC with Windows 11 Home. That move worked: every check passed and the owner heard the game by ear (`TESTING.md`, the row of 2027-01-02).
 
 GitHub alone is not enough. Git holds the code and the docs; several things are kept out of it on purpose (`LEGAL.md`) or live outside the project folder.
 
@@ -50,28 +50,33 @@ Later, when Claude asks: say yes to the Windows permission prompts of the instal
 
 Ask the owner before installing anything, and install only what is missing.
 
-1. **Tools.** `BUILDING.md`, step 1, lists what the build needs. With winget:
+1. **Tools.** `BUILDING.md`, step 1, lists what the build needs. Look first for what is there: `Get-Command git, gh, python, ffmpeg`, and for the Build Tools, `vswhere.exe` in `Program Files (x86)\Microsoft Visual Studio\Installer`. On the PC of 2027-01-02, Git 2.56 and Python 3.15 were already installed, Python for all users and on PATH. Any Python from 3.11 on will do, so don't add 3.12 beside it. With winget:
 
    ```
    winget install --id Git.Git -e
-   winget install --id GitHub.cli -e
+   winget install --id GitHub.cli -e --accept-source-agreements --accept-package-agreements --disable-interactivity
    winget install --id Python.Python.3.12 -e --scope user
-   winget install --id Gyan.FFmpeg -e
-   winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+   winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements --disable-interactivity
+   winget install --id Microsoft.VisualStudio.2022.BuildTools -e --accept-source-agreements --accept-package-agreements --disable-interactivity --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
    ```
 
-   The Build Tools line has not been tried; the Visual Studio Installer with the workload "Desktop development with C++" is the tested way. FFmpeg is only for describeme. New tools are on PATH only in a new window.
-2. **Python packages:** `python -m pip install pillow pyyaml numpy yt-dlp`. The build needs the first two, `tools/artwork/artwork.py` needs numpy, and describeme downloads videos with yt-dlp.
-3. **GitHub.** The owner runs `gh auth login` themselves, then `gh auth setup-git`. Set git's `user.name` and `user.email` to those of the last commits (`git log -1 --format="%an %ae"`), and never write the address into a file of this repository.
+   The three lines with the longer options are the ones run on 2027-01-02, one after the other, and all worked. The Build Tools line brought 17.14.47 with MSVC 19.44 and CMake 3.31.6. With `--passive` it needs no choices, so run it in the background and go on meanwhile. FFmpeg is only for describeme. New tools are on PATH only in a new window; until then, call the GitHub CLI as `C:\Program Files\GitHub CLI\gh.exe`.
+2. **Python packages:** `python -m pip install --user pillow pyyaml numpy yt-dlp`. `--user` is needed when Python is installed for all users, in `Program Files`. The build needs the first two, `tools/artwork/artwork.py` needs numpy, and describeme downloads videos with yt-dlp. pip warns that the folder it puts `yt-dlp.exe` in isn't on PATH. That is harmless: describeme runs it through Python.
+3. **GitHub.** The owner signs in themselves, in a new PowerShell window: `gh auth login --hostname github.com --git-protocol https --web`. If it asks "Authenticate Git with your GitHub credentials?", the answer is Y. It prints a one-time code of eight characters, and Enter opens GitHub in the browser, where the owner enters the code. Then Claude runs `gh auth setup-git`. Git's `user.name` and `user.email` weren't set on the new PC. Copy them from the last commit into the user-wide settings, which prints nothing; never write the address into a file of this repository:
+
+   ```
+   git config --global user.name (git log -1 --format=%an)
+   git config --global user.email (git log -1 --format=%ae)
+   ```
 4. **The describeme skill:**
 
    ```
    gh repo clone unexplainedentity/describeme "$env:USERPROFILE\.claude\skills\describeme"
    ```
 
-   Claude Code has to be started again to see it. Then the owner types `/describeme setup`, which checks the PC and takes the keys safely. Gemini is enough for image work; ElevenLabs is only for recorded description.
+   On 2027-01-02 the running Claude Code saw it at once, with no restart. Then the owner types `/describeme setup`, which checks the PC and takes the keys safely. Gemini is enough for image work; ElevenLabs is only for recorded description.
 5. **Check the copy.** `git status` should be clean on the branch last worked on. `git remote -v` should list `origin` (the owner's fork) and `upstream` (snesrev/zelda3). `saves/`, `tmp/` and `zelda3.sfc` should be there. Check the ROM's hash as in `BUILDING.md`, step 2.
-6. **Build** as in `BUILDING.md`, step 3. If a `build/` folder came along, it belongs to the old PC: configure into a fresh one. The first configure needs the internet, for SDL2 and Prism.
+6. **Build** as in `BUILDING.md`, step 3. If a `build/` folder came along, it belongs to the old PC: configure into a fresh one. The first configure needs the internet, for SDL2 and Prism. On 2027-01-02 it took under a minute, and the build gave no warnings.
 7. **Check the build** without the game's window: the decoder check, the ROM table check and `zelda3.exe --access-test-write-guard` (`TESTING.md`).
 8. **The owner's test by ear:** run `build\Release\zelda3.exe`. "Zelda 3 access ready" is heard, then the name of the speech output. Then load a save state, for example with F5.
 9. **Notes:** "what's next" should be answered from Claude's notes. If there are none, the folder in step 2 of the owner's part has the wrong name.

@@ -130,6 +130,7 @@ The mod is tested by ear. Everything spoken is also printed in the game's consol
 | 2027-01-02 | The light in sound, before the owner tries it (`light_sounds`, all modes; also `torch_rooms`, `pathfinder` and `bumps`) | **Passed.** 33 of 33 on two walks through F5's room; with a torch lit 29 of 32 turns sound the same as by the lamp, the other three differ by a thing at the very edge of the light. Nothing without the lamp, in rooms with light, in the menu or while Link stands. In the chapters 1,411 sounds in 674 seconds of dark rooms, at most 10 in one second. 0.03 ms a frame, no change to game memory. |
 | 2027-01-02 | Dark rooms remembered when Link comes back (`pathfinder`, mode `dark`, 46 checks; also `torch_rooms`, `light_sounds` and chapters with dark rooms) | **Passed.** Out of the room below F5's by the south door and back: everything seen before is in the list again, and nothing more. A save state forgets it. No change to game memory. |
 | 2027-01-01 | Names of things in rooms, owner by ear: F1, Link's house, and F4, a dungeon room | **"The F1 and F4 tests are also fine."** |
+| 2027-01-02 | The move to a new PC (`MOVING.md`): a fresh build, the automated checks, and the owner by ear | **Passed.** Built with no warnings. Decoder 397 of 397 messages and 34 of 34 choices; ROM tables ten of ten, each found once; naming keyboard totals as expected; write guard self-test 8 of 8. The owner heard "Zelda 3 access ready" and the output, NVDA, and F5 loaded. The write guard checked 735 mod calls, none changed game state. |
 | — | **Nothing in the text milestone is left to test by ear.** **Untestable here:** braille output, and the other screen readers. These are checked only by `--access-speech-info`. | — |
 
 ## The beacon log
@@ -156,6 +157,8 @@ python -I tools\compare_dialogue.py assets\dialogue.txt %TEMP%\access_dialogue_d
 - Messages with timed `[Wait]`s also carry `{parts …}`, and the message with `[NextPic]` carries `{pics …}`. These are the lengths of each part of self-advancing text, by pause and by picture (`docs/TEXT_SYSTEM.md`, "Pages"). The script works them out independently from `dialogue.txt`, so a wrong split shows up as a mismatch. The messages concerned are 31 and 274–277 (`0x112`–`0x115`); only 274 has pictures. Line parts are the lines themselves, which the page text already checks.
 - Both tools print only ids and counts. The dump file contains game text, so keep it outside the repo.
 
+Last run: 2027-01-02, 397/397 messages and 34/34 choices, after the move to a new PC.
+
 ### ROM table check
 
 ```
@@ -163,7 +166,7 @@ python -I tools\check_rom_tables.py zelda3.sfc
 ```
 
 - Reads ten tables from the C source (the item-menu names for items, bottles, bow and flute; the big-key pictures; the item-receipt, pendant and heart-piece message ids; the shopkeeper's rooms and sale messages) and looks for each, byte for byte, in the ROM.
-- Expect every line to end in `1 hit(s)` with an address in the bank of the code that uses the table: `$8D` for the menu, `$88` for item messages, `$86` and `$9E` for the shops. `kShopKeeper_GiveItemMsgs` is stored as all low bytes, then all high bytes, and the script says so. (2026-12-10: all ten found once.)
+- Expect every line to end in `1 hit(s)` with an address in the bank of the code that uses the table: `$8D` for the menu, `$88` for item messages, `$86` and `$9E` for the shops. `kShopKeeper_GiveItemMsgs` is stored as all low bytes, then all high bytes, and the script says so. (2026-12-10 and 2027-01-02: all ten found once.)
 - A table found this way is the original game's own data, so the port, and the mod reading the same variables, show what the original shows. It prints only addresses and counts.
 - Run it after merging upstream, or before trusting a name the menu has never been seen to draw.
 
@@ -175,7 +178,7 @@ build\Release\zelda3.exe --access-dump-naming
 
 Prints what is spoken for every cell of the 4 × 32 grid, row by row, with totals. Expect 52 letters, 10 digits, 10 symbols, 12 control cells and 44 blank cells.
 
-Last run: 2026-12-09, 397/397 messages and 34/34 choices.
+Last run: 2027-01-02, all five totals as expected.
 
 ### Write guard
 
@@ -189,7 +192,7 @@ build\Release\zelda3.exe --access-test-write-guard
 
 It runs the real checking code on a mod-owned buffer, never on game memory. Expect `Write guard self-test: 8 of 8 checks passed` and exit code 0. Its simulated detections print report lines and a `[speech]` alert, which is expected.
 
-Last run: 2026-12-09, 8 of 8. Live: the chapter 1 replay in fast-forward checked 48,466 mod calls, and a 13-minute session at normal speed with the owner's own key presses checked 46,894. None changed game state.
+Last run: 2027-01-02, 8 of 8. Live: the chapter 1 replay in fast-forward checked 48,466 mod calls, and a 13-minute session at normal speed with the owner's own key presses checked 46,894. None changed game state.
 
 **After a play session:**
 

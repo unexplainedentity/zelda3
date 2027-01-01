@@ -1,6 +1,6 @@
 # Building on Windows
 
-Tested 2026-12-07 on Windows 11 with Visual Studio Build Tools 2022 (17.14, MSVC 19.44), its bundled CMake 3.31, Python 3.12.10 and Git 2.55.
+Tested 2026-12-07 on Windows 11 with Visual Studio Build Tools 2022 (17.14, MSVC 19.44), its bundled CMake 3.31, Python 3.12.10 and Git 2.55. Built again from scratch on 2027-01-02 on a new PC (`MOVING.md`), with no warnings: Build Tools 17.14.47 (MSVC 19.44), CMake 3.31.6, Python 3.15.3 and Git 2.56.
 
 The mod adds its own `CMakeLists.txt`. Upstream's build routes (`Zelda3.sln`, `Makefile`, `run_with_tcc.bat`) are left untouched but do **not** build the mod: they don't know about `src/access/` or Prism.
 
