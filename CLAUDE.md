@@ -39,6 +39,7 @@ The owner's standing rule (2027-01-01): any work on what something looks like us
 - **This project's rules on wording win** over the skill's: `docs/SPEECH_RULES.md`.
 - **Free sources before paid looks.** The skill's `references/game-artwork.md` has the order of work that needs the fewest passes. Tell the owner the likely cost before a round that could pass a dollar.
 - **After every such session,** at the owner's wish (2027-01-01): write down what was done, how, and which techniques helped, in the doc it belongs to here and in the skill (`references/learning.md`, "After an analysis session").
+- **Where the skill is:** in the owner's private GitHub repository `unexplainedentity/describeme`, cloned to `.claude\skills\describeme` in the user folder. If it's missing, clone it there (`docs/MOVING.md`) before starting image work. Without access to it, ask the owner.
 
 ## Guiding principle
 

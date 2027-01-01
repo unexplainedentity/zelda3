@@ -16,6 +16,7 @@ The guiding principle: a blind player gets the experience of a first-time sighte
 |---|---|
 | [PLAN.md](PLAN.md) | The owner's plan: the project's goals, its scope and the loose order of milestones. The source of its requirements |
 | [BUILDING.md](BUILDING.md) | How to set up tools, extract the game data, build and run |
+| [MOVING.md](MOVING.md) | How to carry on with the project on another PC: what to copy, what to install, and what git doesn't hold |
 | [TESTING.md](TESTING.md) | How to check a change: automated checks, the live checklist, reaching later chapters, and scripted game tests (`tools/game_tests/`) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the mod is built into the port, its hooks, settings and hard rules |
 | [SPEECH_RULES.md](SPEECH_RULES.md) | How things must be spoken, and what to avoid |
