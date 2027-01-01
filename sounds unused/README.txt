@@ -14,5 +14,9 @@ beacon route
   The same six along a way, up to the arrival sound.
 beacon south
   The beacon, and seven ideas for saying "south" with it.
+enemies
+  Forty, one for each enemy that makes no sound of its own in the game, by how it moves. Kept for combat, and may be
+  removed if combat is thought through anew. Two more enemies of that kind, Hinox and the knife guard, are not here, as
+  their sounds have an effect of the game's in them.
 
-The beacon sounds and the alerts for hidden things can't be made again with today's tools/make_sounds.py: keep the files.
+The beacon sounds, the enemies and the alerts for hidden things can't be made again with today's tools/make_sounds.py: keep the files.

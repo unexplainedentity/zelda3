@@ -154,6 +154,8 @@ The same day, on what the list should hold by the lamp (B: only what is in the l
 
 This could take a substantial amount of work, based on what kinds of handling we will need to implement for a per-item use case. We may need to consider this ongoing.
 
+The enemy sounds made for the old sounds of things in view are kept for this milestone (`sounds unused/enemies/`; all 87 in `tmp/sounds/chosen with silent/`, local). The owner may remove them if they decide to rethink combat once it comes to that (2027-01-02).
+
 ### 4) Audio description for cutscenes.
 
 This will happened once the game is in a solid state of playability. There will probably not be much work to handle, since I expect cutscenes to be fairly minimal for the era.
