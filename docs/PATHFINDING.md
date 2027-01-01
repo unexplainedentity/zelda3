@@ -270,12 +270,31 @@ Checked 2026-12-30 with the game's own code: each of the 26 places in `kOverworl
 
 ## Dark rooms
 
-The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`, goal 2): the list and the beacon should reflect the darkness, and still tell enough to get where one needs to go. **Nothing is built.** Now the list holds everything in the room, lit or not, and the beacon leads anywhere. Only the names for bumps know about the dark (`NAVIGATION_SOUNDS.md`, "Touch speech").
+The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`, goal 2): the list and the beacon should reflect the darkness, and still tell enough to get where one needs to go. **Built the same day, for the owner to try:** the list by what can be seen, in two ways. The torch sounds and messages are built too ("Torch sounds", "Torch messages").
+
+- **Two ways, `DarkList`:** `seen` (A), the default since the owner played with both (2027-01-02), has all that has been in sight since Link came into the room; `now` (B) has only what is at the moment. N changed between them for a day; the owner took the key out, and may put the choice in the mod menu or remove it.
+- **In sight** means on screen, and half of the thing in the lamp's light, or shining by itself (`NavScan_InSight`, `src/access/nav_scan.c`). A door counts by the end of its passage that is nearest. The mod looks 15 times a second (`LookAround`, `src/access/pathfinder.c`; 0.02 ms a frame).
+- **With a torch lit** it goes by the same rule (the owner, 2027-01-01): `now` has what is on the screen, `seen` all that has been, whether by a torch or the lamp. Before that day's last change a lit torch brought the whole room into the list, off the screen and behind doors too, and the list shrank from 26 things to 10 as it went out.
+- **What was on screen by a torch's light is kept** once it is out. Checked 2027-01-01 against a separate record of what the camera had shown, at all 7 times in the chapter replays when the last torch of a dark room goes out: all 59 things in the list had been seen, and nothing seen was missing. It is kept in both ways.
+- **Rooms with a light that never goes out** are not dark, though the game counts them among the dark ones: `0x55`, `0xE4`, `0x109`, `0x10A`, and Ganon's, `0x00`, which has one beside its two torches (`NavScan_DarkRoom`). There the list has everything, as in any room with light.
+- **New things are spoken** (`FindSpeech`, built 2027-01-01; since 2027-01-02 only what a lit torch shows, unless it is set to 1, see "The light in sound"): what the lamp or a torch shows for the first time, each thing once. One thing, or two of different kinds, with the place: "Torch 1, 4 west, 1 north." More are counted: "16 rupees." When a torch is lit, it comes after the torch's own message, as a summary: "Top center torch lit. 2 torches, 2 doors, stairs up."
+  - It waits until nothing more has come into sight for a third of a second, a second at most, and then a second and a half before the next line (`kNewsQuiet`, `kNewsMost`, `kNewsGap`, `src/access/pathfinder.c`).
+  - Not the door Link has come in by, nor what he has heard in the list already.
+  - Not while the beacon leads, as it would sound like a direction. It comes once he has arrived, or the beacon is off.
+  - In the chapter replays it is 131 lines in 19 dark rooms, about one in 7 seconds of a player who hurries.
+- **Forgotten** when Link leaves the room or a save state is loaded.
+- **The beacon** still leads to the thing last said after he has turned away from it, and round what can't be seen.
+- **Without the lamp** the list is empty: "Nothing in sight."
+- **What B does to rupees and pots:** after each one, `\` goes on only to another that is in the light just then. Else it says "No more rupees in sight."
 
 **What a sighted player sees** (pictures and code, 2027-01-01):
 
 - **No lamp and no torch lit:** nothing, walls included. In room `0x99` every pixel under the status display was pure black, but for two enemies that glow. Link can't be seen either. What is left is trying which way he can go, and in a dungeon the map (X), which shows the room he is in and roughly where in it.
-- **With the lamp:** a cone in front of Link, about a seventh of the screen in that room, which turns with him. The rest is black.
+- **With the lamp:** one patch of light, an eighth of the screen, which turns with Link. The rest is black. Measured in room `0x99` from the game's light layer, and compared with pictures (2027-01-01):
+  - **Shape:** called a cone, but more like a pear or a light bulb lying on its side: 6 squares long, from 1 square behind Link to 4 1/2 ahead of him. It is 2 squares wide behind him, 4 where he stands and 6 from 2 squares ahead on. The far end is flat in the middle, with the corners cut off. Hard edges.
+  - **Two shades:** a bright middle, and a dimmer border about a square wide. Things in the border can still be made out.
+  - **Turning:** four ways only. It jumps to the new side within 2 frames, with no sweep between. A tap of 2 frames moves Link 3 pixels. In a doorway he can't turn sideways (F5 starts in one).
+  - **Walls don't stop it:** it lies over them and over what is behind them.
 - **With torches lit:** the whole room, brighter with each of up to three (`kLitTorchesColorPlus`). The lamp and the fire rod light them, and they burn out.
 - **Torches to light** can't be seen without light either: checked at every one in the rooms with nothing burning, not a pixel of the room is drawn. A bump into them says "Obstacle" there. The lamp shows them as its cone passes over them, a white stand with no flame. 12 of the 26 dark rooms have some, 32 in all, and 14 have none. They stand mostly in corners, along walls or in pairs, about 10 squares from the nearest door as a middle value, at most 19 (measured and pictured with `tools/artwork/`, 2027-01-01).
 - **The game warns of it:** message `0x22` says that one can't see in the dark without a light, and message `0x51`, for the lamp, says what it is good for.
@@ -288,24 +307,73 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
 **Torch messages** (the owner's idea, the same day; their words in `PLAN.md`): "1 torch lit", "2 torches lit", "all torches lit", probably with a direction, "top left torch lit", so that the player knows to look at the pathfinder again. What it has to fit, from the code:
 
 - **Torches go out again,** by the code after about 13 seconds each (`Dungeon_LightTorch`, `src/misc.c`: 192 steps of 4 frames; in room `0x00` 128, about 9 seconds). So a torch going out may need a message too.
-- **One lit torch already shows the whole room,** dimly; the third makes it fully bright, and more change nothing.
+- **Five is the most a room has** (Agahnim's Tower, room `0xC0`). By the game's own table (`kTorchDataInit`) 28 rooms have torches to light: 2 have one, 7 have two, 7 have three, 11 have four, 1 has five. The game could time 16.
+- **The game has a sound for lighting one** (2:2A, 0.11 seconds), and none for one going out. But it plays the same sound at every use of the lamp, whether a torch is lit or not (`AncillaAdd_LampFlame`, `src/ancilla.c`), and for the fire rod, Bombos and some enemies' fire. So by itself it doesn't tell that a torch has been lit.
+- **Only the lamp and the fire rod light torches** (`Dungeon_LightTorch` has no other callers). The rod does it from across the room: seven squares in 0.4 seconds, for 16 magic against the lamp's 4, of 128. It has a launch sound of its own (2:0E), then 2:2A where the shot lands, on a torch or a wall alike. Lighting a torch that burns does nothing, and doesn't make it burn longer.
+- **Aiming the rod by the list:** tried in steps of 2 pixels at Torch 1 from the south and Torch 3 from the west, below the F5 room (2027-01-01). Every shot lit the torch where the list gave one direction only ("Torch 1, 7 north"). Where it gave two, most missed.
+- **When a player can see how many torches there are** (pictures and code, 2027-01-01): with the lamp alone, only by finding them one by one. With one torch lit the whole screen shows, dimly, and the torches that aren't lit are easy to notice in it, pale stands on a dark floor. But only on the screen: standing at a torch, all of the room's are on it in 2 of the 11 dark rooms, in 2 more from some of the torches, and in 7 never (Ganon's room not counted). So a message such as "2 of 3" would often tell more than can be seen. In rooms that aren't dark they can be seen from the start, as they come on the screen.
+- **A torch going out is silent,** checked in the game's sound output with the music off.
+- **One lit torch already shows everything on the screen,** dimly, not the cone alone; the third makes it fully bright, and more change nothing.
 - **"All torches lit" and "the room is fully bright" are the same in only 4 of the 12 rooms,** those with 3 torches. Five rooms have 1 or 2, and never get fully bright. Three have 4 or 5, and are bright before all are lit.
-- **Directions:** by ninths of the whole room, two torches share a name in 6 of the 12 rooms. By ninths of the screen-sized quarter they stand in, in 2 rooms (`0x0B`, `0xC0`).
+- **Words for the places** (agreed with the owner, 2027-01-01): nine, "top left", "top center", "top right", "left", "center", "right", "bottom left", "bottom center", "bottom right". By thirds of the stretch of floor the torch stands on, as far as the walls and doors round it; where two there would share a word, by how those torches stand to each other (rooms `0x74`, `0xC0`, `0xC7`, `0xCA`). Tried on all 28 rooms: no two torches in one stretch of floor share a word, and all nine come up. In `0x0B` and `0x21` a word comes twice, in parts of the room that are apart. Two rooms have a single torch, which needs no place. Thirds of the whole room make names shared in 15 rooms, and thirds of the screen-sized quarter give wrong ones: the torch in the southwest corner below the F5 room would be "bottom right". (`tmp/navigation/b/where.py`, local.)
 - **15 rooms that aren't dark have such torches too,** some of them puzzles where lighting them opens the way.
 - **To read it from:** `dung_num_lit_torches` counts them only in dark rooms; each torch's own bit is `0x8000` in `dung_object_tilemap_pos`, and its time left is in `dung_torch_timers`.
 
+### The light in sound
+
+**Built 2027-01-02 as a trial** (`src/access/light.c`; the sounds by `tools/make_sounds.py`). The owner wasn't sure of exploring dark rooms by the list and its speech. Of five other ways offered, they chose the one they had had in mind: the lamp's light makes sound. They chose set 1, "like the real thing", by ear, of four (local, `tmp/sounds/light/`). Not yet tried by them in play.
+
+- **Eleven sounds:** open floor going on into the dark, a wall, and a pit, for what is straight ahead; torch, door, stairs up, stairs down, chest, pot, something to pick up, and switch. These are all the kinds of things in the 21 rooms that start dark, but for the hammer pegs of one. Enemies wait for combat.
+- **Turning is a question:** once he has faced a new way for 6 frames, first what is ahead, then everything lit in front of him, even if it has just sounded.
+- **Walking:** only what comes into the light, and what is ahead when it changes. Nothing sounds for as long as it is lit: that was too much in full rooms when everything in view sounded (`NAVIGATION_SOUNDS.md`, "Removed").
+- **Of one kind** at most three pings, the nearest, from left to right; one kind after another, the nearest first, at most four. Pots and pickups, which stand in rows, give one flurry in three quarters of a second.
+- **Where it is:** left and right by its side, up to 5 semitones higher to the north and lower to the south, and up to 6 dB quieter farther off.
+- **With a torch lit** the same goes on, as far as the lamp would reach (`InReach`), so that lighting one doesn't make him hear less. What the torch shows is still spoken.
+- **It waits** until a torch has been heard, and then tells anew what is before him.
+- **`LightVolume`**, 50 as made, 0 = off. **`FindSpeech = torch`** is now the default: what the lamp shows isn't spoken, as it has its sound.
+- **How much it is:** nothing is in the light 51% of the time in the replays, one or two things 40%, four or more 4%, at most 12 and never more than 4 kinds. That makes 1,411 sounds in 674 seconds of players who hurry, half of them for the way ahead, and at most 10 in one second.
+- **Tried by the owner (2027-01-02): "I like this idea."** But the wall sounded very close to the pot. It was at 820 Hz and the pot is at 740, and north and south move each by up to 5 semitones, so that the two could be at the same pitch. The owner first took the wall an octave lower, then wanted the first wall back and another pot instead. **The pot is now "ringing clay",** number 3 of eight (`tmp/sounds/light pots/`, `tmp/sounds/light_pots.py`, local), which rings on with a slight waver; the wall and the door are those of the set. Also tried for both (local, in `tmp/sounds/`): six others each (`light walls and doors`), seven low thuds and doors (`light walls and doors, lower`), and the first ones in five steps down (`light walls and doors, the first ones lower`).
+- **To judge by ear:** the door, the pot, the wall, the pit and the open floor stand out least from the dungeon's music.
+
+### Torch sounds
+
+**Built 2027-01-01** (`src/access/torches.c`, made by `tools/make_sounds.py`), every part chosen by the owner by ear. Not yet tried by them in play.
+
+- **A torch is lit:** a match strike, and over its flare as many cracks of wood as the torch's number, each higher than the last. Four come as two pairs, five as three and two.
+- **A torch goes out:** it is blown out, then the same cracks going down, quieter.
+- **All torches in the room burn:** a big flare, half a second after the last one's sound begins.
+- **The last one goes out in a dark room:** a long blow-out, at the same distance. Not in rooms that aren't dark.
+- **The number** is the torch's own in the list ("Torch 3"), whatever the order they are lit in. A torch alone in its room has one crack.
+- **In every room with torches to light,** dark or not (question 10, my choice for now): the puzzles need them too. Nothing sounds for torches that burn already as Link comes in, for a save state, or on leaving.
+- **The mod looks at the torches themselves,** so the lamp and the fire rod are the same to it, and a miss has no sound. The game's own sound plays as well.
+- **`TorchVolume`** in `zelda3.ini`, 50 as made, 0 = off. They play in the middle, not from the torch's side.
+- **Found by testing every room:** in the torch puzzles the doors open in the same frame as the fourth torch is lit, and the game is then in another submodule. The first version took that for leaving the room, and was silent.
+
+**What was tried on the way** (local, in `tmp/sounds/`, each folder with the script that made it beside it): notes and chords in two octaves (`torch`, `torch octave 5`, `torch short`; the owner wasn't sure of the musical way), families that tell the torches apart by material, size, rhythm and so on (`torch patterns`), 30 alerts (`torch alerts`; number 20 was chosen), and the parts put together, with 20 pairs for the room (`torch room`; lit 1, out 2 and pair 2 were chosen).
+
+### Torch messages
+
+**Built 2027-01-01** (`src/access/torches.c`), as agreed with the owner. Not yet tried by them in play.
+
+- **Lit:** the place, "Top left torch lit." The last one in the room: "All torches lit.", instead of its place. A torch alone in its room: "Torch lit."
+- **Going out:** only the last one, and only in a dark room: "All torches out.", or "Torch out." where there is only one. That is when the pathfinder's list shrinks. The others have their sounds.
+- **When:** half a second after the torch's sound begins, so that the cracks can be counted, and after the room's own sound for the last one, a second in all. They queue, and the beacon leaves them a second and a half. "All torches lit." is dropped if one goes out before it is said.
+- **The nine places** are worked out once for each visit (`Place`), as above under "Words for the places".
+- **No count** ("2 of 3"): it would often tell more than can be seen.
+- **`TorchSpeech = 0`** in `zelda3.ini` leaves only the sounds.
+
 **To settle with the owner, one at a time:**
 
-1. **By the lamp:** should the list hold what the lamp has shown so far, and keep it? A sighted player remembers what the light has passed over.
+1. **By the lamp:** settled 2027-01-02, all that has been seen. Open: whether the numbers may stay as they are, since "Door 3" heard first tells that there are others.
 2. **The safety net:** what stays in the list although it hasn't been lit, so that nobody gets stuck: the door he came in by, all doors, or nothing?
 3. **Without any light:** the same net alone, and what he has bumped into?
 4. **Torches that aren't lit:** they are what a player looks for in a dark room, but can be seen only by the lamp.
 5. **The beacon:** it leads round pits and walls that nobody can see. Should it do so in the dark too?
 6. **Leaving and coming back:** is what was seen kept?
-7. **"All torches lit":** when all are burning, or when the room is fully bright?
-8. **Directions:** within the screen or within the whole room, and what tells two apart that share one?
-9. **Going out:** should that be said, for each or only for the last?
-10. **Torches in rooms that aren't dark:** the same messages?
+7. **"All torches lit":** settled 2027-01-01, when all are burning.
+8. **Directions:** settled, by the stretch of floor the torch stands on ("Words for the places").
+9. **Going out:** settled, only for the last, in dark rooms.
+10. **Torches in rooms that aren't dark:** the same sounds and messages for being lit; of going out only the sounds (my choice for now, told to the owner).
 
 ## Questions for the owner, one at a time
 

@@ -2,7 +2,8 @@
 // and a beacon leads to the one chosen, corner by corner, in words. route.c finds the way.
 //
 // The list holds everything in the area or room Link is in, whether he has seen it or not (the owner, 2026-12-31).
-// Nothing hidden is in it: nav_scan.c leaves that out.
+// Nothing hidden is in it: nav_scan.c leaves that out. In a dark room it holds only what the lamp or a
+// lit torch shows, or has shown, and what they show for the first time is spoken (the owner, 2027-01-01).
 //
 // This file only READS game memory.
 #include <math.h>
@@ -18,6 +19,7 @@
 #include "numbers.h"
 #include "path_log.h"
 #include "route.h"
+#include "torches.h"
 #include "touch.h"
 #include "speech.h"
 #include "../variables.h"
@@ -26,6 +28,10 @@ enum {
   kSquare = 16,
   kListMax = 200, kFoundMax = 700, kEdgesMax = 40,
   kListStays = 600,    // frames without a key before the list opens anew, on the closest thing
+  kLookEvery = 4,      // frames between looks at what the lamp shows
+  // What has come into sight is spoken of when nothing more has for a third of a second, or after a second; then not for
+  // another second and a half, so that what he walks past comes in a few lines and not one by one.
+  kNewsQuiet = 20, kNewsMost = 60, kNewsGap = 90,
   kAhead = 24,         // frames: how long before a corner the turn is told, where walking on would do him harm
   kAtCorner = 6,       // pixels beside a narrow way that the game itself puts right
   kNearCorner = 14,    // pixels: near enough to a corner to turn, in open ground
@@ -52,6 +58,21 @@ static bool s_lost;
 static Entry s_lost_entry;
 static uint32 s_clock, s_last_key;
 static uint16 s_was_x, s_was_y;  // Link, a frame ago
+
+// Marks for things of this room, by kind and number. Only kept for dark rooms, and for as long as he is there.
+typedef uint8 Marks[kThing_Peg + 1][32];
+static Marks s_seen;  // has been in sight
+static Marks s_known;  // the player knows of it: it has been spoken of, or he came in by it
+static Marks s_news;  // has come into sight, and is to be spoken of
+static uint32 s_news_first, s_news_last, s_news_at;  // when the first and the last of it came, and when he was last told
+static bool s_came_in;
+static bool Marked(Marks m, int cue, int num) { return m[cue][num >> 3] >> (num & 7) & 1; }
+static void Mark(Marks m, int cue, int num) { m[cue][num >> 3] |= 1 << (num & 7); }
+static void Unmark(Marks m, int cue, int num) { m[cue][num >> 3] &= ~(1 << (num & 7)); }
+static void ForgetRoom(void) {
+  memset(s_seen, 0, sizeof(s_seen)), memset(s_known, 0, sizeof(s_known)), memset(s_news, 0, sizeof(s_news));
+  s_news_first = s_news_at = 0, s_came_in = true;
+}
 
 static int Category(int cue) {
   switch (cue) {
@@ -157,6 +178,30 @@ static void ComeIn(void) {
   Numbers_Give(s_place.id, quarters, s_found, n, s_num, s_many);
 }
 
+// Several times a second in a dark room: remembers what is in sight.
+static void LookAround(void) {
+  int quarters = Route_Quarters(), n = Collect(quarters);
+  Numbers_Give(s_place.id, quarters, s_found, n, s_num, s_many);
+  // What an enemy drops takes the number of one that is gone, and is another thing all the same.
+  static const uint8 kDropped[] = {kCue_Rupee, kCue_Key, kCue_Heart, kCue_Magic, kCue_Bombs, kCue_Arrows, kCue_Item};
+  for (int k = 0; k < countof(kDropped); k++) {
+    uint8 here[32] = {0};
+    for (int i = 0; i < n; i++) if (s_found[i].cue == kDropped[k]) here[s_num[i] >> 3] |= 1 << (s_num[i] & 7);
+    for (int i = 0; i < 32; i++) s_seen[kDropped[k]][i] &= here[i], s_known[kDropped[k]][i] &= here[i], s_news[kDropped[k]][i] &= here[i];
+  }
+  for (int i = 0; i < n; i++) {
+    int cue = s_found[i].cue, num = s_num[i];
+    if (s_came_in && Category(cue) == kCat_Exits && NavScan_Distance(&s_found[i]) < 3) Mark(s_known, cue, num);  // he has just come through it
+    if (Marked(s_seen, cue, num) || !NavScan_InSight(&s_found[i])) continue;
+    Mark(s_seen, cue, num);
+    if (Marked(s_known, cue, num)) continue;
+    Mark(s_news, cue, num);
+    s_news_last = s_clock;
+    if (!s_news_first) s_news_first = s_clock;
+  }
+  s_came_in = false;
+}
+
 // Everything the list may hold now, into s_list. In no order. What has the same number is one thing in it: a clump of
 // bushes, a shut door and the doorway behind it. It is where it is easiest to walk to.
 static void Gather(void) {
@@ -170,17 +215,19 @@ static void Gather(void) {
   Numbers_Give(s_place.id, quarters, s_found, n, s_num, s_many);
   for (int i = 0; i < n; i++) {
     const NavThing *t = &s_found[i];
+    bool hidden = NavScan_DarkRoom() && !NavScan_InSight(t) && !(g_access_config.dark_list == kDarkList_Seen && Marked(s_seen, t->cue, s_num[i]));
     int at = 0, c = Route_Cost(t), quarter = NavScan_LargeRock(t) ? 1 : 4;
     float away = NavScan_Distance(t);
     while (at < s_count && (s_list[at].t.cue != t->cue || s_list[at].num != s_num[i])) at++;
     if (at == kListMax) continue;
+    if (at < s_count) hidden = s_list[at].hidden &= hidden;  // one part of it in sight is enough
     if (at == s_count) {
       s_count++, size[at] = 0;
     } else if (c > s_list[at].cost || c == s_list[at].cost && away >= s_list[at].away) {
       size[at] += quarter;
       continue;
     }
-    Entry e = {*t, Category(t->cue), s_num[i], s_many[i], false, c == kRoute_NoWay, away, c};
+    Entry e = {*t, Category(t->cue), s_num[i], s_many[i], false, c == kRoute_NoWay, hidden, away, c};
     s_list[at] = e, size[at] += quarter;
   }
   for (int i = 0; i < s_count; i++) s_list[i].plural = size[i] > 4;
@@ -223,22 +270,28 @@ static void LogList(const char *why) {
   if (!PathLog_IsOn()) return;
   PathLog(s_clock, "list %s place %03X link %d,%d things %d", why, s_place.id, NavScan_LinkX() - s_place.x, NavScan_LinkY() - s_place.y, s_count);
   for (Entry *e = s_list; e != s_list + s_count; e++)
-    PathLog(s_clock, "  %s at %d,%d half %d,%d tiles %d%s", Name(e), (int16)(e->t.x - s_place.x), (int16)(e->t.y - s_place.y), e->t.half_w, e->t.half_h, e->t.tiles, e->no_way ? " no way" : "");
+    PathLog(s_clock, "  %s at %d,%d half %d,%d tiles %d%s%s", Name(e), (int16)(e->t.x - s_place.x), (int16)(e->t.y - s_place.y), e->t.half_w, e->t.half_h, e->t.tiles, e->no_way ? " no way" : "", e->hidden ? " hidden" : "");
 }
 
+// The list is empty if nothing is in sight.
 static void OpenList(void) {
   Gather();
   qsort(s_list, s_count, sizeof(s_list[0]), ByDistance);
   s_at = 0, s_cat = kCat_All, s_lost = false;
   LogList("opened");
+  while (s_at < s_count && s_list[s_at].hidden) s_at++;
+  if (s_at == s_count) s_at = s_count = 0;
 }
+
+static void SayNothing(void) { Speech_Say(NavScan_DarkRoom() ? "Nothing in sight." : "Nothing here.", kSpeech_Interrupt); }
 
 // Whether an entry of the list as it was is the same thing as one found now.
 static bool SameEntry(const Entry *a, const Entry *b) { return a->t.cue == b->t.cue && a->num == b->num; }
 
 // Brings the list up to date before each key is answered, so that it never names what is gone: a pot lifted, a chest
 // opened, a person who left. What is still there keeps its order, and what is new comes at the end. Returns false if
-// the thing last said is gone; s_at is then the one after it.
+// the thing last said is gone; s_at is then the one after it. What the dark hides comes last, so that it counts as new
+// once it is seen; but the thing last said keeps its place, for the beacon may still be wanted to where it was.
 static bool Refresh(void) {
   static Entry was[kListMax], now[kListMax];
   static bool used[kListMax];
@@ -251,6 +304,7 @@ static bool Refresh(void) {
     int j = 0;
     while (j < s_count && (used[j] || !SameEntry(&was[i], &s_list[j]))) j++;
     if (i == at) after = n;
+    if (was[i].hidden && i != at) continue;
     if (j == s_count) {
       PathLog(s_clock, "gone: %s at %d,%d", Name(&was[i]), (int16)(was[i].t.x - s_place.x), (int16)(was[i].t.y - s_place.y));
       continue;
@@ -259,7 +313,8 @@ static bool Refresh(void) {
     used[j] = true;
     now[n++] = s_list[j];
   }
-  for (int j = 0; j < s_count; j++) if (!used[j]) now[n++] = s_list[j];
+  for (int hidden = 0; hidden < 2; hidden++)
+    for (int j = 0; j < s_count; j++) if (!used[j] && s_list[j].hidden == hidden) now[n++] = s_list[j];
   memcpy(s_list, now, sizeof(Entry) * n);
   s_count = n, s_cat = cat;
   s_at = new_at >= 0 ? new_at : n ? after % n : 0;
@@ -277,7 +332,7 @@ static bool Update(void) {
 static int ClosestOfKind(const Entry *e) {
   int best = -1;
   for (int i = 0; i < s_count; i++)
-    if (s_list[i].t.cue == e->t.cue && s_list[i].cat == e->cat && (best < 0 || s_list[i].cost < s_list[best].cost)) best = i;
+    if (!s_list[i].hidden && s_list[i].t.cue == e->t.cue && s_list[i].cat == e->cat && (best < 0 || s_list[i].cost < s_list[best].cost)) best = i;
   return best;
 }
 
@@ -293,7 +348,7 @@ static int AddWhere(char *s, int cap, const NavThing *t) {
   return n;
 }
 
-static bool InCategory(int i) { return s_cat == kCat_All || s_list[i].cat == s_cat; }
+static bool InCategory(int i) { return !s_list[i].hidden && (s_cat == kCat_All || s_list[i].cat == s_cat); }
 
 static void SayEntry(bool with_category) {
   char s[160];
@@ -306,6 +361,58 @@ static void SayEntry(bool with_category) {
   n += AddWhere(s + n, sizeof(s) - n, &e->t);
   snprintf(s + n, sizeof(s) - n, "%s. %d of %d.", e->no_way ? ", not accessible" : "", place, all);
   Speech_Say(s, kSpeech_Interrupt);
+  Mark(s_known, e->t.cue, e->num), Unmark(s_news, e->t.cue, e->num);
+}
+
+// What has come into sight for the first time. One thing, or two of different kinds, with where they are: "Torch 1, 4 west,
+// 1 north." More of them only counted: "2 torches, 3 doors, pot."
+static void SayNews(void) {
+  static Entry news[kListMax];
+  int quarters = Route_Quarters(), n = Collect(quarters), count = 0, len = 0;
+  Numbers_Give(s_place.id, quarters, s_found, n, s_num, s_many);
+  for (int i = 0; i < n; i++) {
+    const NavThing *t = &s_found[i];
+    int at = 0;
+    if (!Marked(s_news, t->cue, s_num[i])) continue;
+    while (at < count && (news[at].t.cue != t->cue || news[at].num != s_num[i])) at++;
+    float away = NavScan_Distance(t);
+    if (at == kListMax) continue;
+    bool more = at < count;
+    if (!more) count++;
+    if (!more || away < news[at].away) { Entry e = {*t, Category(t->cue), s_num[i], s_many[i], false, false, false, away}; news[at] = e; }
+    news[at].plural = more && Numbers_ByClump(t->cue);
+    Mark(s_known, t->cue, s_num[i]);
+  }
+  memset(s_news, 0, sizeof(s_news));
+  s_news_first = 0;
+  if (!count || g_access_config.find_speech == kFindSpeech_Off || g_access_config.find_speech == kFindSpeech_Torch && NavScan_InTheDark()) return;
+  s_news_at = s_clock;
+  char s[256];
+  if (count == 1 || count == 2 && news[0].t.cue != news[1].t.cue) {
+    qsort(news, count, sizeof(news[0]), ByDistance);
+    for (int i = 0; i < count; i++) {
+      len += snprintf(s + len, sizeof(s) - len, "%s%s", i ? " " : "", Name(&news[i]));
+      len += AddWhere(s + len, sizeof(s) - len, &news[i].t);
+      len += snprintf(s + len, sizeof(s) - len, ".");
+    }
+  } else {
+    static const uint8 kOrder[] = {kCue_Torch, kCue_Chest, kCue_Door, kCue_None, kCue_StairsUp, kCue_StairsDown, kCue_Person, kCue_Switch, kCue_Sign, kCue_Pot, kThing_Peg, kThing_Warp,
+                                   kCue_Key, kCue_Heart, kCue_Magic, kCue_Bombs, kCue_Arrows, kCue_Rupee, kCue_Item};
+    for (int k = 0; k < countof(kOrder); k++) {
+      int of_it = 0;
+      const Entry *one = NULL;
+      for (int i = 0; i < count; i++) if (news[i].t.cue == kOrder[k]) of_it++, one = &news[i];
+      if (!of_it || len > (int)sizeof(s) - 32) continue;
+      if (len) len += snprintf(s + len, sizeof(s) - len, ", ");
+      if (of_it > 1) { len += snprintf(s + len, sizeof(s) - len, "%d %s", of_it, Kind(one)); continue; }
+      int from = len;
+      len += snprintf(s + len, sizeof(s) - len, "%s", Word(one));
+      if (from) s[from] += 'a' - 'A';
+    }
+    if (!len) return;
+    snprintf(s + len, sizeof(s) - len, ".");
+  }
+  Speech_Say(s, kSpeech_Queue);
 }
 
 // True if the list had to be opened, which says its first entry.
@@ -315,7 +422,7 @@ static bool OpenIfOld(void) {
   if (!old) return false;
   OpenList();
   if (s_count) SayEntry(true);
-  else Speech_Say("Nothing here.", kSpeech_Interrupt);
+  else SayNothing();
   return true;
 }
 
@@ -324,7 +431,13 @@ static bool AnyInCategory(void) {
   return false;
 }
 
-static void SayEmpty(void) { Speech_Say("Category empty.", kSpeech_Interrupt); }
+static void SayEmpty(void) {
+  int i = 0;
+  while (i < s_count && s_list[i].hidden) i++;
+  if (i == s_count && NavScan_DarkRoom()) SayNothing();
+  else Speech_Say("Category empty.", kSpeech_Interrupt);
+}
+static const char *InSight(void) { return NavScan_DarkRoom() ? " in sight" : ""; }
 
 static void Step(int by) {
   if (OpenIfOld()) return;
@@ -440,13 +553,13 @@ static void Toggle(void) {
   if (!s_count && !s_lost || s_list_place != s_place_id) OpenList();
   s_last_key = s_clock;
   if (!s_count && !s_lost) {
-    Speech_Say("Nothing here.", kSpeech_Interrupt);
+    SayNothing();
     return;
   }
   if (!Update()) {  // on to the closest of its kind, rather than to where it was
     int next = ClosestOfKind(&s_lost_entry);
     if (next < 0) {
-      snprintf(s, sizeof(s), "No more %s.", Kind(&s_lost_entry));
+      snprintf(s, sizeof(s), "No more %s%s.", Kind(&s_lost_entry), InSight());
       Speech_Say(s, kSpeech_Interrupt);
       return;
     }
@@ -725,7 +838,7 @@ static void TargetGone(void) {
   char s[64] = "Beacon off.";
   TurnOff("it is gone");
   Update();
-  if (ClosestOfKind(&s_target) < 0) snprintf(s, sizeof(s), "No more %s. Beacon off.", Kind(&s_target));
+  if (ClosestOfKind(&s_target) < 0) snprintf(s, sizeof(s), "No more %s%s. Beacon off.", Kind(&s_target), InSight());
   Speech_Say(s, kSpeech_Queue);
 }
 
@@ -903,10 +1016,11 @@ void Pathfinder_Step(int by) { Ask(by > 0 ? kAsk_Next : kAsk_Previous); }
 void Pathfinder_Category(int by) { Ask(by > 0 ? kAsk_NextCategory : kAsk_PreviousCategory); }
 void Pathfinder_Toggle(void) { Ask(kAsk_Toggle); }
 void Pathfinder_Repeat(void) { Ask(kAsk_Repeat); }
-
 void Pathfinder_Tick(void) {
-  static uint8 last_frame;
+  static uint8 last_frame, frame_before;
   int asked = s_asked_count;
+  if ((uint8)(frame_counter - frame_before) > 1) ForgetRoom();  // a save state: what was seen belongs to another visit
+  frame_before = frame_counter;
   if (main_module_index <= 1) {  // the title or file select: another player's game may follow
     g_path_beacon.on = s_lost = false;
     s_count = 0;
@@ -925,10 +1039,13 @@ void Pathfinder_Tick(void) {
   last_frame = frame_counter;
   // Put somewhere else, by a warp tile or a save state: the list is no longer about where he is.
   // A ledge or stairs in a room carry him 57 pixels at most (route.c), and then the category stays.
-  if (abs((int16)(NavScan_LinkX() - s_was_x)) > 80 || abs((int16)(NavScan_LinkY() - s_was_y)) > 80) s_count = 0;
+  if (abs((int16)(NavScan_LinkX() - s_was_x)) > 80 || abs((int16)(NavScan_LinkY() - s_was_y)) > 80) s_count = 0, s_came_in = true;
   s_was_x = NavScan_LinkX(), s_was_y = NavScan_LinkY();
   s_place = NavScan_Place();
-  if (s_place.id != s_place_id) s_place_id = s_place.id, ComeIn();
+  if (s_place.id != s_place_id) s_place_id = s_place.id, ForgetRoom(), ComeIn();
+  if (s_clock % kLookEvery == 0 && NavScan_DarkRoom()) LookAround();
+  // Not while the beacon leads: "Torch 1, 4 west, 1 north." would sound like a direction. It comes when he has arrived.
+  if (s_news_first && !g_path_beacon.on && !Torches_Busy() && (s_clock - s_news_last >= kNewsQuiet || s_clock - s_news_first >= kNewsMost) && (!s_news_at || s_clock - s_news_at >= kNewsGap)) SayNews();
   for (int i = 0; i < asked; i++) {
     switch (s_asked[i]) {
     case kAsk_Next: Step(1); break;

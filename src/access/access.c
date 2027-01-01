@@ -18,6 +18,8 @@
 #include "path_log.h"
 #include "pathfinder.h"
 #include "bump.h"
+#include "light.h"
+#include "torches.h"
 #include "cues.h"
 #include "speech.h"
 #include "status.h"
@@ -52,6 +54,11 @@ AccessConfig g_access_config = {
   .map_marks = kMapMarks_Meaning,
   .arrival_volume = 50,
   .bump_volume = 50,
+  .torch_volume = 50,
+  .dark_list = kDarkList_Seen,
+  .light_volume = 50,
+  .find_speech = kFindSpeech_Torch,
+  .torch_speech = true,
   .touch_speech = true,
 };
 
@@ -80,6 +87,14 @@ bool AccessConfig_Handle(const char *key, char *value) {
   if (!_stricmp(key, "LogSpeech")) return ParseOnOff(value, &c->log_speech);
   if (!_stricmp(key, "WriteGuard")) return ParseOnOff(value, &c->write_guard);
   if (!_stricmp(key, "LogKeys")) return ParseOnOff(value, &c->log_keys);
+  if (!_stricmp(key, "FindSpeech")) {
+    bool on;
+    if (!_stricmp(value, "torch")) c->find_speech = kFindSpeech_Torch;
+    else if (ParseOnOff(value, &on)) c->find_speech = on ? kFindSpeech_All : kFindSpeech_Off;
+    else return false;
+    return true;
+  }
+  if (!_stricmp(key, "TorchSpeech")) return ParseOnOff(value, &c->torch_speech);
   if (!_stricmp(key, "TouchSpeech")) return ParseOnOff(value, &c->touch_speech);
   if (!_stricmp(key, "LogBeacon")) return ParseOnOff(value, &c->log_beacon);
   if (!_stricmp(key, "SpeechRate")) return ParsePercent(value, &c->speech_rate);
@@ -119,10 +134,16 @@ bool AccessConfig_Handle(const char *key, char *value) {
     else return false;
     return true;
   }
-  if (!_stricmp(key, "ArrivalVolume") || !_stricmp(key, "BumpVolume")) {
+  if (!_stricmp(key, "DarkList")) {
+    if (!_stricmp(value, "now")) c->dark_list = kDarkList_Now;
+    else if (!_stricmp(value, "seen")) c->dark_list = kDarkList_Seen;
+    else return false;
+    return true;
+  }
+  if (!_stricmp(key, "ArrivalVolume") || !_stricmp(key, "BumpVolume") || !_stricmp(key, "TorchVolume") || !_stricmp(key, "LightVolume")) {
     int v;
     if (!ParsePercent(value, &v) || v < 0) return false;
-    *(!_stricmp(key, "BumpVolume") ? &c->bump_volume : &c->arrival_volume) = v;
+    *(!_stricmp(key, "BumpVolume") ? &c->bump_volume : !_stricmp(key, "TorchVolume") ? &c->torch_volume : !_stricmp(key, "LightVolume") ? &c->light_volume : &c->arrival_volume) = v;
     return true;
   }
   if (!_stricmp(key, "SpeechVoice")) {
@@ -548,6 +569,8 @@ static void Tick(void) {
   Credits_Tick();
   Pathfinder_Tick();
   Bump_Tick();
+  Torches_Tick();
+  Light_Tick();
   if (s_msg_active && main_module_index == 20)
     StoryText_Tick();
 
@@ -830,6 +853,8 @@ static void Init(void) {
   Cues_Init();
   Cues_SetVolume(kCue_Arrival, g_access_config.arrival_volume);
   Cues_SetVolume(kCue_Bump, g_access_config.bump_volume);
+  for (int cue = kCue_TorchLit; cue <= kCue_RoomDark; cue++) Cues_SetVolume(cue, g_access_config.torch_volume);
+  for (int cue = kCue_LightOpen; cue <= kCue_LightPit; cue++) Cues_SetVolume(cue, g_access_config.light_volume);
   PathLog_Open(g_access_config.log_beacon);
   Cues_OpenDevice();
 }

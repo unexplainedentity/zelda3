@@ -81,6 +81,24 @@ bool NavScan_CanSee(int x, int y) { return InView(x, y) && Lit(x, y); }
 static bool Shines(int k) { return !(sprite_oam_flags[k] & 8); }
 bool NavScan_Shines(const NavThing *t) { return t->moves && t->key && t->key <= 16 && Shines(t->key - 1); }
 
+bool NavScan_DarkRoom(void) {
+  if (!player_is_indoors || !dung_want_lights_out) return false;
+  int torches = 0;  // burning that can go out, counted as the game does for its puzzles (RoomTag_TorchPuzzleDoor, src/dungeon.c)
+  for (int i = 0; i < 16; i++) torches += dung_object_tilemap_pos[i] >> 15;
+  return dung_num_lit_torches <= torches;
+}
+bool NavScan_InTheDark(void) { return InTheDark(); }
+
+bool NavScan_InSight(const NavThing *t) {
+  if (!InTheDark() || NavScan_Shines(t)) return InView(t->x, t->y);
+  if (!hdr_dungeon_dark_with_lantern) return false;
+  // Not its outermost tiles: a door's go on to the far end of the passage, and only the near end can be seen.
+  int all = 0, lit = 0;
+  for (int y = 2 - t->half_h; y < t->half_h; y += 4)
+    for (int x = 2 - t->half_w; x < t->half_w; x += 4) all++, lit += NavScan_CanSee(t->x + x, t->y + y);
+  return all && lit * 2 >= all;
+}
+
 // ---------------------------------------------------------------------------
 // Tiles
 

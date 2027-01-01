@@ -146,6 +146,10 @@ Added the same day, for the same session:
 
 > Next session we'll look at the pathfinder, as well as a notification system for when torches are lit vs not so the player knows to check the pathfinder. It would say something like, "1 torch lit", "2 torches lit", as the player scans around the room. "all torches lit" for when the entire room is lit up. I will probably use directions for each torch. I.E, "top left torch lit". "center torch lit", etc.
 
+The same day, on what the list should hold by the lamp (B: only what is in the light now; A: all that it has shown), and on torch sounds:
+
+> I would be interested to try B, with A as a toggle. A may become the way we go about it if I find B too clunky. Can you make me a few torch sounds for being lit, then a few variations of them going out too? [...] I was also thinking of having a few musical notes as a quick way to tell the player "hey, this is torch 3". Once all the torches are lit, it would play a quick version of the chord in it's entirety. I'm thinking chords round 4th octive, all major thirds. do this for a few different notes. Also make versions of this with the torch sounds layered on top
+
 ### 3) Combat.
 
 This could take a substantial amount of work, based on what kinds of handling we will need to implement for a per-item use case. We may need to consider this ongoing.

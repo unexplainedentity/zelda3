@@ -147,6 +147,11 @@ The write guard checks hard rule 1 while the game runs. It is the only check tha
 | `MapMarks` | meaning, drawn | meaning | How it names the map's symbols: "Boss", "Big chest", "Stairs" and "Entrance", or "Skull", "Red mark", "Yellow mark" and "Yellow arrow" |
 | `ArrivalVolume` | 0–100 | 50 | How loud the sound of arriving where the beacon leads is; 0 = off (`docs/PATHFINDING.md`) |
 | `BumpVolume` | 0–100 | 50 | How loud the bump is when Link walks into something solid; 0 = off (`docs/NAVIGATION_SOUNDS.md`, "Bumps") |
+| `TorchVolume` | 0–100 | 50 | How loud torches being lit and going out are; 0 = off (`docs/PATHFINDING.md`, "Torch sounds") |
+| `TorchSpeech` | 0/1 | 1 | Say where a torch stands when it is lit, and when all burn or the last one in a dark room is out (`docs/PATHFINDING.md`, "Torch messages") |
+| `DarkList` | `seen`, `now` | `seen` | What the pathfinder's list holds in a dark room: all that has been in sight, or only what is now (`docs/PATHFINDING.md`, "Dark rooms"). For the mod menu later, or to be taken out (the owner, 2027-01-02) |
+| `LightVolume` | 0–100 | 50 | How loud the sounds of what the lamp shows in dark rooms are; 0 = off (`docs/PATHFINDING.md`, "The light in sound") |
+| `FindSpeech` | `torch`, 1, 0 | `torch` | In a dark room, say what is seen for the first time: only what a lit torch shows, what the lamp shows too, or never (the same place) |
 | `TouchSpeech` | 0/1 | 1 | Say what Link walks into, with every bump (`docs/NAVIGATION_SOUNDS.md`, "Touch speech") |
 | `StorySplit` | pause, picture, line | pause | How the attract story is read, each part as it starts printing: by timed pause (about a sentence), by picture, or by line (`docs/SPEECH_RULES.md`, "Self-advancing text"). `pause` was chosen by the owner on 2026-12-09. |
 | `WriteGuard` | 0/1 | 0 | Check every mod call for writes to game state (see "Write guard"). `zelda3.ini` sets 1 during development, like `LogSpeech`. |

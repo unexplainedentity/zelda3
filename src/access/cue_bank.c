@@ -42,8 +42,19 @@ static const char *const kNames[kCue_Count] = {
   [kCue_AntifairyCircle] = "Antifairy circle", [kCue_Spark] = "spark", [kCue_FireBar] = "fire bar", [kCue_FireSnake] = "fire snake",
   [kCue_Roller] = "roller", [kCue_BigSpike] = "big spike", [kCue_LandMine] = "land mine", [kCue_Arrival] = "arrival",
   [kCue_Alert] = "alert",
+  [kCue_TorchLit] = "torch 1 lit", "torch 2 lit", "torch 3 lit", "torch 4 lit", "torch 5 lit",
+  [kCue_TorchOut] = "torch 1 out", "torch 2 out", "torch 3 out", "torch 4 out", "torch 5 out",
+  [kCue_RoomLit] = "room lit", [kCue_RoomDark] = "room dark",
+  [kCue_LightOpen] = "light open", "light wall", "light torch", "light door", "light stairs up", "light stairs down",
+  "light chest", "light pot", "light pickup", "light switch", "light pit",
 };
-static const uint8 kSounds[] = {kCue_Arrival, kCue_Bump, kCue_Alert};  // the alert isn't played yet (docs/PATHFINDING.md)
+static const uint8 kSounds[] = {  // the alert isn't played yet (docs/PATHFINDING.md)
+  kCue_Arrival, kCue_Bump, kCue_Alert, kCue_RoomLit, kCue_RoomDark,
+  kCue_TorchLit, kCue_TorchLit + 1, kCue_TorchLit + 2, kCue_TorchLit + 3, kCue_TorchLit + 4,
+  kCue_TorchOut, kCue_TorchOut + 1, kCue_TorchOut + 2, kCue_TorchOut + 3, kCue_TorchOut + 4,
+  kCue_LightOpen, kCue_LightWall, kCue_LightTorch, kCue_LightDoor, kCue_LightStairsUp, kCue_LightStairsDown,
+  kCue_LightChest, kCue_LightPot, kCue_LightPickup, kCue_LightSwitch, kCue_LightPit,
+};
 static CueSound s_sounds[kCue_Count];
 
 static Clip NewClip(int n) { Clip c = {calloc(IntMax(n, 1), sizeof(float)), n}; return c; }

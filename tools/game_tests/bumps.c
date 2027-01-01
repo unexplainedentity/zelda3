@@ -228,6 +228,7 @@ static int House(void) {
 }
 
 static int Dark(void) {
+  g_access_config.find_speech = false;
   g_access_config.touch_speech = true;
   for (int lamp = 1; lamp >= 0; lamp--) {
     Load(lamp ? 4 : 9); Run(0, 20);

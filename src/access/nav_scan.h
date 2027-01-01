@@ -34,6 +34,12 @@ float NavScan_Distance(const NavThing *t);
 
 // Whether a place in the world is on screen and, in a dark room, lit by the lamp.
 bool NavScan_CanSee(int x, int y);
+// In a room that is dark unless a torch is lit there; and in one with no light at all but the lamp's. Four rooms that the game
+// counts among the dark ones have a light that never goes out, and Ganon's has one beside its torches: not those.
+bool NavScan_DarkRoom(void);
+bool NavScan_InTheDark(void);
+// Whether a thing is in sight: on screen and, in the dark, at least half of it in the lamp's light, unless it shines by itself.
+bool NavScan_InSight(const NavThing *t);
 // Whether it can be seen in the dark without any light, as crystal switches can.
 bool NavScan_Shines(const NavThing *t);
 

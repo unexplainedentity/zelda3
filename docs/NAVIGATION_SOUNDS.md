@@ -2,7 +2,7 @@
 
 ## What plays now
 
-Three sounds, all made from scratch by `tools/make_sounds.py`, through the mod's own device and mixer (`src/access/cues.c`): **arriving** where the beacon leads (`PATHFINDING.md`), **walking into something solid** ("Bumps", below), and the **alert**, chosen but not played yet.
+The torches have sounds since 2027-01-01, and what the lamp shows in dark rooms since 2027-01-02 (`PATHFINDING.md`, "Torch sounds" and "The light in sound"). Beside them, three sounds, all made from scratch by `tools/make_sounds.py`, through the mod's own device and mixer (`src/access/cues.c`): **arriving** where the beacon leads (`PATHFINDING.md`), **walking into something solid** ("Bumps", below), and the **alert**, chosen but not played yet.
 
 ## Removed
 

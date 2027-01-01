@@ -23,6 +23,11 @@ enum {
   kCue_Babasu, kCue_Swamola, kCue_Buzzblob, kCue_Bari, kCue_Antifairy, kCue_AntifairyCircle, kCue_Spark,
   kCue_FireBar, kCue_FireSnake, kCue_Roller, kCue_BigSpike, kCue_LandMine,
   kCue_Arrival, kCue_Alert,
+  kCue_TorchLit, kCue_TorchLit5 = kCue_TorchLit + 4,  // torches 1 to 5: as many as a room has, at most
+  kCue_TorchOut, kCue_TorchOut5 = kCue_TorchOut + 4,
+  kCue_RoomLit, kCue_RoomDark,
+  kCue_LightOpen, kCue_LightWall, kCue_LightTorch, kCue_LightDoor, kCue_LightStairsUp, kCue_LightStairsDown,  // what the lamp shows (light.c)
+  kCue_LightChest, kCue_LightPot, kCue_LightPickup, kCue_LightSwitch, kCue_LightPit,
   kCue_Count,
 };
 

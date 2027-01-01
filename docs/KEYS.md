@@ -108,7 +108,7 @@ These belong to NVDA, or to Windows, while the game has focus. Don't bind them f
 
 ## Free keys (not bound by anything above)
 
-End, Delete, F11, F12, Space, Right Ctrl, the letters G J Q Y, and the punctuation keys `;` `'` `/` `,` `.` and the backquote. M, Page Up and Page Down are free everywhere but on the dungeon map.
+End, Delete, F11, F12, Space, Right Ctrl, the letters E G J N Q U Y, and the punctuation keys `;` `'` `/` `,` `.` and the backquote. M, Page Up and Page Down are free everywhere but on the dungeon map.
 
 On a controller: hold the left trigger with Start, Back or the left bumper; hold the right trigger with any button other than the D-pad; hold both triggers with any button; either trigger alone; both stick clicks; Guide.
 
@@ -127,3 +127,4 @@ On a controller: hold the left trigger with Start, Back or the left bumper; hold
 | 2026-12-31 | `AccPathStyle` (Left Shift + `\`, left trigger + right bumper), the beacon as a sound or in words, came and went the same day with the sound beacon; both are free again. The pathfinder's keys no longer repeat while held down: held, they ran through the categories 30 times a second. |
 | 2026-12-31 | `AccPathRepeat`, P, chosen by the owner; left trigger + right bumper is proposed. The port's dimmed pause (`PauseDimmed`) moved from P to Ctrl+P; Shift+P still pauses. |
 | 2026-12-31 | E, N and U, and both triggers with A, Y and X, are free again: `AccNavScreen`, `AccNavMode` and `AccNavWalls` went with the sounds of things in view (the owner). |
+| 2027-01-02 | `AccPathDarkList` (N, left trigger + left bumper), which changed what the list holds in dark rooms, came on 2027-01-01 and went the next day, before any release: `DarkList` in `zelda3.ini` sets it, and later perhaps the mod menu (the owner). Both are free. |

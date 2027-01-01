@@ -70,6 +70,8 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `src/access/map_place.c`: the words for where Link is on the Light World's map.
 - `src/access/nav_scan.c`: what is around Link, in view and in the whole area or room.
 - `src/access/bump.c`, `touch.c`: the sound of walking into something solid, and the name of it.
+- `src/access/torches.c`: the sounds of torches being lit and going out, and of the room when all burn or none does.
+- `src/access/light.c`: what the lamp's light touches in dark rooms, in sound.
 - `src/access/artwork.c`: what a thing in a room is, by the way it is drawn.
 - `src/access/pathfinder.c`, `numbers.c`, `route.c`, `path_log.c`: the list of things to go to, the beacon that leads there, the numbers of the things, finding the way, and the beacon's log.
 - `src/access/cues.c`, `cue_bank.c`: the mod's sound device and mixer, its sounds, and the names of the kinds of things.
@@ -78,7 +80,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `docs/`: all documentation.
 - `tools/compare_dialogue.py`: decoder check.
 - `tools/check_rom_tables.py`: ROM table check.
-- `tools/make_sounds.py`: makes the sounds in `sounds/` from scratch: the arrival sound, the bump and the alert.
+- `tools/make_sounds.py`: makes the sounds in `sounds/` from scratch: the arrival sound, the bump, the torches, what the lamp shows, and the alert.
 - `tools/beacon_log.py`: sums up `access_beacon.log`, how the beacon was followed in real play.
 - `tools/artwork/`: draws every room with the game's own code and makes the table of what each tile shows.
 - `tools/game_tests/`: scripted game tests, test-save makers, diagnostic-build tools and test settings files.

@@ -1,8 +1,8 @@
 # Builds and runs a program that runs the game's own code with no window (written 2026-12-19):
-# archery_room.c, bumps.c, controller_states.c, digging_field.c, dungeon_map_floors.c, ending_text.c, flute_map_places.c, listening_states.c, nav_states.c, pathfinder.c or text_states.c, whose headers list their modes. Needs a Release build,
+# archery_room.c, bumps.c, controller_states.c, digging_field.c, dungeon_map_floors.c, ending_text.c, flute_map_places.c, light_sounds.c, listening_states.c, nav_states.c, pathfinder.c, text_states.c or torch_rooms.c, whose headers list their modes. Needs a Release build,
 # zelda3_assets.dat and saves\ref. Everything it writes goes to -OutDir, which must be outside the
 # repo or under tmp\; mode saves leaves save states for the real game in -OutDir\saves.
-param([Parameter(Mandatory)][string]$OutDir, [ValidateSet('archery_room', 'bumps', 'controller_states', 'digging_field', 'dungeon_map_floors', 'ending_text', 'flute_map_places', 'listening_states', 'nav_states', 'pathfinder', 'text_states')][string]$Program = 'archery_room',
+param([Parameter(Mandatory)][string]$OutDir, [ValidateSet('archery_room', 'bumps', 'controller_states', 'digging_field', 'dungeon_map_floors', 'ending_text', 'flute_map_places', 'light_sounds', 'listening_states', 'nav_states', 'pathfinder', 'text_states', 'torch_rooms')][string]$Program = 'archery_room',
       [Parameter(Mandatory)][string]$Mode)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path

@@ -12,7 +12,7 @@
 //               the beacon to each of the first things and walks Link at once to where the beacon leads, with the
 //               enemies taken away. Counts how often he arrives.
 //   read1 .. read13   The same by the words. He knows only what is said, and acts on it three quarters of a second after
-//               it is said (45 frames; another number can follow the mode). He walks about as many squares as he was told, within
+//               it is said (45 frames; another number can follow the mode, and "nofinds" after it: FindSpeech = 0). He walks about as many squares as he was told, within
 //               a tenth, then stops and waits. If nothing more is said for three seconds, he tries the same again. Told another
 //               way as he walks, he lets go of the key as unevenly as the owner did (the beacon log, 2026-12-31).
 //   trace3 5 2  Chapter 3, the 6th place, the 3rd thing: the way found, and where Link is every half second. Run follow3 first.
@@ -21,6 +21,8 @@
 //   tour        The steps the owner was given to try, at F1 to F5, with the keys, the enemies left alone, and prints what
 //               is said. Writes access_beacon.log, for tools/beacon_log.py.
 //   apart2 13   Chapter 2, the 14th place, a room of pots that stand apart: lifts them all. Run follow2 first.
+//   dark        The list in a dark room, both ways (DarkList): F5, the room below it, F10 without the lamp, and with a
+//               torch lit by the game and burnt out again. Needs the save states of nav_states.c in saves\.
 //   time        How long opening the list and finding a way take, at those places.
 //   say         At the places of nav_states.c, mode saves: prints the whole list, category by category. Needs those
 //               save states in saves\.
@@ -35,6 +37,8 @@
 #include "src/access/pathfinder.h"
 #include "src/access/route.h"
 #include "src/player.h"
+#include "src/misc.h"
+#include "src/dungeon.h"
 
 static int s_ok, s_bad, s_ticks, s_wrote;
 static bool s_check;
@@ -479,7 +483,8 @@ static void Pots(void) {
 // The rupees in the dark room, by the beacon key alone, until there are none.
 static void Rupees(void) {
   Load(4); Run(0, 20);
-  printf("\nF5, the rupees, without the enemies\n");
+  printf("\nF5, the rupees, without the enemies, and the room lit, so that the list has them all\n");
+  dung_want_lights_out = 0;
   s_safe = true;
   Press(SDLK_RIGHTBRACKET, 0, "]");
   for (int i = 0; i < 6 && strncmp(s_said, "Pickups", 7); i++) Press(SDLK_RIGHTBRACKET, KMOD_LSHIFT, "Left Shift + ]");
@@ -574,6 +579,100 @@ static void Tour(void) {
   }
 }
 
+// Walks Link to a place in the room, with no enemies about, and lets go.
+static void GoTo(int x, int y) {
+  for (int f = 0; f < 900; f++) {
+    int dx = x - (NavScan_LinkX() - NavScan_Place().x), dy = y - (NavScan_LinkY() - NavScan_Place().y);
+    if (abs(dx) <= 1 && abs(dy) <= 1) break;
+    for (int k = 0; k < 16; k++) sprite_state[k] = 0;
+    Run(abs(dx) > 1 ? dx < 0 ? kLeft : kRight : dy < 0 ? kUp : kDown, 1);
+  }
+  Run(0, 8);
+}
+static void Tap(int way) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; Run(way, 2); Run(0, 8); }
+// The whole list, opened anew: how many things, and whether one is among them.
+static int Whole(const char *what, char *all, int cap) {
+  Run(0, 620);
+  int n = 0, count = 1;
+  for (all[0] = 0; n < count && n < 60; n++) {
+    s_said[0] = 0; Pathfinder_Step(1); Run(0, 1);
+    if (!strstr(s_said, " of ")) break;
+    count = atoi(strstr(s_said, " of ") + 4);
+    snprintf(all + strlen(all), cap - strlen(all), "%s ", s_said);
+  }
+  printf("  %s: %s\n", what, n ? all : s_said);
+  return n;
+}
+static int Dark(void) {
+  static char all[8192];
+  s_check = true;
+  g_access_config.find_speech = false;  // torch_rooms.c, mode finds, has that
+  Expect(g_access_config.dark_list == kDarkList_Seen, "as it comes, all that has been seen"); g_access_config.dark_list = kDarkList_Now;
+  Load(4); Run(0, 20); Run(kDown, 140); Run(0, 20);
+  Expect(NavScan_InTheDark() && NavScan_LinkY() - NavScan_Place().y > 300, "in the lower half, in the dark");
+  Key(SDLK_RIGHTBRACKET, 0, "facing south", "All. Door 2, 2 north. 1 of 1.");  // half of its near end is lit
+  GoTo(360, 332); Tap(kRight); Tap(kDown);
+  Key(SDLK_RIGHTBRACKET, 0, "further west, facing south", "Nothing in sight.");
+  Key(SDLK_RIGHTBRACKET, KMOD_LSHIFT, "a category there", "Nothing in sight.");
+  Key(SDLK_BACKSLASH, 0, "the beacon there, to what was said last", "Beacon on. Door 2."); Key(SDLK_BACKSLASH, 0, "and off", "Beacon off.");
+  GoTo(384, 332); Tap(kLeft); Expect(Whole("facing west", all, sizeof(all)) == 1 && strstr(all, "Door 2"), "the door he came in by, alone");
+  GoTo(320, 332); Expect(Whole("4 west", all, sizeof(all)) == 1 && strstr(all, "Torch 1, 4 west, 1 north"), "the first torch, alone");
+  GoTo(256, 340); Tap(kLeft); GoTo(222, 340); Expect(Whole("past the torch", all, sizeof(all)) == 1 && strstr(all, "Pot"), "the pot, alone");
+  GoTo(256, 340); GoTo(256, 408); Expect(Whole("the middle, south", all, sizeof(all)) == 1 && strstr(all, "Door 3, 4 south"), "the south door, alone");
+  // What was said last stays the beacon's, though he has turned away.
+  Key(SDLK_RIGHTBRACKET, 0, "]", "Door 3"); Tap(kLeft);
+  Key(SDLK_BACKSLASH, 0, "the beacon, having turned away", "Beacon on. Door 3"); Key(SDLK_BACKSLASH, 0, "and off", "Beacon off.");
+  Key(SDLK_RIGHTBRACKET, 0, "] having turned away", "Nothing in sight.");
+  // The other way: all that has been in sight.
+  g_access_config.dark_list = kDarkList_Seen;
+  Expect(Whole("the same place, seen so far", all, sizeof(all)) == 6 && strstr(all, "Door 3, 4 south") && strstr(all, "Rupee 9") && strstr(all, "Rupee 16") && strstr(all, "Torch 1") && strstr(all, "Pot") && strstr(all, "Door 2"), "the four things seen, and the two rupees in the light where F5 starts");
+  Expect(!strstr(all, "Torch 2") && !strstr(all, "Torch 3"), "not the torches in the corners");
+  GoTo(256, 440); GoTo(276, 452); Tap(kRight);
+  Key(SDLK_RIGHTBRACKET, 0, "] near the east corner", ""); Expect(Whole("there", all, sizeof(all)) == 7 && strstr(all, "Torch 3"), "the torch in the east corner is new");
+  g_access_config.dark_list = kDarkList_Now;
+  Expect(Whole("there, in sight now", all, sizeof(all)) == 1 && strstr(all, "Torch 3"), "that torch alone");
+  // The game lights a torch: the whole room can be seen. Then it burns out.
+  s_check = false; byte_7E0333 = 0xC2; Dungeon_LightTorch(); Run(0, 120); s_check = true;
+  Expect(!NavScan_InTheDark() && dung_num_lit_torches == 1, "a torch is lit");
+  int lit = Whole("one torch lit, in sight now", all, sizeof(all));
+  Expect(lit >= 6 && strstr(all, "Torch 1") && strstr(all, "Torch 3") && strstr(all, "Door 3") && !strstr(all, "Rupee"), "what is on the screen, and nothing of the upper half");
+  g_access_config.dark_list = kDarkList_Seen; lit = Whole("one torch lit, seen so far", all, sizeof(all));
+  Expect(lit >= 8 && strstr(all, "Rupee 9") && !strstr(all, "Rupee 1,"), "and what has been seen before"); g_access_config.dark_list = kDarkList_Now;
+  for (int f = 0; f < 1500 && dung_num_lit_torches; f++) Run(0, 1);
+  Run(0, 120); Expect(NavScan_InTheDark(), "burnt out");
+  Expect(Whole("burnt out", all, sizeof(all)) == 1, "the corner torch alone again");
+  g_access_config.dark_list = kDarkList_Seen;
+  Expect(Whole("burnt out, seen so far", all, sizeof(all)) == lit && strstr(all, "Torch 2") && !strstr(all, "Rupee 1,") && !strstr(all, "Rupee 10,"), "what was on the screen by the torch's light, the other corner too, but not the upper half");
+  // F5 again is another visit.
+  Load(4); Run(0, 20); Whole("F5 anew, seen so far", all, sizeof(all)); Expect(!strstr(all, "Torch") && !strstr(all, "Pot"), "nothing from the visit before");
+  // And so it is when it is pressed close to where F5 starts.
+  for (int f = 0; f < 60; f++) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; Run(kUp, 1); }
+  Run(0, 8); Expect(Whole("further up, by the lamp", all, sizeof(all)) >= 19 && strstr(all, "Rupee 1,"), "all the rupees");
+  Load(4); Run(0, 20); Expect(Whole("F5 again from there", all, sizeof(all)) == 3, "only what the lamp shows where F5 starts");
+  // A menu in between forgets nothing.
+  for (int f = 0; f < 60; f++) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; Run(kUp, 1); }
+  Run(1 << 3, 2); Run(0, 90); Expect(main_module_index == 14, "the item menu"); Run(1 << 3, 2); Run(0, 90);
+  Expect(Whole("after the item menu", all, sizeof(all)) >= 19, "still all the rupees");
+  Load(4); Run(0, 20);
+  // Out of one half into the other and back: still seen.
+  Run(kDown, 140); Run(0, 20); Tap(kUp); Expect(Whole("down again", all, sizeof(all)) >= 1 && strstr(all, "Door"), "the door");
+  Load(9); Run(0, 20); Expect(NavScan_InTheDark(), "F10, dark");
+  for (int seen = 1; seen >= 0; seen--) {
+    g_access_config.dark_list = seen; Load(9); Run(0, 20); Whole(seen ? "F10, no lamp, seen so far" : "F10, no lamp, in sight now", all, sizeof(all));
+    Expect(!strcmp(s_said, "Nothing in sight."), "nothing in sight without the lamp");
+    Key(SDLK_BACKSLASH, 0, "the beacon there", "Nothing in sight."); Expect(!g_path_beacon.on, "no beacon to what he can't know of");
+  }
+  Load(0); Run(0, 20); Expect(Whole("F1, a room with light", all, sizeof(all)) > 3, "a room with light as ever");
+  Expect(!s_wrote, "no game memory changed");
+  // What looking around costs, in the dark room.
+  Load(4); Run(0, 20);
+  Uint64 a = SDL_GetPerformanceCounter(); double most = 0;
+  for (int i = 0; i < 400; i++) { Uint64 b = SDL_GetPerformanceCounter(); frame_counter++; Pathfinder_Tick(); double ms = 1000.0 * (SDL_GetPerformanceCounter() - b) / SDL_GetPerformanceFrequency(); if (ms > most) most = ms; }
+  printf("  looking around: %.3f ms a frame, at most %.3f\n", 1000.0 * (SDL_GetPerformanceCounter() - a) / SDL_GetPerformanceFrequency() / 400, most);
+  printf("%d checks passed, %d failed\n", s_ok, s_bad);
+  return s_bad != 0;
+}
+
 static int Keys(void) {
   Expect(g_access_config.log_beacon, "and the beacon's log on");
   Load(2); Run(0, 600);
@@ -615,7 +714,7 @@ static int Keys(void) {
 
 int main(int argc, char **argv) {
   const char *mode = argc > 1 ? argv[1] : "";
-  if (!strcmp(mode, "keys") || !strcmp(mode, "tour") || !strncmp(mode, "apart", 5)) ParseConfigFile("zelda3.ini");
+  if (!strcmp(mode, "keys") || !strcmp(mode, "dark") || !strcmp(mode, "tour") || !strncmp(mode, "apart", 5)) ParseConfigFile("zelda3.ini");
   StartGame();
   Cues_Init();
   if (!strncmp(mode, "chapter", 7)) return Chapter(atoi(mode + 7));
@@ -623,6 +722,7 @@ int main(int argc, char **argv) {
   if (!strncmp(mode, "place", 5)) return Places(atoi(mode + 5));
   if (!strncmp(mode, "numbers", 7)) return s_fresh = argc > 2, Numbers(atoi(mode + 7));
   if (argc > 2 && !strncmp(mode, "read", 4)) s_late = atoi(argv[2]);
+  if (argc > 3 && !strcmp(argv[3], "nofinds")) g_access_config.find_speech = false;
   if (!strncmp(mode, "read", 4)) return s_reads = true, Follow(atoi(mode + 4));
   if (!strncmp(mode, "trace", 5) && argc > 4) {
     int took;
@@ -638,8 +738,9 @@ int main(int argc, char **argv) {
   if (!strncmp(mode, "trace", 5) && argc > 3) return Trace(atoi(mode + 5), atoi(argv[2]), atoi(argv[3])), 0;
   if (!strncmp(mode, "apart", 5) && argc > 2) return Apart(atoi(argv[2])), printf("%d checks passed, %d failed\n", s_ok, s_bad), s_bad != 0;
   if (!strcmp(mode, "keys")) return Keys();
+  if (!strcmp(mode, "dark")) return Dark();
   if (!strcmp(mode, "say")) return Say(), 0;
   if (!strcmp(mode, "tour")) return PathLog_Open(true), Tour(), PathLog_Close(), printf("%d checks passed, %d failed\n", s_ok, s_bad), s_bad != 0;
   if (!strcmp(mode, "time")) return Time(), 0;
-  return printf("modes: chapter1 to chapter13, place1 to place13, numbers1 to numbers13, follow1 to follow13, read1 to read13, trace1 to trace13, apart2, keys, say, tour, time\n"), 1;
+  return printf("modes: chapter1 to chapter13, place1 to place13, numbers1 to numbers13, follow1 to follow13, read1 to read13, trace1 to trace13, apart2, keys, dark, say, tour, time\n"), 1;
 }

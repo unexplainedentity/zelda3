@@ -22,9 +22,17 @@ typedef struct AccessConfig {
   int map_marks;            // kMapMarks_*: its symbols by what they mean, or as drawn
   int arrival_volume;       // 0..100, the sound of arriving where the beacon leads
   int bump_volume;          // 0..100, walking into something solid (bump.c); 0 = off
+  int dark_list;            // kDarkList_*: what the pathfinder's list holds in a dark room
+  int torch_volume;         // 0..100, torches being lit and going out (torches.c); 0 = off
+  int light_volume;         // 0..100, what the lamp's light touches in dark rooms (light.c); 0 = off
+  int find_speech;          // kFindSpeech_*: say what is seen for the first time in a dark room (pathfinder.c)
+  bool torch_speech;        // say which torch has been lit, and when all burn or none does (torches.c)
   bool touch_speech;        // say what Link walks into (touch.c)
   bool log_beacon;          // record how the beacon is followed (path_log.c)
 } AccessConfig;
+
+enum { kFindSpeech_Off, kFindSpeech_Torch, kFindSpeech_All };  // never, only what a lit torch shows, or what the lamp does too
+enum { kDarkList_Now, kDarkList_Seen };  // what is in sight at the moment, or all that has been since Link came in
 
 extern AccessConfig g_access_config;
 

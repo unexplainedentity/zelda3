@@ -310,10 +310,21 @@ Built on 2026-12-30 with draft words, so that the owner could feel how it plays;
 - **Names:** Door, Stairs up, Stairs down, Way out (the edge of an area), Chest, Person, Pot, Bush or Bushes, Rock or Rocks, Rupee, Key, Heart, Magic jar, Bombs, Arrows, Item, Sign, Switch, Torch, Peg or Pegs, Warp tile. With its own number if there is or was more than one of its kind: "Pot 4" (agreed with the owner, 2026-12-31; how: `PATHFINDING.md`, "Numbers").
 - **It names things Link hasn't seen yet,** which goes beyond the guiding principle: the owner's choice (2026-12-31), to see how it plays. Hidden things are still never named.
 - **An empty list:** "Nothing here."
+- **New things in a dark room (draft, 2027-01-01; by default only what a lit torch shows):** "Torch 1, 4 west, 1 north." for one, or for two of different kinds; "2 torches, 2 doors, stairs up." for more, torches first and rupees last. Each once, queued, never while the beacon leads, and after a torch's own message.
+- **In a dark room (draft, 2027-01-01):** "Nothing in sight." for an empty list, and "No more rupees in sight." Not "lit", which would sound like the torches.
 - **The beacon:** "Beacon on. Chest. West 3 then south.", "Beacon off.", "Not accessible. Chest, 6 east, 4 south.", "Bush in the way.", "Pot 3 in the way.", and on arriving beside something to be faced, "Chest, north." If the way is lost for three seconds: "Not accessible. Beacon off." **Agreed with the owner (2026-12-30):** "No more pots.", rupees, bombs and so on, when the thing is gone and no other of its kind is left, with "Beacon off." after it when the beacon was on; and "Category empty." for a category with nothing left in it.
 - **The directions (draft, 2026-12-31):** "West 4 then north." (agreed with the owner, without commas: with one, "South, 3 then west" is heard as "3 then west"), "North 3.", "Slightly west." (the owner's word), "Jump south.", "New path. West 6." When each is said: `PATHFINDING.md`, "The beacon".
 - **P:** the direction again, or "No beacon active." (the owner's words, 2026-12-31).
 - Keys interrupt, and so do the beacon's directions, since an old one is of no use, unless something else has just spoken. What else the beacon says by itself queues.
+
+## Torches
+
+Agreed with the owner, 2027-01-01. Details: `PATHFINDING.md`, "Torch messages".
+
+- **Lit:** "Top left torch lit." The places are top left, top center, top right, left, center, right, bottom left, bottom center and bottom right; top is north. The last one: "All torches lit." One alone in its room: "Torch lit."
+- **Going out:** "All torches out." for the last one in a dark room ("Torch out." where there is only one), and nothing for the others, which have a sound.
+- **After the sound, never over it,** as the cracks in it are there to be counted.
+- **No count of those still to light:** a sighted player often can't see them all.
 
 ## What Link walks into (draft)
 

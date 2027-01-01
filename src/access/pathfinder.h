@@ -22,6 +22,7 @@ typedef struct PathThing {  // one thing in the list
   bool many;       // there is or was more than one of its kind
   bool plural;     // a clump of several
   bool no_way;     // Link can't walk there now
+  bool hidden;     // in the dark: not in the list, as the player can't know of it (AccessConfig.dark_list)
   float away;      // squares, straight
   int cost;        // to walk there (Route_Cost)
 } PathThing;
