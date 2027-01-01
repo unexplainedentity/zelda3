@@ -11,7 +11,7 @@
 
 ### The game's sounds in the mod
 
-Decided by the owner on 2026-12-30: if the mod uses the game's own sounds as cues, they are made while the game runs, from the player's own extracted data. No recording of them is ever committed or put in a release, not even a short or altered one. The sounds in `sounds/` are made from scratch by `tools/make_sounds.py` and may be shipped.
+Decided by the owner on 2026-12-30: if the mod uses the game's own sounds as cues, they are made while the game runs, from the player's own extracted data. No recording of them is ever committed or put in a release, not even a short or altered one. The sounds in `sounds/` are made from scratch by `tools/make_sounds.py` and may be shipped. So were those in `sounds unused/`, which the mod doesn't use and a release doesn't need.
 
 ## Licenses
 

@@ -81,6 +81,7 @@ First and foremost, give a blind player the experience of a first-time sighted p
 - `tools/compare_dialogue.py`: decoder check.
 - `tools/check_rom_tables.py`: ROM table check.
 - `tools/make_sounds.py`: makes the sounds in `sounds/` from scratch: the arrival sound, the bump, the torches, what the lamp shows, and the alert.
+- `sounds/`: the sounds the mod uses, the only place it looks. `sounds unused/`: alerts and beacon sounds kept for later, made from scratch (its `README.txt`).
 - `tools/beacon_log.py`: sums up `access_beacon.log`, how the beacon was followed in real play.
 - `tools/artwork/`: draws every room with the game's own code and makes the table of what each tile shows.
 - `tools/game_tests/`: scripted game tests, test-save makers, diagnostic-build tools and test settings files.

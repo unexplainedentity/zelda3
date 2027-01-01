@@ -6,6 +6,8 @@ The torches have sounds since 2027-01-01, and what the lamp shows in dark rooms 
 
 ## Removed
 
+**The samples were cleared up on 2027-01-02,** as the owner wished. Of the folders in `tmp\sounds\` named below, only `chosen with silent` is left (local, never committed, as much of it is made from the game's effects): the final version of every sound, those of the 87 enemies among them, kept for combat. Also kept, and in git, as they are made from scratch: the alerts and the beacon sounds, in `sounds unused/`, whose `README.txt` says what each is. The mod looks only in `sounds/`.
+
 **The sounds of things in view were taken out on 2026-12-31,** as the owner asked: both ways of playing them, the hum of the walls, the keys E, N and U, `NavSounds`, `NavNear`, `NavVolume` and `WallHum`, the game's own effects remade as cues, and the 42 sounds made for enemies and for the old beacon's time. A list and a beacon had taken their place (`PATHFINDING.md`), as most places have too many things for all of them to sound. The scanner stays, with its names for every kind of thing and enemy. None of it was ever committed; the whole version is kept locally in `tmp\backup-2026-12-31-old-sounds\`.
 
 **Everything below but "Bumps", "Touch speech", "What stops Link" and "Footsteps" is about that removed system,** kept for what was found and for what the owner chose by ear, which may be of use for combat.

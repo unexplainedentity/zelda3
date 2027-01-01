@@ -216,7 +216,7 @@ Built on 2026-12-30 and taken out on 2026-12-31, "for now" in the owner's words.
 
 ## Alerts for hidden things
 
-The owner chose 4, two beeps, by ear (2026-12-30). It is made by `tools/make_sounds.py`, exactly as heard. **The choices were** (local, `tmp\sounds\alert\`): 1 two bells rising, 2 one soft bell, 3 three quick notes, 4 two beeps, 5 two bells falling, 6 bubble and bell. `alert 0 all in order.wav` plays them in the order of the numbers. The closest to any effect of the game is 0.71.
+The owner chose 4, two beeps, by ear (2026-12-30). It is made by `tools/make_sounds.py`, exactly as heard. **The choices were** (`sounds unused/alerts for hidden things/`): 1 two bells rising, 2 one soft bell, 3 three quick notes, 4 two beeps, 5 two bells falling, 6 bubble and bell. `alert 0 all in order.wav` plays them in the order of the numbers. The closest to any effect of the game is 0.71.
 
 **The owner's idea of 2026-12-31** (in their words in `PLAN.md`, goal 2): a screen viewer, moved over with the arrow keys, that names the ground and plays a short, unexplained sound on spots that look suspicious; and, very rarely, a vague phrase with an alert sound of its own. Nothing where there is no clue to see. What counts as looking suspicious is image work, so it is settled with the describeme skill and the game's code together (`CLAUDE.md`, "Anything about images"); the table below was made from pictures and code before that rule, without the skill. To settle when it is built:
 
@@ -321,7 +321,7 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
 
 ### The light in sound
 
-**Built 2027-01-02 as a trial** (`src/access/light.c`; the sounds by `tools/make_sounds.py`). The owner wasn't sure of exploring dark rooms by the list and its speech. Of five other ways offered, they chose the one they had had in mind: the lamp's light makes sound. They chose set 1, "like the real thing", by ear, of four (local, `tmp/sounds/light/`). Not yet tried by them in play.
+**Built 2027-01-02 as a trial** (`src/access/light.c`; the sounds by `tools/make_sounds.py`). The owner wasn't sure of exploring dark rooms by the list and its speech. Of five other ways offered, they chose the one they had had in mind: the lamp's light makes sound. They chose set 1, "like the real thing", by ear, of four (the others were deleted on 2027-01-02). Not yet tried by them in play.
 
 - **Eleven sounds:** open floor going on into the dark, a wall, and a pit, for what is straight ahead; torch, door, stairs up, stairs down, chest, pot, something to pick up, and switch. These are all the kinds of things in the 21 rooms that start dark, but for the hammer pegs of one. Enemies wait for combat.
 - **Turning is a question:** once he has faced a new way for 6 frames, first what is ahead, then everything lit in front of him, even if it has just sounded.
@@ -332,7 +332,7 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
 - **It waits** until a torch has been heard, and then tells anew what is before him.
 - **`LightVolume`**, 50 as made, 0 = off. **`FindSpeech = torch`** is now the default: what the lamp shows isn't spoken, as it has its sound.
 - **How much it is:** nothing is in the light 51% of the time in the replays, one or two things 40%, four or more 4%, at most 12 and never more than 4 kinds. That makes 1,411 sounds in 674 seconds of players who hurry, half of them for the way ahead, and at most 10 in one second.
-- **Tried by the owner (2027-01-02): "I like this idea."** But the wall sounded very close to the pot. It was at 820 Hz and the pot is at 740, and north and south move each by up to 5 semitones, so that the two could be at the same pitch. The owner first took the wall an octave lower, then wanted the first wall back and another pot instead. **The pot is now "ringing clay",** number 3 of eight (`tmp/sounds/light pots/`, `tmp/sounds/light_pots.py`, local), which rings on with a slight waver; the wall and the door are those of the set. Also tried for both (local, in `tmp/sounds/`): six others each (`light walls and doors`), seven low thuds and doors (`light walls and doors, lower`), and the first ones in five steps down (`light walls and doors, the first ones lower`).
+- **Tried by the owner (2027-01-02): "I like this idea."** But the wall sounded very close to the pot. It was at 820 Hz and the pot is at 740, and north and south move each by up to 5 semitones, so that the two could be at the same pitch. The owner first took the wall an octave lower, then wanted the first wall back and another pot instead. **The pot is now "ringing clay",** number 3 of eight (the others were deleted on 2027-01-02), which rings on with a slight waver; the wall and the door are those of the set. Also tried for both, and deleted since: six others each, seven low thuds and doors, and the first ones in five steps down.
 - **To judge by ear:** the door, the pot, the wall, the pit and the open floor stand out least from the dungeon's music.
 
 ### Torch sounds
@@ -349,7 +349,7 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
 - **`TorchVolume`** in `zelda3.ini`, 50 as made, 0 = off. They play in the middle, not from the torch's side.
 - **Found by testing every room:** in the torch puzzles the doors open in the same frame as the fourth torch is lit, and the game is then in another submodule. The first version took that for leaving the room, and was silent.
 
-**What was tried on the way** (local, in `tmp/sounds/`, each folder with the script that made it beside it): notes and chords in two octaves (`torch`, `torch octave 5`, `torch short`; the owner wasn't sure of the musical way), families that tell the torches apart by material, size, rhythm and so on (`torch patterns`), 30 alerts (`torch alerts`; number 20 was chosen), and the parts put together, with 20 pairs for the room (`torch room`; lit 1, out 2 and pair 2 were chosen).
+**What was tried on the way** (the samples were deleted on 2027-01-02, as the owner wished, but for the 30 alerts in `sounds unused/torch alerts/`): notes and chords in two octaves (`torch`, `torch octave 5`, `torch short`; the owner wasn't sure of the musical way), families that tell the torches apart by material, size, rhythm and so on (`torch patterns`), 30 alerts (`torch alerts`; number 20 was chosen), and the parts put together, with 20 pairs for the room (`torch room`; lit 1, out 2 and pair 2 were chosen).
 
 ### Torch messages
 
