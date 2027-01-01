@@ -656,6 +656,19 @@ static int Dark(void) {
   Load(4); Run(0, 20);
   // Out of one half into the other and back: still seen.
   Run(kDown, 140); Run(0, 20); Tap(kUp); Expect(Whole("down again", all, sizeof(all)) >= 1 && strstr(all, "Door"), "the door");
+  // Out into another room and back: what he saw is remembered, and a save state forgets it.
+  Load(4); Run(0, 20); for (int f = 0; f < 140; f++) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; Run(kDown, 1); }
+  GoTo(320, 332); GoTo(256, 340); Tap(kLeft); GoTo(222, 340); GoTo(256, 340); GoTo(256, 440);
+  static char before[8192]; int had = Whole("before he leaves", before, sizeof(before)), here = NavScan_Place().id;
+  Expect(strstr(before, "Torch 1") && strstr(before, "Pot") && strstr(before, "Door 3"), "the torch, the pot and the south door");
+  for (int f = 0; f < 400 && NavScan_Place().id == here; f++) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; link_health_current = link_health_capacity; Run(kDown, 1); }
+  for (int f = 0; f < 120; f++) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; Run(0, 1); }
+  Expect(NavScan_Place().id != here && Nav_Walking(), "in the room to the south"); Whole("there", all, sizeof(all));
+  for (int f = 0; f < 600 && NavScan_Place().id != here; f++) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; link_health_current = link_health_capacity; Run(kUp, 1); }
+  for (int f = 0; f < 120; f++) { for (int k = 0; k < 16; k++) sprite_state[k] = 0; Run(0, 1); }
+  Expect(NavScan_Place().id == here && NavScan_InTheDark(), "back in the dark room");
+  Expect(Whole("back again", all, sizeof(all)) >= had && strstr(all, "Torch 1") && strstr(all, "Pot") && !strstr(all, "Torch 2"), "all he had seen, and no more than that");
+  Load(4); Run(0, 20); Expect(Whole("a save state after that", all, sizeof(all)) == 3, "only what the lamp shows where F5 starts");
   Load(9); Run(0, 20); Expect(NavScan_InTheDark(), "F10, dark");
   for (int seen = 1; seen >= 0; seen--) {
     g_access_config.dark_list = seen; Load(9); Run(0, 20); Whole(seen ? "F10, no lamp, seen so far" : "F10, no lamp, in sight now", all, sizeof(all));

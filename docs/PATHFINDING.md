@@ -282,7 +282,7 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
   - Not the door Link has come in by, nor what he has heard in the list already.
   - Not while the beacon leads, as it would sound like a direction. It comes once he has arrived, or the beacon is off.
   - In the chapter replays it is 131 lines in 19 dark rooms, about one in 7 seconds of a player who hurries.
-- **Forgotten** when Link leaves the room or a save state is loaded.
+- **Remembered** when Link leaves the room and comes back (the owner, 2027-01-02), until the game is closed, the title comes up or a save state is loaded (`ChangeRoom`, `src/access/pathfinder.c`). The game puts lifted pots back meanwhile, so that "Pot" may have become "Pot 1".
 - **The beacon** still leads to the thing last said after he has turned away from it, and round what can't be seen.
 - **Without the lamp** the list is empty: "Nothing in sight."
 - **What B does to rupees and pots:** after each one, `\` goes on only to another that is in the light just then. Else it says "No more rupees in sight."
@@ -369,7 +369,7 @@ The owner's wish of 2027-01-01, for a session of its own (their words: `PLAN.md`
 3. **Without any light:** the same net alone, and what he has bumped into?
 4. **Torches that aren't lit:** they are what a player looks for in a dark room, but can be seen only by the lamp.
 5. **The beacon:** it leads round pits and walls that nobody can see. Should it do so in the dark too?
-6. **Leaving and coming back:** is what was seen kept?
+6. **Leaving and coming back:** settled 2027-01-02, what was seen is kept.
 7. **"All torches lit":** settled 2027-01-01, when all are burning.
 8. **Directions:** settled, by the stretch of floor the torch stands on ("Words for the places").
 9. **Going out:** settled, only for the last, in dark rooms.

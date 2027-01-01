@@ -59,7 +59,8 @@ static Entry s_lost_entry;
 static uint32 s_clock, s_last_key;
 static uint16 s_was_x, s_was_y;  // Link, a frame ago
 
-// Marks for things of this room, by kind and number. Only kept for dark rooms, and for as long as he is there.
+// Marks for things of this room, by kind and number. Only kept for dark rooms. When he leaves one they are put by, and
+// are there again when he comes back, until the game is closed or a save state is loaded (the owner, 2027-01-02).
 typedef uint8 Marks[kThing_Peg + 1][32];
 static Marks s_seen;  // has been in sight
 static Marks s_known;  // the player knows of it: it has been spoken of, or he came in by it
@@ -69,9 +70,25 @@ static bool s_came_in;
 static bool Marked(Marks m, int cue, int num) { return m[cue][num >> 3] >> (num & 7) & 1; }
 static void Mark(Marks m, int cue, int num) { m[cue][num >> 3] |= 1 << (num & 7); }
 static void Unmark(Marks m, int cue, int num) { m[cue][num >> 3] &= ~(1 << (num & 7)); }
-static void ForgetRoom(void) {
+static struct { int place; Marks seen, known; } s_rooms[32];  // the game has 26 dark rooms
+static int s_room_count;
+static bool s_any_seen;  // in this room
+// He comes into a place: what was seen in the one he leaves is put by, and what he saw here before is found again.
+static void ChangeRoom(int from, int to) {
+  int i = 0;
+  while (i < s_room_count && s_rooms[i].place != from) i++;
+  if (s_any_seen && i < countof(s_rooms)) {
+    s_rooms[i].place = from, s_room_count = IntMax(s_room_count, i + 1);
+    memcpy(s_rooms[i].seen, s_seen, sizeof(s_seen)), memcpy(s_rooms[i].known, s_known, sizeof(s_known));
+  }
   memset(s_seen, 0, sizeof(s_seen)), memset(s_known, 0, sizeof(s_known)), memset(s_news, 0, sizeof(s_news));
-  s_news_first = s_news_at = 0, s_came_in = true;
+  s_news_first = s_news_at = 0, s_came_in = true, s_any_seen = false;
+  for (i = 0; i < s_room_count; i++)
+    if (s_rooms[i].place == to) memcpy(s_seen, s_rooms[i].seen, sizeof(s_seen)), memcpy(s_known, s_rooms[i].known, sizeof(s_known)), s_any_seen = true;
+}
+static void ForgetRooms(void) {
+  s_any_seen = false, s_room_count = 0;
+  ChangeRoom(-1, -1);
 }
 
 static int Category(int cue) {
@@ -193,7 +210,7 @@ static void LookAround(void) {
     int cue = s_found[i].cue, num = s_num[i];
     if (s_came_in && Category(cue) == kCat_Exits && NavScan_Distance(&s_found[i]) < 3) Mark(s_known, cue, num);  // he has just come through it
     if (Marked(s_seen, cue, num) || !NavScan_InSight(&s_found[i])) continue;
-    Mark(s_seen, cue, num);
+    Mark(s_seen, cue, num), s_any_seen = true;
     if (Marked(s_known, cue, num)) continue;
     Mark(s_news, cue, num);
     s_news_last = s_clock;
@@ -1019,12 +1036,12 @@ void Pathfinder_Repeat(void) { Ask(kAsk_Repeat); }
 void Pathfinder_Tick(void) {
   static uint8 last_frame, frame_before;
   int asked = s_asked_count;
-  if ((uint8)(frame_counter - frame_before) > 1) ForgetRoom();  // a save state: what was seen belongs to another visit
+  if ((uint8)(frame_counter - frame_before) > 1) ForgetRooms();  // a save state: what was seen belongs to another game
   frame_before = frame_counter;
   if (main_module_index <= 1) {  // the title or file select: another player's game may follow
     g_path_beacon.on = s_lost = false;
     s_count = 0;
-    if (s_place_id >= 0) Numbers_Forget();
+    if (s_place_id >= 0) Numbers_Forget(), ForgetRooms();
     s_place_id = -1;
   }
   static bool walking;
@@ -1042,7 +1059,7 @@ void Pathfinder_Tick(void) {
   if (abs((int16)(NavScan_LinkX() - s_was_x)) > 80 || abs((int16)(NavScan_LinkY() - s_was_y)) > 80) s_count = 0, s_came_in = true;
   s_was_x = NavScan_LinkX(), s_was_y = NavScan_LinkY();
   s_place = NavScan_Place();
-  if (s_place.id != s_place_id) s_place_id = s_place.id, ForgetRoom(), ComeIn();
+  if (s_place.id != s_place_id) ChangeRoom(s_place_id, s_place.id), s_place_id = s_place.id, ComeIn();
   if (s_clock % kLookEvery == 0 && NavScan_DarkRoom()) LookAround();
   // Not while the beacon leads: "Torch 1, 4 west, 1 north." would sound like a direction. It comes when he has arrived.
   if (s_news_first && !g_path_beacon.on && !Torches_Busy() && (s_clock - s_news_last >= kNewsQuiet || s_clock - s_news_first >= kNewsMost) && (!s_news_at || s_clock - s_news_at >= kNewsGap)) SayNews();
